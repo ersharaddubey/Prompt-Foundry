@@ -8,15 +8,11 @@ import {
   X,
   Search,
   LayoutDashboard,
-  Tag,
   FolderPlus,
   Upload,
   Bell,
   Send,
   Clock,
-  Trophy,
-  ChevronLeft,
-  ChevronRight,
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import WaImportPanel from '../components/waimport/WaImportPanel';
@@ -47,7 +43,6 @@ export default function Admin() {
   const [previewPrompt, setPreviewPrompt] = useState(null);
   const PAGE_SIZE = 100;
   const [categories, setCategories] = useState([]);
-  const [promos, setPromos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
@@ -57,15 +52,7 @@ export default function Admin() {
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState('');
   const [saving, setSaving] = useState(false);
-  const [promoSaving, setPromoSaving] = useState(false);
   const [message, setMessage] = useState('');
-
-  // Promo form
-  const [promoForm, setPromoForm] = useState({
-    code: '',
-    credits: 100,
-    maxUses: 10,
-  });
 
   // New category
   const [newCat, setNewCat] = useState('');
@@ -92,15 +79,6 @@ export default function Admin() {
   const travelCreateFileRef = useRef(null);
   const [notifForm, setNotifForm] = useState({ title: '', body: '', scheduleMode: 'now', scheduledAt: '' });
   const [notifSaving, setNotifSaving] = useState(false);
-
-  // Daily Challenge
-  const [challengeForm, setChallengeForm] = useState({ theme: '', description: '', date: '' });
-  const [challengeSaving, setChallengeSaving] = useState(false);
-  const [todayChallenge, setTodayChallenge] = useState(null);
-  const [aiStatus, setAiStatus] = useState(null);
-  const [banners, setBanners] = useState([]);
-  const [bannerForm, setBannerForm] = useState({ title: '', imageUrl: '', linkUrl: '', order: 0 });
-  const [bannerSaving, setBannerSaving] = useState(false);
 
   useEffect(() => {
     if (!user) navigate('/login');
@@ -136,15 +114,6 @@ export default function Admin() {
       console.error(e);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const fetchPromos = async () => {
-    try {
-      const { data } = await api.get('/promo');
-      setPromos(data || []);
-    } catch (e) {
-      console.error(e);
     }
   };
 
@@ -246,26 +215,6 @@ export default function Admin() {
       setMessage(err.response?.data?.message || err.message || 'Upload failed');
     } finally {
       setTravelCreateSaving(false);
-    }
-  };
-
-  const fetchBanners = async () => { try { const { data } = await api.get('/banners'); setBanners(data || []); } catch (_) {} };
-
-  const saveBanner = async (e) => {
-    e.preventDefault();
-    if (!/^https?:\/\//i.test(bannerForm.imageUrl) || !/^https?:\/\//i.test(bannerForm.linkUrl)) { setMessage('Image URL aur website link dono valid http(s) URLs hone chahiye.'); return; }
-    setBannerSaving(true);
-    try { await api.post('/banners', { ...bannerForm, order: Number(bannerForm.order) || 0 }); setBannerForm({ title: '', imageUrl: '', linkUrl: '', order: 0 }); setMessage('Slider banner saved.'); await fetchBanners(); }
-    catch (err) { setMessage(err.response?.data?.message || 'Banner save failed'); } finally { setBannerSaving(false); }
-  };
-  const deleteBanner = async (id) => { if (!window.confirm('Delete this slider item?')) return; try { await api.delete(`/banners/${id}`); await fetchBanners(); } catch (err) { setMessage(err.response?.data?.message || 'Delete failed'); } };
-
-  const fetchTodayChallenge = async () => {
-    try {
-      const { data } = await api.get('/features/challenge/today');
-      setTodayChallenge(data);
-    } catch (e) {
-      console.error(e);
     }
   };
 
@@ -422,37 +371,6 @@ export default function Admin() {
     } catch (err) { setMessage(err.response?.data?.message || 'Bulk delete failed'); }
   };
 
-  // —— Promo ——
-  const createPromo = async (e) => {
-    e.preventDefault();
-    if (promoSaving) return;
-    setPromoSaving(true);
-    setMessage('Creating promo code…');
-    try {
-      const { data } = await api.post('/promo', promoForm);
-      setPromoForm({ code: '', credits: 100, maxUses: 10 });
-      setMessage(data?.message || 'Promo code created successfully');
-      await fetchPromos();
-    } catch (err) {
-      const message = err.code === 'ECONNABORTED'
-        ? 'Request timed out. Check the backend/database connection and try again.'
-        : (err.response?.data?.message || err.message || 'Failed to create promo code');
-      setMessage(message);
-    } finally {
-      setPromoSaving(false);
-    }
-  };
-
-  const deletePromo = async (id) => {
-    if (!window.confirm('Delete this promo code?')) return;
-    try {
-      await api.delete(`/promo/${id}`);
-      fetchPromos();
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
   // —— Categories ——
   const addCategory = async (e) => {
     e.preventDefault();
@@ -513,33 +431,6 @@ export default function Admin() {
       fetchNotifications();
     } catch (e) {
       setMessage(e.response?.data?.message || 'Failed');
-    }
-  };
-
-  // —— Daily Challenge ——
-  const publishChallenge = async (e) => {
-    e.preventDefault();
-    if (!challengeForm.theme.trim()) {
-      setMessage('Challenge theme required hai');
-      return;
-    }
-    setChallengeSaving(true);
-    setMessage('');
-    try {
-      await api.post('/features/challenge/create', {
-        theme: challengeForm.theme.trim(),
-        description: challengeForm.description.trim(),
-        date: challengeForm.date || undefined,
-        notify: true,
-      });
-      setMessage('Challenge publish ho gaya aur notification bhej diya gaya ✅');
-      setChallengeForm({ theme: '', description: '', date: '' });
-      fetchTodayChallenge();
-      fetchNotifications();
-    } catch (err) {
-      setMessage(err.response?.data?.message || 'Failed');
-    } finally {
-      setChallengeSaving(false);
     }
   };
 
@@ -735,13 +626,13 @@ export default function Admin() {
                   type="text"
                   placeholder="Search..."
                   value={search}
-                  onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                  onChange={(e) => { setSearch(e.target.value); setPage(1); setSelectedPrompts([]); }}
                   className="w-full pl-9 pr-4 py-2.5 bg-dark-800 border border-dark-600 rounded-xl text-sm text-white focus:outline-none focus:border-violet-500"
                 />
               </div>
               <select
                 value={categoryFilter}
-                onChange={(e) => { setCategoryFilter(e.target.value); setPage(1); }}
+                onChange={(e) => { setCategoryFilter(e.target.value); setPage(1); setSelectedPrompts([]); }}
                 className="px-4 py-2.5 bg-dark-800 border border-dark-600 rounded-xl text-sm text-white focus:outline-none focus:border-violet-500"
               >
                 <option value="">All Categories</option>
@@ -813,132 +704,6 @@ export default function Admin() {
           </>
         )}
 
-        {/* ========== PROMO TAB ========== */}
-        {tab === 'promo' && (
-          <div className="space-y-6">
-            <form
-              onSubmit={createPromo}
-              className="bg-dark-800 border border-dark-600 rounded-2xl p-5 space-y-4 max-w-lg"
-            >
-              <h3 className="font-semibold text-white flex items-center gap-2">
-                <Tag size={18} className="text-violet-400" />
-                Create Promo Code
-              </h3>
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="text-xs text-gray-400">Code</label>
-                  <input
-                    value={promoForm.code}
-                    onChange={(e) =>
-                      setPromoForm({
-                        ...promoForm,
-                        code: e.target.value.toUpperCase(),
-                      })
-                    }
-                    placeholder="WELCOME100"
-                    className="w-full mt-1 px-3 py-2 bg-dark-900 border border-dark-600 rounded-lg text-sm text-white uppercase"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="text-xs text-gray-400">Credits to give</label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={promoForm.credits}
-                    onChange={(e) =>
-                      setPromoForm({
-                        ...promoForm,
-                        credits: Number(e.target.value),
-                      })
-                    }
-                    className="w-full mt-1 px-3 py-2 bg-dark-900 border border-dark-600 rounded-lg text-sm text-white"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="text-xs text-gray-400">Max uses</label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={promoForm.maxUses}
-                    onChange={(e) =>
-                      setPromoForm({
-                        ...promoForm,
-                        maxUses: Number(e.target.value),
-                      })
-                    }
-                    className="w-full mt-1 px-3 py-2 bg-dark-900 border border-dark-600 rounded-lg text-sm text-white"
-                  />
-                </div>
-              </div>
-              <button
-                type="submit"
-                disabled={promoSaving}
-                className="px-5 py-2.5 bg-violet-600 hover:bg-violet-500 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-xl text-sm font-medium"
-              >
-                {promoSaving ? 'Creating…' : 'Generate Code'}
-              </button>
-            </form>
-
-            <div className="overflow-x-auto rounded-xl border border-dark-600">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-dark-800 text-left text-gray-400">
-                    <th className="px-4 py-3">Code</th>
-                    <th className="px-4 py-3">Credits</th>
-                    <th className="px-4 py-3">Used / Max</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {promos.map((p) => (
-                    <tr key={p._id} className="border-t border-dark-700">
-                      <td className="px-4 py-3 font-mono text-violet-300">
-                        {p.code}
-                      </td>
-                      <td className="px-4 py-3 text-white">{p.credits}</td>
-                      <td className="px-4 py-3 text-gray-400">
-                        {p.usedCount} / {p.maxUses}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={`text-xs px-2 py-0.5 rounded-full ${
-                            p.isActive
-                              ? 'bg-green-900/40 text-green-400'
-                              : 'bg-red-900/40 text-red-400'
-                          }`}
-                        >
-                          {p.isActive ? 'Active' : 'Inactive'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          onClick={() => deletePromo(p._id)}
-                          className="p-2 rounded-lg bg-dark-700 hover:bg-red-900/50 text-gray-300 hover:text-red-400"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                  {promos.length === 0 && (
-                    <tr>
-                      <td
-                        colSpan={5}
-                        className="px-4 py-8 text-center text-gray-500"
-                      >
-                        No promo codes yet
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
         {/* ========== CATEGORIES TAB ========== */}
         {tab === 'categories' && (
           <div className="space-y-6 max-w-lg">
@@ -987,75 +752,6 @@ export default function Admin() {
                 </p>
               )}
             </div>
-          </div>
-        )}
-
-        {/* ========== DAILY CHALLENGE TAB ========== */}
-        {tab === 'challenge' && (
-          <div className="space-y-6 max-w-2xl">
-            <form
-              onSubmit={publishChallenge}
-              className="bg-dark-800 border border-dark-600 rounded-2xl p-5 space-y-4"
-            >
-              <h3 className="font-semibold text-white flex items-center gap-2">
-                <Trophy size={18} className="text-amber-400" />
-                Publish Daily Challenge
-              </h3>
-              <p className="text-xs text-gray-500">
-                Publish karte hi sab users ko push notification chala jayega ("🎨 New Daily Challenge!").
-              </p>
-              <div>
-                <label className="text-xs text-gray-400">Theme *</label>
-                <input
-                  value={challengeForm.theme}
-                  onChange={(e) => setChallengeForm({ ...challengeForm, theme: e.target.value })}
-                  placeholder="e.g. Neon Cyberpunk City at night"
-                  className="w-full mt-1 px-3 py-2.5 bg-dark-900 border border-dark-600 rounded-xl text-sm text-white"
-                  required
-                />
-              </div>
-              <div>
-                <label className="text-xs text-gray-400">Description</label>
-                <textarea
-                  value={challengeForm.description}
-                  onChange={(e) => setChallengeForm({ ...challengeForm, description: e.target.value })}
-                  rows={2}
-                  placeholder="Optional details shown on the Challenge page"
-                  className="w-full mt-1 px-3 py-2.5 bg-dark-900 border border-dark-600 rounded-xl text-sm text-white resize-none"
-                />
-              </div>
-              <div>
-                <label className="text-xs text-gray-400">Date (blank = today)</label>
-                <input
-                  type="date"
-                  value={challengeForm.date}
-                  onChange={(e) => setChallengeForm({ ...challengeForm, date: e.target.value })}
-                  className="w-full mt-1 px-3 py-2.5 bg-dark-900 border border-dark-600 rounded-xl text-sm text-white"
-                />
-                <p className="text-[11px] text-gray-500 mt-1">
-                  Future date daalne se challenge ban jayega lekin notification abhi turant jayega — agar aage ka reminder chahiye to Notifications tab se schedule karo.
-                </p>
-              </div>
-              <button
-                type="submit"
-                disabled={challengeSaving}
-                className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white rounded-xl text-sm font-medium disabled:opacity-50"
-              >
-                <Send size={16} />
-                {challengeSaving ? 'Publishing…' : 'Publish & Notify'}
-              </button>
-            </form>
-
-            {todayChallenge && (
-              <div className="bg-dark-800 border border-dark-600 rounded-2xl p-5">
-                <p className="text-xs text-gray-500 mb-1">Today's live challenge</p>
-                <p className="text-white font-medium">{todayChallenge.theme}</p>
-                {todayChallenge.description && (
-                  <p className="text-sm text-gray-400 mt-1">{todayChallenge.description}</p>
-                )}
-                <p className="text-xs text-gray-500 mt-2">{todayChallenge.entries?.length || 0} entries so far</p>
-              </div>
-            )}
           </div>
         )}
 
