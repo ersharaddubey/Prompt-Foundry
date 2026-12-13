@@ -1,0 +1,53 @@
+name: Validate Prompt Foundry
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx expo install --check
+      - run: npx expo export --platform android
+
+  admin:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: appAdmin/client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: appAdmin/client/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+
+  backend-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check backend JavaScript syntax
+        run: find appAdmin/server -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
