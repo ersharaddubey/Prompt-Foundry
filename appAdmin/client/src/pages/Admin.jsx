@@ -43,6 +43,10 @@ export default function Admin() {
   const [pages, setPages] = useState(1);
   const [totalPrompts, setTotalPrompts] = useState(0);
   const PAGE_SIZE = 30;
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [totalPrompts, setTotalPrompts] = useState(0);
+  const PAGE_SIZE = 30;
   const [categories, setCategories] = useState([]);
   const [promos, setPromos] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -274,6 +278,10 @@ export default function Admin() {
     fetchBanners();
     api.get('/generate/provider-status').then(({ data }) => setAiStatus(data)).catch(() => setAiStatus(null));
   }, [search, categoryFilter]);
+
+  useEffect(() => {
+    fetchPrompts();
+  }, [search, categoryFilter, page]);
 
   useEffect(() => {
     fetchPrompts();
