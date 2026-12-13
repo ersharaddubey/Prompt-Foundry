@@ -113,7 +113,7 @@ export default function GenerateScreen() {
       if (!jobId) throw new Error(submitted.data?.message || 'The generator did not return a job ID.');
 
       let completed = false;
-      for (let attempt = 0; attempt < 90; attempt += 1) {
+      for (let attempt = 0; attempt < 175; attempt += 1) {
         await sleep(3000);
         const status = await api.get(`/generate/ai-horde/${jobId}`, { timeout: 30000 });
         if (status.data?.status === 'success' && status.data?.imageUrl) {
@@ -157,7 +157,7 @@ export default function GenerateScreen() {
           <View style={styles.providerIcon}><Ionicons name="sparkles" size={20} color={COLORS.primary} /></View>
           <View style={{ flex: 1 }}>
             <Text style={styles.providerTitle}>Free Community Image Generator</Text>
-            <Text style={styles.providerSub}>AI Horde · no Puter · no paid API or in-app purchase</Text>
+            <Text style={styles.providerSub}>AI Horde · free community-powered generation</Text>
           </View>
           <View style={styles.freeTag}><Text style={styles.freeTagText}>FREE</Text></View>
         </View>
