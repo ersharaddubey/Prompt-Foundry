@@ -17,7 +17,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useIsFocused } from '@react-navigation/native';
 import { CrossIndieBanner } from '@crossindie/react-native';
 import api from '../api/client';
 import { COLORS } from '../constants/config';
@@ -50,7 +49,6 @@ export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const isFocused = useIsFocused();
 
   const [prompts, setPrompts] = useState([]);
   const [categories, setCategories] = useState(['All']);
@@ -277,7 +275,7 @@ export default function HomeScreen() {
               apiBase="https://api.crossindie.com"
               category="mobile_app"
               format="card"
-              visible={isFocused}
+              visible
               style={{ marginVertical: 8 }}
             />
           </View>
