@@ -16,6 +16,7 @@ import notificationRoutes from './routes/notifications.js';
 import travelMemoryRoutes from './routes/travelMemories.js';
 import bannerRoutes from './routes/banners.js';
 import communityRoutes from './routes/community.js';
+import adminAnalyticsRoutes from './routes/adminAnalytics.js';
 import waImportRoutes, { cronRouter as waImportCronRoutes } from './routes/waImport.js';
 
 const app = express();
@@ -103,6 +104,7 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/travel-memories', travelMemoryRoutes);
 app.use('/api/banners', bannerRoutes);
 app.use('/api/community', communityRoutes);
+app.use('/api/admin/analytics', adminAnalyticsRoutes);
 app.use('/api/admin/wa-import', waImportRoutes);
 app.use('/api/cron', waImportCronRoutes);
 
