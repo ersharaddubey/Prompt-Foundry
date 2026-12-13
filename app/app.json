@@ -49,7 +49,14 @@
         }
       ],
       "./plugins/withAppaloo.js",
-      "@sentry/react-native"
+      "@sentry/react-native",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Allow Prompt Foundry to access your photos.",
+          "savePhotosPermission": "Allow Prompt Foundry to save generated images to your photo library."
+        }
+      ]
     ],
     "owner": "promptwala",
     "extra": {
