@@ -61,7 +61,7 @@ export default function DetailScreen() {
         setLoading(false);
       }
     })();
-  }, [id]);
+  }, [id, user?._id]);
 
   const handleCopy = async () => {
     if (!prompt?.promptText) return;
