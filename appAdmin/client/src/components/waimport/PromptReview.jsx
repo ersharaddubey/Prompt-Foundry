@@ -83,13 +83,13 @@ export default function PromptReview() {
     api.get('/categories').then(({ data: rows }) => setCategories(rows || [])).catch(() => {});
   }, []);
 
-  const toggle = (id) => setSel((current) => { const next = new Set(current); next.has(id) ? next.delete(id) : next.add(id); return next; });
+  const toggle = (id) => setSel((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else if (next.size < 500) next.add(id); else { setErr('Ek baar mein maximum 500 prompts select kar sakte hain.'); } return next; });
   const visibleIds = data.items.map((p) => p._id);
   const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => sel.has(id));
   const toggleAll = () => setSel((current) => {
     const next = new Set(current);
     if (allVisibleSelected) visibleIds.forEach((id) => next.delete(id));
-    else visibleIds.forEach((id) => next.add(id));
+    else visibleIds.forEach((id) => { if (next.size < 500) next.add(id); });
     return next;
   });
 
