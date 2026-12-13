@@ -11,6 +11,8 @@ import {
   Dimensions,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
+import { CrossIndieBanner } from '@crossindie/react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api from '../api/client';
@@ -24,6 +26,7 @@ export default function FavoritesScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
+  const isFocused = useIsFocused();
   const [prompts, setPrompts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -98,6 +101,17 @@ export default function FavoritesScreen() {
             <View style={{ alignItems: 'center', marginTop: 48 }}>
               <Ionicons name="heart-dislike-outline" size={48} color={COLORS.muted} />
               <Text style={styles.empty}>No favorites yet</Text>
+            </View>
+          }
+          ListFooterComponent={
+            <View style={{ paddingTop: 18, paddingBottom: 12, alignItems: 'center' }}>
+              <CrossIndieBanner
+                appId="c7097c9d-160e-4926-9988-25e9e9338733"
+                apiBase="https://api.crossindie.com"
+                category="mobile_app"
+                format="card"
+                visible={isFocused}
+              />
             </View>
           }
           renderItem={({ item }) => (
