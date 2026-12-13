@@ -11,7 +11,6 @@ import {
   Dimensions,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { useIsFocused } from '@react-navigation/native';
 import { CrossIndieBanner } from '@crossindie/react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,7 +25,7 @@ export default function FavoritesScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const isFocused = useIsFocused();
+  const [isFocused, setIsFocused] = useState(false);
   const [prompts, setPrompts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -50,8 +49,10 @@ export default function FavoritesScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      setIsFocused(true);
       setLoading(true);
       load();
+      return () => setIsFocused(false);
     }, [load])
   );
 
