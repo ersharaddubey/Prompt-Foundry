@@ -244,6 +244,51 @@ router.get('/ai-horde/:jobId', protect, async (req, res) => {
   }
 });
 
+// Edit an uploaded image with safe, server-side Sharp transformations.
+router.post('/edit-image', protect, upload.single('image'), async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ message: 'Choose an image to edit.' });
+    const operation = String(req.body?.operation || 'enhance');
+    const allowed = ['enhance', 'square', 'portrait', 'landscape'];
+    if (!allowed.includes(operation)) return res.status(400).json({ message: 'Unsupported edit operation.' });
+
+    let pipeline = sharp(req.file.buffer, { limitInputPixels: 40_000_000 }).rotate();
+    let ratio = '3:4';
+    if (operation === 'enhance') {
+      pipeline = pipeline.normalize().modulate({ brightness: 1.03, saturation: 1.08 }).sharpen({ sigma: 0.8 });
+    } else if (operation === 'square') {
+      pipeline = pipeline.resize(1024, 1024, { fit: 'cover', position: 'attention' });
+      ratio = '1:1';
+    } else if (operation === 'portrait') {
+      pipeline = pipeline.resize(768, 1024, { fit: 'cover', position: 'attention' });
+      ratio = '3:4';
+    } else if (operation === 'landscape') {
+      pipeline = pipeline.resize(1024, 768, { fit: 'cover', position: 'attention' });
+      ratio = '4:3';
+    }
+
+    const output = await pipeline.webp({ quality: 88, effort: 4 }).toBuffer();
+    if (!output.length || output.length > 20 * 1024 * 1024) return res.status(422).json({ message: 'Edited image is too large to save.' });
+    const uploaded = await uploadToImageKit(output, '/prompt-foundry/edited');
+    const promptText = `Image editor · ${operation}`;
+    const promptHash = crypto.createHash('sha256').update(`${req.user._id}|${Date.now()}|${crypto.randomBytes(8).toString('hex')}`).digest('hex');
+    const saved = await GeneratedImage.create({
+      promptHash,
+      promptText,
+      imageUrl: uploaded.url,
+      model: 'prompt-foundry-image-editor',
+      ratio,
+      storageProvider: 'imagekit',
+      storagePath: uploaded.filePath || '',
+      user: req.user._id,
+      isCached: false,
+    });
+    res.status(201).json({ success: true, imageUrl: uploaded.url, imageId: saved._id, operation, ratio });
+  } catch (error) {
+    res.status(422).json({ message: error.message || 'Could not edit this image.' });
+  }
+});
+
 // ---------- Gallery: user's generated images ----------
 router.get('/gallery', protect, async (req, res) => {
   try {
