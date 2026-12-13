@@ -77,6 +77,37 @@ export default function DetailScreen() {
     });
   };
 
+  const handleAddToCollection = async () => {
+    if (!user?._id) { router.push('/login'); return; }
+    try {
+      const key = `pf_collections_${user._id}`;
+      const raw = await SecureStore.getItemAsync(key);
+      const collections = raw ? JSON.parse(raw) : [];
+      if (!collections.length) {
+        Alert.alert('No collections yet', 'Create a collection first.', [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Create collection', onPress: () => router.push('/profile-tools?section=collections') },
+        ]);
+        return;
+      }
+      Alert.alert('Add to Collection', 'Choose a folder', [
+        ...collections.slice(0, 8).map((collection) => ({
+          text: collection.name,
+          onPress: async () => {
+            const next = collections.map((item) => item.id === collection.id
+              ? { ...item, items: [{ _id: String(prompt._id), title: prompt.title || 'Prompt', imageUrl: prompt.imageUrl || '', category: prompt.category || '' }, ...(item.items || []).filter((saved) => String(saved._id) !== String(prompt._id))] }
+              : item);
+            await SecureStore.setItemAsync(key, JSON.stringify(next));
+            Alert.alert('Saved', `Added to ${collection.name}.`);
+          },
+        })),
+        { text: 'Cancel', style: 'cancel' },
+      ]);
+    } catch (error) {
+      Alert.alert('Could not save', error.message || 'Please try again.');
+    }
+  };
+
   const handleFavorite = async () => {
     if (!user) {
       router.push('/login');
@@ -124,6 +155,9 @@ export default function DetailScreen() {
               size={20}
               color={isFav ? '#ec4899' : COLORS.text}
             />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={handleAddToCollection} style={styles.iconBtn}>
+            <Ionicons name="albums-outline" size={20} color={COLORS.text} />
           </TouchableOpacity>
           <TouchableOpacity onPress={handleCopy} style={styles.iconBtn}>
             <Ionicons name="copy-outline" size={20} color={COLORS.text} />
