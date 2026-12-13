@@ -98,7 +98,7 @@ export default function PromptReview() {
     if (ask && !window.confirm(ask)) return;
     try {
       await api.post('/admin/wa-import/prompts/bulk', body);
-      setSel(new Set()); await load(true);
+      setSel(new Set()); setPage(1); await load(true);
     } catch (e) { setErr(errMsg(e)); }
   }
   async function bulkDelete() {
@@ -158,7 +158,7 @@ export default function PromptReview() {
       {err && <p className="text-sm text-red-400">{err}</p>}
       {loading && !data.items.length ? <p className="py-10 text-center text-gray-400">Loading prompts…</p> : (
         <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
-          {data.items.map((p) => <Card key={p._id} p={p} selected={sel.has(p._id)} onToggle={() => toggle(p._id)} onChange={() => load(true)} onError={setErr} />)}
+          {data.items.map((p) => <Card key={p._id} p={p} selected={sel.has(p._id)} onToggle={() => toggle(p._id)} onChange={() => { setPage(1); load(true); }} onError={setErr} />)}
         </div>
       )}
       {!data.items.length && !loading && !err && <p className="text-sm text-gray-500">Nothing in this tab.</p>}
