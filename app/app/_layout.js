@@ -35,7 +35,6 @@ function RootLayout() {
             <Stack.Screen name="detail/[id]" />
             <Stack.Screen name="travel" />
             <Stack.Screen name="favorites" />
-            <Stack.Screen name="pricing" />
             <Stack.Screen name="login" options={{ presentation: 'modal' }} />
           </Stack>
           </View>
