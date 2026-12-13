@@ -144,6 +144,7 @@ export default function GenerateScreen() {
       } catch(e){}
     }
     setTimeout(fillPrompt,900);setTimeout(fillPrompt,2200);setTimeout(fillPrompt,4200);
+    var fillAttempts=0;var fillRetry=setInterval(function(){fillPrompt();fillAttempts+=1;if(fillAttempts>=30)clearInterval(fillRetry);},2000);
     function addImportButton(){
       if(!document.body || document.getElementById('pf-import-image')) return;
       var btn=document.createElement('button');btn.id='pf-import-image';btn.textContent='Use generated image in Prompt Foundry';
