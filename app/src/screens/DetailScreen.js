@@ -176,13 +176,6 @@ export default function DetailScreen() {
               <Ionicons name="sparkles" size={18} color="#000" />
               <Text style={styles.ctaPrimaryText}>Use prompt → Generate</Text>
             </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.ctaSecondary}
-              onPress={() => router.push('/pricing')}
-            >
-              <Ionicons name="card-outline" size={18} color={COLORS.text} />
-              <Text style={styles.ctaSecondaryText}>Puter Billing</Text>
-            </TouchableOpacity>
           </View>
 
           {related.length > 0 && (
