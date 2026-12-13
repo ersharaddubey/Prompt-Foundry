@@ -47,7 +47,8 @@
     "react-native-web": "0.22.0-rc.0",
     "react-native-webview": "14.0.1",
     "react-native-worklets": "0.14.0",
-    "expo-media-library": "~59.0.0"
+    "expo-media-library": "~59.0.0",
+    "expo-file-system": "~59.0.0"
   },
   "devDependencies": {
     "@babel/core": "^7.25.0"
