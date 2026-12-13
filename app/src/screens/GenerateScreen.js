@@ -68,6 +68,9 @@ export default function GenerateScreen() {
     'Leonardo AI': 'https://app.leonardo.ai/',
     'Ideogram': 'https://ideogram.ai/',
     'Krea': 'https://www.krea.ai/',
+    'Bing Image Creator': 'https://www.bing.com/images/create',
+    'Canva AI': 'https://www.canva.com/ai-image-generator/',
+    'Playground': 'https://playground.com/',
   };
 
   const openProvider = (provider) => {
@@ -111,7 +114,7 @@ export default function GenerateScreen() {
         Alert.alert('Permission required', 'Allow photo access to save the generated image to your mobile Gallery.');
         return;
       }
-      const ext = /\\.png(?:$|\\?)/i.test(imageUrl) ? 'png' : 'jpg';
+      const ext = /\.png(?:$|\?)/i.test(imageUrl) ? 'png' : 'jpg';
       const target = (FileSystem.cacheDirectory || FileSystem.documentDirectory) + `prompt-foundry-${Date.now()}.${ext}`;
       const downloaded = await FileSystem.downloadAsync(imageUrl, target);
       const asset = await MediaLibrary.createAssetAsync(downloaded.uri);
@@ -372,7 +375,7 @@ export default function GenerateScreen() {
                   </View>
                   <Ionicons name={selectedProvider === 'AI Horde' ? 'radio-button-on' : 'radio-button-off'} size={21} color={COLORS.primary} />
                 </TouchableOpacity>
-                {['Grok', 'Gemini', 'ChatGPT Images', 'Adobe Firefly', 'Leonardo AI', 'Ideogram', 'Krea'].map((provider) => (
+                {['Grok', 'Gemini', 'ChatGPT Images', 'Bing Image Creator', 'Adobe Firefly', 'Leonardo AI', 'Ideogram', 'Krea', 'Canva AI', 'Playground'].map((provider) => (
                   <View key={provider} style={styles.providerOptionDisabled}>
                     <View style={styles.optionIconDisabled}><Ionicons name="globe-outline" size={19} color={COLORS.primary} /></View>
                     <View style={{ flex: 1 }}>
