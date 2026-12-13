@@ -344,10 +344,15 @@ export default function Admin() {
     }
   };
 
-  const togglePromptSelection = (id) => setSelectedPrompts((current) => current.includes(id) ? current.filter((x) => x !== id) : [...current, id]);
+  const togglePromptSelection = (id) => setSelectedPrompts((current) => {
+    if (current.includes(id)) return current.filter((x) => x !== id);
+    if (current.length >= 500) { setMessage('Ek baar mein maximum 500 prompts select kar sakte hain.'); return current; }
+    return [...current, id];
+  });
   const selectAllVisiblePrompts = () => setSelectedPrompts((current) => {
     const visible = prompts.map((p) => p._id);
-    return visible.every((id) => current.includes(id)) ? current.filter((id) => !visible.includes(id)) : [...new Set([...current, ...visible])];
+    if (visible.every((id) => current.includes(id))) return current.filter((id) => !visible.includes(id));
+    return [...new Set([...current, ...visible])].slice(0, 500);
   });
   const bulkAssignCategory = async () => {
     if (!bulkCategory || !selectedPrompts.length) return;
