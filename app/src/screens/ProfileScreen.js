@@ -305,7 +305,7 @@ export default function ProfileScreen() {
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/favorites')}>
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/profile-tools?section=collections')}>
           <Ionicons name="albums-outline" size={22} color={COLORS.primary} />
           <Text style={styles.menuText}>My Collections (Saved)</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
