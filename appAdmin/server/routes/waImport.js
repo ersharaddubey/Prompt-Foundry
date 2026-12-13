@@ -12,7 +12,7 @@ const router = express.Router();
 export const cronRouter = express.Router();
 
 const STATUSES = ['pending', 'published', 'rejected'];
-const PAGE_SIZE = 24;
+const PAGE_SIZE = 100;
 const clamp = (v, def, min, max) => Math.min(Math.max(parseInt(v) || def, min), max);
 const validId = (id) => mongoose.isValidObjectId(id);
 const fail = (res, e, code = 500) => res.status(code).json({ message: String(e?.message || e) });
@@ -62,6 +62,34 @@ router.post('/prompts/bulk', adminGuard, async (req, res) => {
     const docs = await ImportedPrompt.find({ ...filter, status: { $ne: b.to } });
     for (const d of docs) await applyStatus(d, b.to);
     res.json({ ok: true, updated: docs.length });
+  } catch (e) { fail(res, e); }
+});
+
+router.post('/prompts/bulk-category', adminGuard, async (req, res) => {
+  try {
+    const ids = Array.isArray(req.body?.ids) ? [...new Set(req.body.ids)].slice(0, 500) : [];
+    const category = String(req.body?.category || '').trim();
+    if (!ids.length || !category) return res.status(400).json({ message: 'Select prompts and a category' });
+    if (!ids.every(validId)) return res.status(400).json({ message: 'Invalid prompt id' });
+    const rows = await ImportedPrompt.find({ _id: { $in: ids }, status: 'published', promptId: { $ne: null } }).select('promptId').lean();
+    const promptIds = rows.map((row) => row.promptId);
+    const result = promptIds.length ? await Prompt.updateMany({ _id: { $in: promptIds } }, { $set: { category } }) : { modifiedCount: 0 };
+    res.json({ ok: true, modified: result.modifiedCount ?? result.nModified ?? 0 });
+  } catch (e) { fail(res, e); }
+});
+
+router.post('/prompts/bulk-delete', adminGuard, async (req, res) => {
+  try {
+    const ids = Array.isArray(req.body?.ids) ? [...new Set(req.body.ids)].slice(0, 500) : [];
+    if (!ids.length) return res.status(400).json({ message: 'Select at least one prompt' });
+    if (!ids.every(validId)) return res.status(400).json({ message: 'Invalid prompt id' });
+    const rows = await ImportedPrompt.find({ _id: { $in: ids } });
+    for (const row of rows) {
+      await removeMainPrompt(row.promptId);
+      if (row.imageFileId) await deleteImage(row.imageFileId);
+    }
+    await ImportedPrompt.deleteMany({ _id: { $in: rows.map((row) => row._id) } });
+    res.json({ ok: true, deleted: rows.length });
   } catch (e) { fail(res, e); }
 });
 

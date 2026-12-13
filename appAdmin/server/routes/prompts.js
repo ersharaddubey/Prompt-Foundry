@@ -1,4 +1,5 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import multer from 'multer';
 import ImageKit from 'imagekit';
 import Prompt from '../models/Prompt.js';
@@ -169,6 +170,29 @@ router.delete('/:id', protect, async (req, res) => {
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
+});
+
+// Bulk category assignment for selected gallery prompts.
+router.post('/bulk-category', protect, async (req, res) => {
+  try {
+    const ids = Array.isArray(req.body?.ids) ? [...new Set(req.body.ids)].slice(0, 500) : [];
+    const category = String(req.body?.category || '').trim();
+    if (!ids.length || !category) return res.status(400).json({ message: 'Select prompts and a category' });
+    if (!ids.every((id) => mongoose.isValidObjectId(id))) return res.status(400).json({ message: 'Invalid prompt id' });
+    const result = await Prompt.updateMany({ _id: { $in: ids } }, { $set: { category } });
+    res.json({ ok: true, modified: result.modifiedCount ?? result.nModified ?? 0 });
+  } catch (error) { res.status(500).json({ message: error.message }); }
+});
+
+// Bulk permanent deletion for selected gallery prompts.
+router.post('/bulk-delete', protect, async (req, res) => {
+  try {
+    const ids = Array.isArray(req.body?.ids) ? [...new Set(req.body.ids)].slice(0, 500) : [];
+    if (!ids.length) return res.status(400).json({ message: 'Select at least one prompt' });
+    if (!ids.every((id) => mongoose.isValidObjectId(id))) return res.status(400).json({ message: 'Invalid prompt id' });
+    const result = await Prompt.deleteMany({ _id: { $in: ids } });
+    res.json({ ok: true, deleted: result.deletedCount || 0 });
+  } catch (error) { res.status(500).json({ message: error.message }); }
 });
 
 // Increment uses
