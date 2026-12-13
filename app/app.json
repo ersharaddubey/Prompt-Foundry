@@ -11,7 +11,7 @@
       "versionCode": 43,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0A1020"
+        "backgroundColor": "#0B1117"
       },
       "permissions": [
         "INTERNET"
@@ -27,7 +27,7 @@
         {
           "image": "./assets/splash.png",
           "resizeMode": "contain",
-          "backgroundColor": "#0A1020"
+          "backgroundColor": "#0B1117"
         }
       ],
       "expo-router",
@@ -37,7 +37,7 @@
         "expo-notifications",
         {
           "icon": "./assets/icon.png",
-          "color": "#2F6BFF"
+          "color": "#0D9488"
         }
       ],
       [
@@ -63,6 +63,6 @@
       }
     },
     "icon": "./assets/icon.png",
-    "backgroundColor": "#0A1020"
+    "backgroundColor": "#0B1117"
   }
 }

@@ -42,7 +42,7 @@ export default function PricingScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.bg },
+  container: { flex: 1, backgroundColor: 'transparent' },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
   topTitle: { color: COLORS.text, fontSize: 17, fontWeight: '600' },
   content: { padding: 22, paddingBottom: 60 },

@@ -353,7 +353,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.bg,
+    backgroundColor: 'transparent',
   },
   topBar: {
     flexDirection: 'row',
@@ -561,8 +561,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginBottom: 6,
   },
-  input: {
-    backgroundColor: COLORS.bg,
+  input: { backgroundColor: 'rgba(255,255,255,0.08)',
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 12,
