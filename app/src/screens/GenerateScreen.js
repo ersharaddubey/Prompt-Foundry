@@ -15,7 +15,6 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { useIsFocused } from '@react-navigation/native';
 import { CrossIndieBanner } from '@crossindie/react-native';
 import * as ImagePicker from 'expo-image-picker';
 import api from '../api/client';
@@ -36,7 +35,6 @@ export default function GenerateScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const { user, generateWithPuter } = useAuth();
-  const isFocused = useIsFocused();
 
   const [prompt, setPrompt] = useState('');
   const [ratio, setRatio] = useState('3:4');
@@ -300,7 +298,7 @@ export default function GenerateScreen() {
             apiBase="https://api.crossindie.com"
             category="mobile_app"
             format="card"
-            visible={isFocused}
+            visible
           />
         </View>
       </ScrollView>
