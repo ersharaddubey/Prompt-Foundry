@@ -1,3 +1,4 @@
+import { CrossIndieBanner } from '@crossindie/react-native';
 import React, { useCallback, useState } from 'react';
 import { View, Text, Image, TextInput, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -59,6 +60,7 @@ export default function PromptLibraryScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={COLORS.primary} />}
         ListHeaderComponent={<FlatList horizontal data={categories} keyExtractor={(item) => item} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 12 }} renderItem={({ item }) => <TouchableOpacity onPress={() => setCategory(item)} style={[styles.category, category === item && styles.active]}><Text style={[styles.sortText, category === item && styles.activeText]}>{item}</Text></TouchableOpacity>} />}
         ListEmptyComponent={loading ? <ActivityIndicator color={COLORS.primary} style={{ marginTop: 40 }} /> : <View style={styles.empty}><Ionicons name="library-outline" size={42} color={COLORS.muted} /><Text style={styles.emptyText}>No prompts found</Text></View>}
+        ListFooterComponent={<View style={{ alignItems: 'center', paddingVertical: 14 }}><CrossIndieBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" visible /></View>}
         renderItem={({ item }) => (
           <TouchableOpacity style={styles.card} onPress={() => router.push('/detail/' + item._id)}>
             <Image source={{ uri: item.imageUrl }} style={styles.image} />
