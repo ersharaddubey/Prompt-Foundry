@@ -9,6 +9,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { CrossIndieBanner } from '@crossindie/react-native';
 import * as ImagePicker from 'expo-image-picker';
+import * as Clipboard from 'expo-clipboard';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as MediaLibrary from 'expo-media-library';
+import { WebView } from 'react-native-webview';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
@@ -32,6 +36,9 @@ export default function GenerateScreen() {
   const [inspiration, setInspiration] = useState(null);
   const [providerPickerVisible, setProviderPickerVisible] = useState(false);
   const [selectedProvider, setSelectedProvider] = useState('AI Horde');
+  const [browserVisible, setBrowserVisible] = useState(false);
+  const [browserUrl, setBrowserUrl] = useState('');
+  const [browserLoading, setBrowserLoading] = useState(true);
 
   useEffect(() => {
     if (params?.prompt) setPrompt(String(params.prompt));
@@ -53,6 +60,103 @@ export default function GenerateScreen() {
   }, [params?.prompt, params?.inspirationId, params?.inspirationUrl]);
 
   const bottomPad = 72 + Math.max(insets.bottom, Platform.OS === 'android' ? 12 : 0);
+  const providerUrls = {
+    'Grok': 'https://grok.com/imagine',
+    'Gemini': 'https://gemini.google.com/app',
+    'ChatGPT Images': 'https://chatgpt.com/',
+    'Adobe Firefly': 'https://firefly.adobe.com/',
+    'Leonardo AI': 'https://app.leonardo.ai/',
+    'Ideogram': 'https://ideogram.ai/',
+    'Krea': 'https://www.krea.ai/',
+  };
+
+  const openProvider = (provider) => {
+    setSelectedProvider(provider);
+    setProviderPickerVisible(false);
+    if (provider === 'AI Horde') return runGeneration();
+    setBrowserLoading(true);
+    setBrowserUrl(providerUrls[provider]);
+    setBrowserVisible(true);
+  };
+
+  const handleBrowserMessage = async (event) => {
+    try {
+      const payload = JSON.parse(event.nativeEvent.data || '{}');
+      if (payload.type !== 'prompt-foundry-image' || !payload.url) return;
+      const imageUrl = String(payload.url);
+      if (!/^https?:\\/\\//i.test(imageUrl)) {
+        Alert.alert('Image import unavailable', 'This website returned a temporary image URL that cannot be imported directly. Try downloading the image from the website first.');
+        return;
+      }
+      setBrowserVisible(false);
+      setResult(imageUrl);
+      Alert.alert(
+        'Save to mobile Gallery?',
+        'The generated image is ready. Do you want to save it to your phone Gallery?',
+        [
+          { text: 'No', style: 'cancel' },
+          { text: 'Yes, Save', onPress: () => saveImageToPhone(imageUrl) },
+        ]
+      );
+    } catch (e) {
+      Sentry.captureException(e);
+      Alert.alert('Import failed', 'Could not read the selected image from the generator page.');
+    }
+  };
+
+  const saveImageToPhone = async (imageUrl) => {
+    try {
+      const permission = await MediaLibrary.requestPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('Permission required', 'Allow photo access to save the generated image to your mobile Gallery.');
+        return;
+      }
+      const ext = /\\.png(?:$|\\?)/i.test(imageUrl) ? 'png' : 'jpg';
+      const target = (FileSystem.cacheDirectory || FileSystem.documentDirectory) + `prompt-foundry-${Date.now()}.${ext}`;
+      const downloaded = await FileSystem.downloadAsync(imageUrl, target);
+      const asset = await MediaLibrary.createAssetAsync(downloaded.uri);
+      setResult(downloaded.uri);
+      Alert.alert('Saved', 'Image saved successfully to your mobile Gallery.');
+      return asset;
+    } catch (e) {
+      Sentry.captureException(e);
+      Alert.alert('Could not save image', e.message || 'Please download the image from the website and try again.');
+    }
+  };
+
+  const promptInjection = `(function(){
+    var promptText = ${JSON.stringify(prompt)};
+    function fillPrompt(){
+      if(!promptText) return;
+      var fields = Array.from(document.querySelectorAll('textarea,input,[contenteditable="true"],[role="textbox"]'));
+      var field = fields.find(function(el){
+        var hint = ((el.getAttribute('placeholder')||'')+' '+(el.getAttribute('aria-label')||'')+' '+(el.getAttribute('data-placeholder')||'')).toLowerCase();
+        return el.isContentEditable || el.tagName==='TEXTAREA' || /prompt|message|describe|ask|image/.test(hint);
+      });
+      if(!field) return;
+      try {
+        if(field.isContentEditable){field.focus();field.textContent=promptText;}
+        else {var proto=field.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;var setter=Object.getOwnPropertyDescriptor(proto,'value')?.set;if(setter)setter.call(field,promptText);else field.value=promptText;field.focus();}
+        field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));
+      } catch(e){}
+    }
+    setTimeout(fillPrompt,900);setTimeout(fillPrompt,2200);setTimeout(fillPrompt,4200);
+    function addImportButton(){
+      if(!document.body || document.getElementById('pf-import-image')) return;
+      var btn=document.createElement('button');btn.id='pf-import-image';btn.textContent='Use generated image in Prompt Foundry';
+      btn.style='position:fixed;z-index:2147483647;bottom:18px;left:5%;width:90%;padding:15px;border:0;border-radius:14px;background:#0d9488;color:white;font-weight:700;font-size:14px;box-shadow:0 4px 18px #0008';
+      btn.onclick=function(){
+        var imgs=Array.from(document.images).filter(function(im){var r=im.getBoundingClientRect();return im.src && r.width>180 && r.height>180 && r.bottom>0 && r.top<innerHeight;});
+        imgs.sort(function(a,b){return (b.naturalWidth*b.naturalHeight)-(a.naturalWidth*a.naturalHeight);});
+        if(!imgs.length){alert('No visible generated image found.');return;}
+        window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({type:'prompt-foundry-image',url:imgs[0].currentSrc||imgs[0].src}));
+      };
+      document.body.appendChild(btn);
+    }
+    setTimeout(addImportButton,1500);setTimeout(addImportButton,3500);
+    true;
+  })();`;
+
 
   const pickImage = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -270,20 +374,60 @@ export default function GenerateScreen() {
                 </TouchableOpacity>
                 {['Grok', 'Gemini', 'ChatGPT Images', 'Adobe Firefly', 'Leonardo AI', 'Ideogram', 'Krea'].map((provider) => (
                   <View key={provider} style={styles.providerOptionDisabled}>
-                    <View style={styles.optionIconDisabled}><Ionicons name="image-outline" size={19} color={COLORS.muted} /></View>
+                    <View style={styles.optionIconDisabled}><Ionicons name="globe-outline" size={19} color={COLORS.primary} /></View>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.optionTitleDisabled}>{provider}</Text>
-                      <Text style={styles.optionSub}>Provider connection is not configured yet</Text>
+                      <Text style={styles.optionSub}>Open website inside app · sign in if needed</Text>
                     </View>
-                    <Text style={styles.comingSoon}>NOT CONNECTED</Text>
+                    <TouchableOpacity style={styles.connectButton} onPress={() => openProvider(provider)}>
+                      <Text style={styles.connectButtonText}>Connect / Open</Text>
+                    </TouchableOpacity>
                   </View>
                 ))}
               </ScrollView>
-              <TouchableOpacity style={styles.confirmProviderBtn} onPress={() => { setProviderPickerVisible(false); runGeneration(); }}>
+              <TouchableOpacity style={styles.confirmProviderBtn} onPress={() => openProvider(selectedProvider)}>
                 <Ionicons name="sparkles" size={18} color="#fff" />
                 <Text style={styles.genBtnText}>Continue with {selectedProvider}</Text>
               </TouchableOpacity>
-              <Text style={styles.providerFootnote}>Only connected providers can generate images. Other providers will appear here when their integrations are added.</Text>
+              <Text style={styles.providerFootnote}>External generators open inside this app. Sign in on their website, review the copied prompt, then use the bottom import button on the page to bring an image back.</Text>
+            </View>
+          </View>
+        </Modal>
+
+
+        <Modal visible={browserVisible} animationType="slide" onRequestClose={() => setBrowserVisible(false)}>
+          <View style={[styles.browserContainer, { paddingTop: insets.top }]}>
+            <View style={styles.browserHeader}>
+              <TouchableOpacity onPress={() => setBrowserVisible(false)} style={styles.browserIconButton}>
+                <Ionicons name="close" size={23} color={COLORS.text} />
+              </TouchableOpacity>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.browserTitle}>{selectedProvider}</Text>
+                <Text style={styles.browserSubtitle}>In-app generator browser</Text>
+              </View>
+              <TouchableOpacity onPress={() => Clipboard.setStringAsync(prompt)} style={styles.copyPromptButton}>
+                <Ionicons name="copy-outline" size={16} color="#fff" />
+                <Text style={styles.copyPromptText}>Copy prompt</Text>
+              </TouchableOpacity>
+            </View>
+            {browserLoading && <View style={styles.browserLoading}><ActivityIndicator color={COLORS.primary} /><Text style={styles.optionSub}>Opening generator…</Text></View>}
+            <WebView
+              source={{ uri: browserUrl }}
+              style={styles.webView}
+              onLoadEnd={() => setBrowserLoading(false)}
+              onMessage={handleBrowserMessage}
+              injectedJavaScript={promptInjection}
+              javaScriptEnabled
+              domStorageEnabled
+              sharedCookiesEnabled
+              thirdPartyCookiesEnabled
+              allowsBackForwardNavigationGestures
+              setSupportMultipleWindows={false}
+              originWhitelist={['http://*', 'https://*']}
+            />
+            <View style={styles.browserFooter}>
+              <Text style={styles.browserFooterText}>Prompt is prefilled when the site allows it. Otherwise tap Copy prompt and paste it in the generator.</Text>
+              <TouchableOpacity onPress={() => Clipboard.setStringAsync(prompt)}><Text style={styles.browserFooterAction}>Copy prompt</Text></TouchableOpacity>
             </View>
           </View>
         </Modal>
@@ -349,6 +493,20 @@ const styles = StyleSheet.create({
   comingSoon: { color: COLORS.muted, fontSize: 8, fontWeight: '800' },
   confirmProviderBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 15, marginTop: 12 },
   providerFootnote: { color: COLORS.muted, fontSize: 10, lineHeight: 15, textAlign: 'center', marginTop: 10 },
+  connectButton: { paddingHorizontal: 10, paddingVertical: 9, borderRadius: 10, backgroundColor: COLORS.primary },
+  connectButtonText: { color: '#fff', fontSize: 10, fontWeight: '800' },
+  browserContainer: { flex: 1, backgroundColor: '#0B1117' },
+  browserHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  browserIconButton: { padding: 8, borderRadius: 10, backgroundColor: COLORS.card },
+  browserTitle: { color: COLORS.text, fontSize: 15, fontWeight: '800' },
+  browserSubtitle: { color: COLORS.muted, fontSize: 10, marginTop: 2 },
+  copyPromptButton: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: COLORS.primary, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 9 },
+  copyPromptText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+  browserLoading: { position: 'absolute', zIndex: 2, top: 90, alignSelf: 'center', alignItems: 'center', gap: 8 },
+  webView: { flex: 1, backgroundColor: '#fff' },
+  browserFooter: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 9, backgroundColor: '#14212B' },
+  browserFooterText: { flex: 1, color: COLORS.muted, fontSize: 9, lineHeight: 13 },
+  browserFooterAction: { color: COLORS.primary, fontWeight: '800', fontSize: 11 },
   resultWrap: { marginTop: 8 },
   resultTitle: { color: COLORS.text, fontWeight: '700', fontSize: 16, marginBottom: 8 },
   resultImg: { width: '100%', height: 360, borderRadius: 14, backgroundColor: COLORS.card },
