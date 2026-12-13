@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, Image, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Switch, Share } from 'react-native';
+import { View, Text, Image, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Switch, TextInput } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,6 +17,8 @@ export default function ProfileToolsScreen() {
   const [stats, setStats] = useState({ images: 0, saved: 0, loading: true });
   const [preferences, setPreferences] = useState({ generation: true, product: true });
   const [busy, setBusy] = useState(false);
+  const [collections, setCollections] = useState([]);
+  const [newCollection, setNewCollection] = useState('');
 
   const load = useCallback(async () => {
     if (!user?._id) return;
@@ -33,6 +35,9 @@ export default function ProfileToolsScreen() {
         setStats({ images: Number(gallery.data?.total ?? gallery.data?.items?.length ?? 0), saved: Array.isArray(favorites.data) ? favorites.data.length : 0, loading: false });
       } catch (_) { setStats((s) => ({ ...s, loading: false })); }
       finally { setBusy(false); }
+    } else if (section === 'collections') {
+      const raw = await SecureStore.getItemAsync(`pf_collections_${user._id}`);
+      setCollections(raw ? JSON.parse(raw) : []);
     } else if (section === 'settings') {
       const raw = await SecureStore.getItemAsync(`pf_preferences_${user._id}`);
       if (raw) setPreferences({ generation: true, product: true, ...JSON.parse(raw) });
@@ -40,6 +45,15 @@ export default function ProfileToolsScreen() {
   }, [user, section]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const createCollection = async () => {
+    const name = newCollection.trim();
+    if (!name) return;
+    if (collections.some((item) => item.name.toLowerCase() === name.toLowerCase())) { Alert.alert('Already exists', 'A collection with this name already exists.'); return; }
+    const next = [{ id: `${Date.now()}`, name, items: [] }, ...collections];
+    setCollections(next); setNewCollection('');
+    await SecureStore.setItemAsync(`pf_collections_${user._id}`, JSON.stringify(next));
+  };
 
   const savePreference = async (name, value) => {
     const next = { ...preferences, [name]: value };
@@ -55,7 +69,7 @@ export default function ProfileToolsScreen() {
     } },
   ]);
 
-  const title = section === 'recent' ? 'Recently Viewed' : section === 'settings' ? 'Notifications & Preferences' : 'Creator Statistics';
+  const title = section === 'recent' ? 'Recently Viewed' : section === 'settings' ? 'Notifications & Preferences' : section === 'collections' ? 'My Collections' : 'Creator Statistics';
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -65,7 +79,23 @@ export default function ProfileToolsScreen() {
         {section === 'recent' ? <TouchableOpacity onPress={clearRecent} style={styles.iconBtn}><Ionicons name="trash-outline" size={20} color={COLORS.danger} /></TouchableOpacity> : <View style={{ width: 38 }} />}
       </View>
 
-      {section === 'recent' ? (
+      {section === 'collections' ? (
+        <View style={{ flex: 1, padding: 16 }}>
+          <Text style={styles.info}>Create folders to organize prompts you want to keep. Open any prompt and use “Add to Collection” to save it here.</Text>
+          <View style={styles.createRow}>
+            <TextInput value={newCollection} onChangeText={setNewCollection} placeholder="Collection name" placeholderTextColor={COLORS.muted} style={styles.collectionInput} maxLength={40} />
+            <TouchableOpacity style={styles.addBtn} onPress={createCollection}><Ionicons name="add" size={22} color="#fff" /></TouchableOpacity>
+          </View>
+          <FlatList data={collections} keyExtractor={(item) => item.id} contentContainerStyle={{ paddingTop: 12, paddingBottom: 30 }} ListEmptyComponent={<View style={styles.empty}><Ionicons name="albums-outline" size={44} color={COLORS.muted} /><Text style={styles.emptyText}>No collections yet</Text><Text style={styles.subText}>Create your first collection above.</Text></View>} renderItem={({ item }) => (
+            <View style={styles.collectionCard}>
+              <Ionicons name="folder-open-outline" size={24} color={COLORS.primary} />
+              <View style={{ flex: 1 }}><Text style={styles.rowTitle}>{item.name}</Text><Text style={styles.subText}>{(item.items || []).length} saved prompts</Text></View>
+              <TouchableOpacity onPress={() => Alert.alert(item.name, (item.items || []).map((x) => x.title).join('\\n') || 'This collection is empty.')}><Ionicons name="eye-outline" size={20} color={COLORS.muted} /></TouchableOpacity>
+              <TouchableOpacity onPress={() => Alert.alert('Delete collection?', `Delete “${item.name}”?`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: async () => { const next = collections.filter((x) => x.id !== item.id); setCollections(next); await SecureStore.setItemAsync(`pf_collections_${user._id}`, JSON.stringify(next)); } }])}><Ionicons name="trash-outline" size={19} color={COLORS.danger} /></TouchableOpacity>
+            </View>
+          )} />
+        </View>
+      ) : section === 'recent' ? (
         <FlatList
           data={recent}
           keyExtractor={(item) => String(item._id)}
@@ -129,6 +159,10 @@ const styles = StyleSheet.create({
   primaryText: { color: '#fff', fontWeight: '700' },
   secondaryBtn: { padding: 14, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, alignItems: 'center' },
   info: { color: COLORS.muted, fontSize: 13, lineHeight: 20, marginBottom: 16 },
+  createRow: { flexDirection: 'row', gap: 8 },
+  collectionInput: { flex: 1, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, paddingHorizontal: 14, color: COLORS.text },
+  addBtn: { width: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.primary },
+  collectionCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, padding: 14, marginBottom: 10 },
   preferenceRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, padding: 14, marginBottom: 12 },
   note: { color: COLORS.muted, fontSize: 11, lineHeight: 17, marginTop: 10 },
 });
