@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
+import * as SecureStore from 'expo-secure-store';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import api from '../api/client';
 import { COLORS } from '../constants/config';
@@ -40,6 +41,14 @@ export default function DetailScreen() {
       try {
         const { data } = await api.get(`/prompts/${id}`);
         setPrompt(data);
+        if (user?._id) {
+          const key = `pf_recent_${user._id}`;
+          const raw = await SecureStore.getItemAsync(key);
+          const previous = raw ? JSON.parse(raw) : [];
+          const entry = { _id: String(data._id), title: data.title || 'Untitled prompt', imageUrl: data.imageUrl || '', category: data.category || '', viewedAt: new Date().toISOString() };
+          const next = [entry, ...previous.filter((item) => String(item._id) !== String(data._id))].slice(0, 50);
+          await SecureStore.setItemAsync(key, JSON.stringify(next));
+        }
         const rel = await api.get('/prompts', {
           params: { category: data.category, limit: 6 },
         });
