@@ -16,6 +16,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
+import { CrossIndieBanner } from '@crossindie/react-native';
 import api from '../api/client';
 import { COLORS } from '../constants/config';
 import { useAuth } from '../context/AuthContext';
@@ -46,6 +48,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
+  const isFocused = useIsFocused();
 
   const [prompts, setPrompts] = useState([]);
   const [categories, setCategories] = useState(['All']);
@@ -263,12 +266,19 @@ export default function HomeScreen() {
           )
         }
         ListFooterComponent={
-          loadingMore ? (
-            <ActivityIndicator
-              color={COLORS.primary}
-              style={{ marginVertical: 16 }}
+          <View style={{ paddingTop: 16, paddingBottom: 12, alignItems: 'center' }}>
+            {loadingMore ? (
+              <ActivityIndicator color={COLORS.primary} style={{ marginVertical: 16 }} />
+            ) : null}
+            <CrossIndieBanner
+              appId="c7097c9d-160e-4926-9988-25e9e9338733"
+              apiBase="https://api.crossindie.com"
+              category="mobile_app"
+              format="card"
+              visible={isFocused}
+              style={{ marginVertical: 8 }}
             />
-          ) : null
+          </View>
         }
       />
     </View>
