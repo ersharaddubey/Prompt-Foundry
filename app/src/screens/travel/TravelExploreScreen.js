@@ -14,8 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import { useIsFocused } from '@react-navigation/native';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { CrossIndieBanner } from '@crossindie/react-native';
 import api from '../../api/client';
 import { COLORS } from '../../constants/config';
@@ -28,7 +27,7 @@ const CARD_W = (width - 16 * 2 - GAP) / COLS;
 export default function TravelExploreScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const isFocused = useIsFocused();
+  const [isFocused, setIsFocused] = useState(false);
 
   const [cities, setCities] = useState([]);
   const [selectedCity, setSelectedCity] = useState(null);
@@ -77,9 +76,13 @@ export default function TravelExploreScreen() {
     [q]
   );
 
-  useEffect(() => {
-    loadCities();
-  }, [loadCities]);
+  useFocusEffect(
+    useCallback(() => {
+      setIsFocused(true);
+      loadCities();
+      return () => setIsFocused(false);
+    }, [loadCities])
+  );
 
   const onRefresh = () => {
     setRefreshing(true);
