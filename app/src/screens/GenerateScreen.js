@@ -12,6 +12,8 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Clipboard from 'expo-clipboard';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as MediaLibrary from 'expo-media-library';
+import * as SecureStore from 'expo-secure-store';
+import { STYLE_PRESETS, saveGenerationHistory } from '../utils/generationFeatures';
 import { WebView } from 'react-native-webview';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -27,6 +29,7 @@ export default function GenerateScreen() {
   const params = useLocalSearchParams();
   const { user } = useAuth();
   const [prompt, setPrompt] = useState('');
+  const [selectedStyle, setSelectedStyle] = useState('');
   const [ratio, setRatio] = useState('3:4');
   const [generating, setGenerating] = useState(false);
   const [queueMessage, setQueueMessage] = useState('');
@@ -93,6 +96,7 @@ export default function GenerateScreen() {
       }
       setBrowserVisible(false);
       setResult(imageUrl);
+      await saveGenerationHistory(SecureStore, user?._id, { imageUrl, prompt: prompt.trim(), ratio, provider: selectedProvider });
       Alert.alert(
         'Save to mobile Gallery?',
         'The generated image is ready. Do you want to save it to your phone Gallery?',
@@ -241,6 +245,7 @@ export default function GenerateScreen() {
         const status = await api.get(`/generate/ai-horde/${jobId}`, { timeout: 30000 });
         if (status.data?.status === 'success' && status.data?.imageUrl) {
           setResult(status.data.imageUrl);
+          await saveGenerationHistory(SecureStore, user?._id, { imageUrl: status.data.imageUrl, prompt: prompt.trim(), ratio, provider: 'AI Horde' });
           setQueueMessage('Image generated and saved to your Prompt Foundry Gallery.');
           completed = true;
           if (inspiration?.id) {
@@ -270,10 +275,16 @@ export default function GenerateScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Text style={styles.title}>Generate</Text>
-        <TouchableOpacity style={styles.galleryLink} onPress={() => router.push('/gallery')}>
-          <Ionicons name="images-outline" size={17} color={COLORS.primary} />
-          <Text style={styles.galleryLinkText}>Gallery</Text>
-        </TouchableOpacity>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <TouchableOpacity style={styles.galleryLink} onPress={() => router.push('/generation-history')}>
+            <Ionicons name="time-outline" size={17} color={COLORS.primary} />
+            <Text style={styles.galleryLinkText}>History</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.galleryLink} onPress={() => router.push('/gallery')}>
+            <Ionicons name="images-outline" size={17} color={COLORS.primary} />
+            <Text style={styles.galleryLinkText}>Gallery</Text>
+          </TouchableOpacity>
+        </View>
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: bottomPad }} keyboardShouldPersistTaps="handled">
         <View style={styles.providerCard}>
@@ -326,6 +337,21 @@ export default function GenerateScreen() {
           onChangeText={setPrompt}
           textAlignVertical="top"
         />
+        <Text style={styles.label}>Style presets</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
+          {STYLE_PRESETS.map((style) => (
+            <TouchableOpacity key={style.id} style={[styles.ratioChip, selectedStyle === style.id && styles.ratioActive]} onPress={() => {
+              setSelectedStyle(style.id);
+              setPrompt((current) => {
+                const previous = STYLE_PRESETS.find((item) => item.id === selectedStyle);
+                const cleaned = previous?.suffix ? current.replace(previous.suffix, '').trim() : current;
+                return [cleaned, style.suffix].filter(Boolean).join(' ');
+              });
+            }}>
+              <Text style={[styles.ratioText, selectedStyle === style.id && styles.ratioTextActive]}>{style.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
         <Text style={styles.label}>Aspect ratio</Text>
         <View style={styles.ratioRow}>
           {RATIOS.map((item) => (
