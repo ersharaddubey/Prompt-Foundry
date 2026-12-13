@@ -10,7 +10,8 @@
       "package": "com.promptfoundry.app",
       "versionCode": 43,
       "adaptiveIcon": {
-        "backgroundColor": "#0f0f12"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0A1020"
       },
       "permissions": [
         "INTERNET"
@@ -26,7 +27,7 @@
         {
           "image": "./assets/splash.png",
           "resizeMode": "contain",
-          "backgroundColor": "#0f0f12"
+          "backgroundColor": "#0A1020"
         }
       ],
       "expo-router",
@@ -36,7 +37,7 @@
         "expo-notifications",
         {
           "icon": "./assets/icon.png",
-          "color": "#7c3aed"
+          "color": "#2F6BFF"
         }
       ],
       [
@@ -60,6 +61,8 @@
       "eas": {
         "projectId": "1deb7694-0e6d-4c09-a7f6-2b040105aece"
       }
-    }
+    },
+    "icon": "./assets/icon.png",
+    "backgroundColor": "#0A1020"
   }
 }
