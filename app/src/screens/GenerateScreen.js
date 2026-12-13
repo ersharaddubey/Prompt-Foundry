@@ -87,7 +87,7 @@ export default function GenerateScreen() {
       const payload = JSON.parse(event.nativeEvent.data || '{}');
       if (payload.type !== 'prompt-foundry-image' || !payload.url) return;
       const imageUrl = String(payload.url);
-      if (!/^https?:\\/\\//i.test(imageUrl)) {
+      if (!(imageUrl.startsWith('https://') || imageUrl.startsWith('http://'))) {
         Alert.alert('Image import unavailable', 'This website returned a temporary image URL that cannot be imported directly. Try downloading the image from the website first.');
         return;
       }
