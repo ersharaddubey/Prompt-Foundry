@@ -37,6 +37,7 @@ function RootLayout() {
             <Stack.Screen name="favorites" />
             <Stack.Screen name="profile-tools" />
             <Stack.Screen name="generation-history" />
+            <Stack.Screen name="image-editor" />
             <Stack.Screen name="login" options={{ presentation: 'modal' }} />
           </Stack>
           </View>
