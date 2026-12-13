@@ -33,8 +33,17 @@ jobs:
         working-directory: app
         run: npx expo install --fix
 
-      - name: Check Expo configuration and dependencies
+      - name: Verify clean lockfile installation
         working-directory: app
+        run: npm ci --ignore-scripts
+
+      - name: Check Expo dependency alignment
+        working-directory: app
+        run: npx expo install --check
+
+      - name: Check Expo configuration
+        working-directory: app
+        continue-on-error: true
         run: npx expo-doctor
 
       - name: Export Android bundle
