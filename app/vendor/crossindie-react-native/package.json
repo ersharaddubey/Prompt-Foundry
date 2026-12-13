@@ -44,13 +44,6 @@
       "optional": true
     }
   },
-  "devDependencies": {
-    "@types/jest": "^29.5.14",
-    "@types/react": "^18.3.12",
-    "jest": "^29.7.0",
-    "ts-jest": "^29.2.5",
-    "typescript": "~5.6.3"
-  },
   "jest": {
     "preset": "ts-jest",
     "testEnvironment": "node",
