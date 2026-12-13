@@ -14,7 +14,6 @@ import {
   Share,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as SecureStore from 'expo-secure-store';
 import { Ionicons } from '@expo/vector-icons';
 import { CrossIndieBanner } from '@crossindie/react-native';
 import { useRouter } from 'expo-router';
