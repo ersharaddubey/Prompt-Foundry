@@ -2,7 +2,7 @@ import * as Sentry from '@sentry/react-native';
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView,
-  Image, ActivityIndicator, Alert, Platform,
+  Image, ActivityIndicator, Alert, Platform, Modal,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -30,6 +30,8 @@ export default function GenerateScreen() {
   const [error, setError] = useState('');
   const [localImage, setLocalImage] = useState(null);
   const [inspiration, setInspiration] = useState(null);
+  const [providerPickerVisible, setProviderPickerVisible] = useState(false);
+  const [selectedProvider, setSelectedProvider] = useState('AI Horde');
 
   useEffect(() => {
     if (params?.prompt) setPrompt(String(params.prompt));
@@ -78,7 +80,20 @@ export default function GenerateScreen() {
     }
   };
 
-  const handleGenerate = async () => {
+  const handleGenerate = () => {
+    if (!prompt.trim()) {
+      setError('Please enter a prompt describing the image.');
+      return;
+    }
+    if (!user) {
+      router.push('/login');
+      return;
+    }
+    setError('');
+    setProviderPickerVisible(true);
+  };
+
+  const runGeneration = async () => {
     if (!prompt.trim()) {
       setError('Please enter a prompt describing the image.');
       return;
@@ -230,6 +245,49 @@ export default function GenerateScreen() {
             </TouchableOpacity>
           </View>
         )}
+        <Modal visible={providerPickerVisible} transparent animationType="slide" onRequestClose={() => setProviderPickerVisible(false)}>
+          <View style={styles.modalBackdrop}>
+            <View style={styles.providerSheet}>
+              <View style={styles.modalHandle} />
+              <View style={styles.modalHeader}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.modalTitle}>Choose AI Generator</Text>
+                  <Text style={styles.modalSubtitle}>Select the AI provider for your image.</Text>
+                </View>
+                <TouchableOpacity onPress={() => setProviderPickerVisible(false)} style={styles.modalClose}>
+                  <Ionicons name="close" size={22} color={COLORS.text} />
+                </TouchableOpacity>
+              </View>
+              <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 390 }}>
+                <TouchableOpacity style={styles.providerOptionActive} onPress={() => setSelectedProvider('AI Horde')}>
+                  <View style={styles.optionIcon}><Ionicons name="sparkles" size={20} color={COLORS.primary} /></View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.optionTitle}>AI Horde</Text>
+                    <Text style={styles.optionSub}>Free community-powered image generation</Text>
+                    <Text style={styles.optionStatus}>AVAILABLE · FREE</Text>
+                  </View>
+                  <Ionicons name={selectedProvider === 'AI Horde' ? 'radio-button-on' : 'radio-button-off'} size={21} color={COLORS.primary} />
+                </TouchableOpacity>
+                {['Grok', 'Gemini', 'ChatGPT Images', 'Adobe Firefly', 'Leonardo AI', 'Ideogram', 'Krea'].map((provider) => (
+                  <View key={provider} style={styles.providerOptionDisabled}>
+                    <View style={styles.optionIconDisabled}><Ionicons name="image-outline" size={19} color={COLORS.muted} /></View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.optionTitleDisabled}>{provider}</Text>
+                      <Text style={styles.optionSub}>Provider connection is not configured yet</Text>
+                    </View>
+                    <Text style={styles.comingSoon}>NOT CONNECTED</Text>
+                  </View>
+                ))}
+              </ScrollView>
+              <TouchableOpacity style={styles.confirmProviderBtn} onPress={() => { setProviderPickerVisible(false); runGeneration(); }}>
+                <Ionicons name="sparkles" size={18} color="#fff" />
+                <Text style={styles.genBtnText}>Continue with {selectedProvider}</Text>
+              </TouchableOpacity>
+              <Text style={styles.providerFootnote}>Only connected providers can generate images. Other providers will appear here when their integrations are added.</Text>
+            </View>
+          </View>
+        </Modal>
+
         <View style={{ alignItems: 'center', marginTop: 20, marginBottom: 12 }}>
           <CrossIndieBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" visible />
         </View>
@@ -273,6 +331,24 @@ const styles = StyleSheet.create({
   genBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 16, marginBottom: 12 },
   genBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
   loginHint: { textAlign: 'center', color: COLORS.primary, marginBottom: 16, fontSize: 13 },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'flex-end' },
+  providerSheet: { backgroundColor: '#14212B', borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 28, borderWidth: 1, borderColor: COLORS.border },
+  modalHandle: { alignSelf: 'center', width: 46, height: 4, borderRadius: 3, backgroundColor: COLORS.muted, opacity: 0.6, marginBottom: 18 },
+  modalHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
+  modalTitle: { color: COLORS.text, fontSize: 20, fontWeight: '800' },
+  modalSubtitle: { color: COLORS.muted, fontSize: 12, marginTop: 4 },
+  modalClose: { padding: 7, borderRadius: 20, backgroundColor: COLORS.card },
+  providerOptionActive: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: COLORS.primary, backgroundColor: 'rgba(13,148,136,0.12)', marginBottom: 9 },
+  providerOptionDisabled: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card, marginBottom: 9, opacity: 0.72 },
+  optionIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(13,148,136,0.16)' },
+  optionIconDisabled: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
+  optionTitle: { color: COLORS.text, fontSize: 14, fontWeight: '700' },
+  optionTitleDisabled: { color: COLORS.text, fontSize: 13, fontWeight: '600' },
+  optionSub: { color: COLORS.muted, fontSize: 11, marginTop: 3 },
+  optionStatus: { color: COLORS.success, fontSize: 9, fontWeight: '800', marginTop: 5 },
+  comingSoon: { color: COLORS.muted, fontSize: 8, fontWeight: '800' },
+  confirmProviderBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 15, marginTop: 12 },
+  providerFootnote: { color: COLORS.muted, fontSize: 10, lineHeight: 15, textAlign: 'center', marginTop: 10 },
   resultWrap: { marginTop: 8 },
   resultTitle: { color: COLORS.text, fontWeight: '700', fontSize: 16, marginBottom: 8 },
   resultImg: { width: '100%', height: 360, borderRadius: 14, backgroundColor: COLORS.card },
