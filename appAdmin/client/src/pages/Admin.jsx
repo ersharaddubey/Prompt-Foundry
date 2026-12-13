@@ -17,6 +17,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
+import WaImportPanel from '../components/waimport/WaImportPanel';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/axios';
 
@@ -532,6 +533,7 @@ export default function Admin() {
             { id: 'categories', label: 'Categories' },
             { id: 'challenge', label: 'Daily Challenge' },
             { id: 'notifications', label: 'Notifications' },
+            { id: 'wa', label: 'WhatsApp Import' },
             { id: 'ai', label: 'AI Image API' },
           ].map((t) => (
             <button
@@ -570,6 +572,8 @@ export default function Admin() {
             </div>
           </section>
         )}
+
+        {tab === 'wa' && <WaImportPanel />}
 
         {/* ========== AI IMAGE API TAB ========== */}
         {tab === 'ai' && (
