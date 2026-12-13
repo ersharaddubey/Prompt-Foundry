@@ -44,15 +44,7 @@ export default function ProfileScreen() {
         </TouchableOpacity>
 
         <View style={{ width: '100%', marginTop: 28 }}>
-          <TouchableOpacity
-            style={styles.menuItem}
-            onPress={() => router.push('/login')}
-          >
-            <Ionicons name="card-outline" size={22} color={COLORS.primary} />
-            <Text style={styles.menuText}>AI Billing</Text>
-            <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
-          </TouchableOpacity>
-          <TouchableOpacity
+                    <TouchableOpacity
             style={styles.menuItem}
             onPress={() => router.push('/favorites')}
           >
@@ -220,16 +212,16 @@ export default function ProfileScreen() {
         <Text style={styles.avatarHint}>Tap photo to change</Text>
 
         <Text style={styles.name}>{user.name || 'User'}</Text>
-        <Text style={styles.email}>{user.authProvider === 'puter' ? `Puter account · @${user.puterUsername || 'connected'}` : user.email}</Text>
+        <Text style={styles.email}>{user.email}</Text>
 
         <View style={styles.statsRow}>
           <View style={[styles.statCard, { flex: 1 }]}>
-            <Text style={styles.statValue}>Direct</Text>
-            <Text style={styles.statLabel}>Puter AI billing</Text>
+            <Text style={styles.statValue}>My images</Text>
+            <Text style={styles.statLabel}>Generated Gallery</Text>
           </View>
           <View style={[styles.statCard, { flex: 1 }]}>
-            <Text style={styles.statValue}>Your drive</Text>
-            <Text style={styles.statLabel}>Puter image storage</Text>
+            <Text style={styles.statValue}>Saved</Text>
+            <Text style={styles.statLabel}>Favorites</Text>
           </View>
         </View>
 
@@ -239,12 +231,10 @@ export default function ProfileScreen() {
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.menuItem}
-          onPress={() => router.push('/pricing')}
-        >
-          <Ionicons name="card-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>AI Billing</Text>
+
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/gallery')}>
+          <Ionicons name="images-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>My Gallery</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
