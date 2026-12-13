@@ -14,6 +14,7 @@ import {
   Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BlurView } from 'expo-blur';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import api from '../api/client';
@@ -31,6 +32,7 @@ const PromptCard = memo(function PromptCard({ item, onPress }) {
     <TouchableOpacity style={styles.card} activeOpacity={0.85} onPress={onPress}>
       <Image source={{ uri: item.imageUrl }} style={styles.cardImg} resizeMode="cover" />
       <View style={styles.cardInfo}>
+        <BlurView intensity={45} tint="dark" style={StyleSheet.absoluteFill} />
         <Text style={styles.cardTitle} numberOfLines={2}>
           {item.title || 'Untitled'}
         </Text>
@@ -278,7 +280,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.bg,
+    backgroundColor: 'transparent',
   },
   header: {
     flexDirection: 'row',
@@ -377,7 +379,7 @@ const styles = StyleSheet.create({
   card: {
     width: CARD_W,
     backgroundColor: COLORS.card,
-    borderRadius: 14,
+    borderRadius: 22,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -389,7 +391,14 @@ const styles = StyleSheet.create({
     backgroundColor: '#222',
   },
   cardInfo: {
-    padding: 8,
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    padding: 10,
+    overflow: 'hidden',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.15)',
   },
   cardTitle: {
     color: COLORS.text,
