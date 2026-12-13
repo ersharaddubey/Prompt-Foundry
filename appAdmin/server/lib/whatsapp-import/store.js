@@ -1,5 +1,6 @@
 import ImageKit from 'imagekit';
 import ImportedPrompt from '../../models/ImportedPrompt.js';
+import Prompt from '../../models/Prompt.js';
 import { toPromptRecord } from './parse.js';
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -53,9 +54,31 @@ export async function deleteImage(fileId) {
   try { await getImageKit().deleteFile(fileId); } catch { /* image pehle hi hat chuki ho sakti hai */ }
 }
 
-export async function importPosts(posts, { autoPublish = false } = {}) {
+function makeTitle(text) {
+  const first = String(text || '').split('\n').map((l) => l.trim()).find(Boolean) || 'WhatsApp prompt';
+  return first.length > 60 ? first.slice(0, 57).trimEnd() + '...' : first;
+}
+
+// Imported record se main Prompt collection me doc banao (image zaroori hai, isliye sirf image-posts).
+export async function createMainPrompt(ip) {
+  if (!ip.imageUrl) return null;
+  const doc = await Prompt.create({
+    title: makeTitle(ip.promptText),
+    promptText: ip.promptText,
+    imageUrl: ip.imageUrl,
+    tags: ['whatsapp'],
+    author: { name: ip.sourceChannelName || 'WhatsApp', username: '@whatsapp' },
+  });
+  return doc._id;
+}
+
+export async function removeMainPrompt(promptId) {
+  if (promptId) await Prompt.deleteOne({ _id: promptId });
+}
+
+export async function importPosts(posts) {
   const records = posts.map(toPromptRecord).filter(Boolean);
-  const summary = { fetched: posts.length, candidates: records.length, imported: 0, skippedExisting: 0, failed: [] };
+  const summary = { fetched: posts.length, candidates: records.length, imported: 0, skippedExisting: 0, failed: [], savedToPrompts: 0 };
   if (!records.length) return summary;
 
   const channelId = records[0].sourceChannelId;
@@ -73,12 +96,20 @@ export async function importPosts(posts, { autoPublish = false } = {}) {
     try {
       if (rec._media) image = await copyImage(rec);
       const { _media, ...row } = rec;
-      await ImportedPrompt.create({
+      const imported = await ImportedPrompt.create({
         ...row,
         imageUrl: image?.url ?? null,
         imageFileId: image?.fileId ?? null,
-        status: autoPublish ? 'published' : 'pending',
+        status: 'published',
       });
+      try {
+        imported.promptId = await createMainPrompt(imported);
+        await imported.save();
+      } catch (err) {
+        await ImportedPrompt.deleteOne({ _id: imported._id });
+        throw err;
+      }
+      if (imported.promptId) summary.savedToPrompts++;
       summary.imported++;
     } catch (e) {
       if (e?.code === 11000) {

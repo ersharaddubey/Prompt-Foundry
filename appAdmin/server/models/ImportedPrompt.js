@@ -6,9 +6,10 @@ const importedPromptSchema = new mongoose.Schema(
     promptText: { type: String, default: '' },
     promptRaw: { type: String, default: '' },
     imageUrl: { type: String, default: null },
+    promptId: { type: mongoose.Schema.Types.ObjectId, ref: 'Prompt', default: null }, // main Prompt collection ka doc
     imageFileId: { type: String, default: null }, // ImageKit fileId (delete ke liye)
     postType: { type: String, default: null }, // image | text
-    status: { type: String, enum: ['pending', 'published', 'rejected'], default: 'pending', index: true },
+    status: { type: String, enum: ['pending', 'published', 'rejected'], default: 'published', index: true },
     source: { type: String, default: 'whatsapp' },
     sourceChannelId: { type: String, required: true },
     sourceChannelName: { type: String, default: null },

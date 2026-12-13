@@ -4,7 +4,6 @@ import api from '../../api/axios';
 export default function ImportChannel() {
   const [channelUrl, setChannelUrl] = useState('');
   const [maxPosts, setMaxPosts] = useState(50);
-  const [autoPublish, setAutoPublish] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
@@ -12,7 +11,7 @@ export default function ImportChannel() {
   async function run() {
     setBusy(true); setError(''); setResult(null);
     try {
-      const { data } = await api.post('/admin/wa-import/import-channel', { channelUrl, maxPosts, autoPublish }, { timeout: 300000 });
+      const { data } = await api.post('/admin/wa-import/import-channel', { channelUrl, maxPosts }, { timeout: 300000 });
       setResult(data);
     } catch (e) {
       setError(e.response?.data?.message || e.message);
@@ -27,9 +26,6 @@ export default function ImportChannel() {
       <label className="block text-sm text-gray-300">Max posts (1–500)
         <input className={`${input} mt-1`} type="number" value={maxPosts} onChange={(e) => setMaxPosts(e.target.value)} />
       </label>
-      <label className="flex items-center gap-2 text-sm text-gray-300">
-        <input type="checkbox" checked={autoPublish} onChange={(e) => setAutoPublish(e.target.checked)} /> Publish directly (otherwise pending review)
-      </label>
       <button onClick={run} disabled={busy || !channelUrl} className="rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
         {busy ? 'Importing… (1–2 min)' : 'Import'}
       </button>
@@ -39,11 +35,12 @@ export default function ImportChannel() {
 {`Fetched: ${result.fetched}
 Prompt-type posts: ${result.candidates}
 Newly imported: ${result.imported}
+Saved to Prompts (live in app): ${result.savedToPrompts}
 Already existed (skipped): ${result.skippedExisting}
 Failed: ${result.failed.length}${result.failed.length ? '\n' + JSON.stringify(result.failed, null, 2) : ''}`}
         </pre>
       )}
-      <p className="text-xs text-gray-500">For daily auto-import, add the channel in the “Channels / Auto-fetch” tab.</p>
+      <p className="text-xs text-gray-500">Every imported image post is saved straight into the main Prompts collection. For daily auto-import, add the channel in the “Channels / Auto-fetch” tab.</p>
     </div>
   );
 }

@@ -2,9 +2,10 @@ import express from 'express';
 import mongoose from 'mongoose';
 import ImportedPrompt from '../models/ImportedPrompt.js';
 import ImportChannel from '../models/ImportChannel.js';
+import Prompt from '../models/Prompt.js';
 import { adminGuard, cronOrAdmin } from '../middleware/adminOnly.js';
 import { fetchChannelPosts, normalizeChannelUrl } from '../lib/whatsapp-import/apify.js';
-import { importPosts, deleteImage } from '../lib/whatsapp-import/store.js';
+import { importPosts, deleteImage, createMainPrompt, removeMainPrompt } from '../lib/whatsapp-import/store.js';
 import { periodSince, runChannelImport, recordChannelError } from '../lib/whatsapp-import/runner.js';
 
 const router = express.Router();
@@ -16,10 +17,22 @@ const clamp = (v, def, min, max) => Math.min(Math.max(parseInt(v) || def, min), 
 const validId = (id) => mongoose.isValidObjectId(id);
 const fail = (res, e, code = 500) => res.status(code).json({ message: String(e?.message || e) });
 
+// published/pending = main Prompt collection me live; rejected = wahan se hata do.
+async function applyStatus(doc, status) {
+  doc.status = status;
+  if (status === 'rejected') {
+    await removeMainPrompt(doc.promptId);
+    doc.promptId = null;
+  } else if (!doc.promptId || !(await Prompt.exists({ _id: doc.promptId }))) {
+    doc.promptId = await createMainPrompt(doc);
+  }
+  await doc.save();
+}
+
 // ---------- Prompts review ----------
 router.get('/prompts', adminGuard, async (req, res) => {
   try {
-    const status = req.query.status || 'pending';
+    const status = req.query.status || 'published';
     const page = Math.max(parseInt(req.query.page) || 1, 1);
     const filter = STATUSES.includes(status) ? { status } : {};
 
@@ -46,8 +59,9 @@ router.post('/prompts/bulk', adminGuard, async (req, res) => {
     } else {
       return res.status(400).json({ message: 'ids ya (all + from) do' });
     }
-    const r = await ImportedPrompt.updateMany(filter, { $set: { status: b.to } });
-    res.json({ ok: true, updated: r.modifiedCount });
+    const docs = await ImportedPrompt.find({ ...filter, status: { $ne: b.to } });
+    for (const d of docs) await applyStatus(d, b.to);
+    res.json({ ok: true, updated: docs.length });
   } catch (e) { fail(res, e); }
 });
 
@@ -55,14 +69,19 @@ router.patch('/prompts/:id', adminGuard, async (req, res) => {
   try {
     if (!validId(req.params.id)) return res.status(400).json({ message: 'Invalid id' });
     const b = req.body || {};
-    const patch = {};
-    if (STATUSES.includes(b.status)) patch.status = b.status;
-    if (typeof b.promptText === 'string') patch.promptText = b.promptText.slice(0, 20000);
-    if (!Object.keys(patch).length) return res.status(400).json({ message: 'Kuch badla nahi' });
+    const hasStatus = STATUSES.includes(b.status);
+    const hasText = typeof b.promptText === 'string';
+    if (!hasStatus && !hasText) return res.status(400).json({ message: 'Kuch badla nahi' });
 
-    const item = await ImportedPrompt.findByIdAndUpdate(req.params.id, patch, { new: true }).lean();
-    if (!item) return res.status(404).json({ message: 'Prompt nahi mila' });
-    res.json({ item });
+    const doc = await ImportedPrompt.findById(req.params.id);
+    if (!doc) return res.status(404).json({ message: 'Prompt nahi mila' });
+    if (hasText) {
+      doc.promptText = b.promptText.slice(0, 20000);
+      if (doc.promptId) await Prompt.updateOne({ _id: doc.promptId }, { promptText: doc.promptText });
+    }
+    if (hasStatus && b.status !== doc.status) await applyStatus(doc, b.status);
+    else await doc.save();
+    res.json({ item: doc.toObject() });
   } catch (e) { fail(res, e); }
 });
 
@@ -70,6 +89,7 @@ router.delete('/prompts/:id', adminGuard, async (req, res) => {
   try {
     if (!validId(req.params.id)) return res.status(400).json({ message: 'Invalid id' });
     const row = await ImportedPrompt.findByIdAndDelete(req.params.id).lean();
+    await removeMainPrompt(row?.promptId);
     if (row?.imageFileId) await deleteImage(row.imageFileId);
     res.json({ ok: true });
   } catch (e) { fail(res, e); }
@@ -91,7 +111,6 @@ router.post('/channels', adminGuard, async (req, res) => {
       channelUrl,
       label: b.label ? String(b.label).slice(0, 120) : null,
       autoFetch: b.autoFetch !== false,
-      autoPublish: !!b.autoPublish,
       maxPosts: clamp(b.maxPosts, 100, 1, 500),
     });
     res.status(201).json({ item });
@@ -107,7 +126,6 @@ router.patch('/channels/:id', adminGuard, async (req, res) => {
     const b = req.body || {};
     const patch = {};
     if (typeof b.autoFetch === 'boolean') patch.autoFetch = b.autoFetch;
-    if (typeof b.autoPublish === 'boolean') patch.autoPublish = b.autoPublish;
     if (b.maxPosts != null) patch.maxPosts = clamp(b.maxPosts, 100, 1, 500);
     if (typeof b.label === 'string') patch.label = b.label.slice(0, 120);
     if (!Object.keys(patch).length) return res.status(400).json({ message: 'Kuch badla nahi' });
@@ -155,7 +173,7 @@ router.post('/import-channel', adminGuard, async (req, res) => {
     if (!posts.length) {
       return res.status(404).json({ message: 'Koi post nahi mila (channel private/band ho sakta hai)' });
     }
-    const summary = await importPosts(posts, { autoPublish: !!b.autoPublish });
+    const summary = await importPosts(posts);
     res.json({ ok: true, ...summary });
   } catch (e) { fail(res, e); }
 });

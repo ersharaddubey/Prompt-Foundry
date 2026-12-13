@@ -17,7 +17,7 @@ export async function runChannelImport(ch, { postedAfter } = {}) {
     maxPosts: ch.maxPosts || 100,
     postedAfter,
   });
-  const summary = await importPosts(posts, { autoPublish: !!ch.autoPublish });
+  const summary = await importPosts(posts);
 
   const patch = {
     lastFetchedAt: new Date(),
@@ -26,6 +26,7 @@ export async function runChannelImport(ch, { postedAfter } = {}) {
       postedAfter: postedAfter || 'all',
       fetched: summary.fetched,
       imported: summary.imported,
+      savedToPrompts: summary.savedToPrompts,
       skippedExisting: summary.skippedExisting,
       failedCount: summary.failed.length,
       failedSample: summary.failed.slice(0, 5),

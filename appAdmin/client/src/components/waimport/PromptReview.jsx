@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import api from '../../api/axios';
 
-const TABS = [['pending', 'Pending'], ['published', 'Published'], ['rejected', 'Rejected']];
+const TABS = [['published', 'Live in app'], ['rejected', 'Removed']];
 const errMsg = (e) => e.response?.data?.message || e.message;
 const btn = 'rounded-lg border border-dark-500 px-3 py-1.5 text-xs text-gray-200 hover:text-white disabled:opacity-50';
 
@@ -29,10 +29,9 @@ function Card({ p, selected, onToggle, onChange, onError }) {
         {p.sourcePostUrl && <> · <a href={p.sourcePostUrl} target="_blank" rel="noreferrer" className="text-violet-300">original</a></>}
       </div>
       <div className="flex flex-wrap gap-1.5">
-        {p.status !== 'published' && <button className={btn} onClick={() => setStatus('published')}>Approve</button>}
-        {p.status !== 'rejected' && <button className={btn} onClick={() => setStatus('rejected')}>Reject</button>}
-        {p.status !== 'pending' && <button className={btn} onClick={() => setStatus('pending')}>Pending</button>}
-        {dirty && <button className={btn} onClick={save}>Save text</button>}
+        {p.status !== 'published' && <button className={btn} onClick={() => setStatus('published')}>Restore to app</button>}
+        {p.status !== 'rejected' && <button className={btn} onClick={() => setStatus('rejected')}>Remove from app</button>}
+                {dirty && <button className={btn} onClick={save}>Save text</button>}
         <button className={`${btn} text-red-400`} onClick={del}>Delete</button>
       </div>
     </div>
@@ -40,7 +39,7 @@ function Card({ p, selected, onToggle, onChange, onError }) {
 }
 
 export default function PromptReview() {
-  const [status, setStatus] = useState('pending');
+  const [status, setStatus] = useState('published');
   const [page, setPage] = useState(1);
   const [data, setData] = useState({ items: [], total: 0, pageSize: 24, counts: {} });
   const [sel, setSel] = useState(new Set());
@@ -75,12 +74,9 @@ export default function PromptReview() {
         ))}
       </div>
 
-      {status === 'pending' && (
+      {status === 'published' && (
         <div className="flex gap-2 flex-wrap">
-          <button className={btn} disabled={!sel.size} onClick={() => bulk({ ids: [...sel], to: 'published' })}>Approve selected ({sel.size})</button>
-          <button className={btn} disabled={!sel.size} onClick={() => bulk({ ids: [...sel], to: 'rejected' })}>Reject selected</button>
-          <button className={btn} disabled={!data.counts.pending}
-            onClick={() => bulk({ all: true, from: 'pending', to: 'published' }, `Approve all ${data.counts.pending} pending prompts?`)}>Approve all pending</button>
+          <button className={btn} disabled={!sel.size} onClick={() => bulk({ ids: [...sel], to: 'rejected' })}>Remove selected from app ({sel.size})</button>
         </div>
       )}
 

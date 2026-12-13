@@ -77,7 +77,6 @@ export default function ChannelsManager() {
             </div>
             <div className="flex flex-wrap items-center gap-4 text-sm text-gray-300">
               <label className="flex items-center gap-1"><input type="checkbox" checked={c.autoFetch} onChange={(e) => patch(c._id, { autoFetch: e.target.checked })} /> Auto</label>
-              <label className="flex items-center gap-1"><input type="checkbox" checked={c.autoPublish} onChange={(e) => patch(c._id, { autoPublish: e.target.checked })} /> Auto-publish</label>
               <label className="flex items-center gap-1">Max
                 <input type="number" defaultValue={c.maxPosts} className="w-20 rounded bg-dark-700 border border-dark-500 px-2 py-1 text-white"
                   onBlur={(e) => Number(e.target.value) !== c.maxPosts && patch(c._id, { maxPosts: e.target.value })} />
