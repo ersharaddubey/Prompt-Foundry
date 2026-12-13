@@ -118,6 +118,17 @@ export default function PromptReview() {
   }
 
   const canLoadMore = data.items.length < data.total;
+  async function loadMore() {
+    if (loading || !canLoadMore) return;
+    const nextPage = page + 1;
+    try {
+      setLoading(true);
+      const result = (await api.get('/admin/wa-import/prompts', { params: { status, page: nextPage } })).data;
+      setData((current) => ({ ...result, items: [...current.items, ...result.items] }));
+      setPage(nextPage);
+    } catch (e) { setErr(errMsg(e)); }
+    finally { setLoading(false); }
+  }
 
   return (
     <div className="space-y-4">
@@ -153,7 +164,7 @@ export default function PromptReview() {
       {!data.items.length && !loading && !err && <p className="text-sm text-gray-500">Nothing in this tab.</p>}
       <div className="flex items-center justify-between gap-3 pt-2 text-sm text-gray-300">
         <span>Showing {data.items.length} of {data.total}</span>
-        {canLoadMore && <button className={btn} disabled={loading} onClick={() => { setPage((n) => n + 1); }}>{loading ? 'Loading…' : 'Load More (100)'}</button>}
+        {canLoadMore && <button className={btn} disabled={loading} onClick={loadMore}>{loading ? 'Loading…' : 'Load More (100)'}</button>}
       </div>
     </div>
   );
