@@ -15,6 +15,8 @@ import {
   Send,
   Clock,
   Trophy,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import WaImportPanel from '../components/waimport/WaImportPanel';
@@ -37,6 +39,10 @@ export default function Admin() {
 
   const [tab, setTab] = useState('prompts'); // prompts | promo | categories
   const [prompts, setPrompts] = useState([]);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [totalPrompts, setTotalPrompts] = useState(0);
+  const PAGE_SIZE = 30;
   const [categories, setCategories] = useState([]);
   const [promos, setPromos] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -116,10 +122,13 @@ export default function Admin() {
         params: {
           search: search || undefined,
           category: categoryFilter || undefined,
-          limit: 100,
+          page,
+          limit: PAGE_SIZE,
         },
       });
       setPrompts(data.prompts || []);
+      setPages(data.pages || 1);
+      setTotalPrompts(data.total || 0);
     } catch (e) {
       console.error(e);
     } finally {
@@ -259,13 +268,16 @@ export default function Admin() {
 
   useEffect(() => {
     fetchCategories();
-    fetchPrompts();
     fetchPromos();
     fetchNotifications();
     fetchTodayChallenge();
     fetchBanners();
     api.get('/generate/provider-status').then(({ data }) => setAiStatus(data)).catch(() => setAiStatus(null));
   }, [search, categoryFilter]);
+
+  useEffect(() => {
+    fetchPrompts();
+  }, [search, categoryFilter, page]);
 
   useEffect(() => {
     if (tab === 'travel') fetchTravelMemories();
@@ -365,6 +377,7 @@ export default function Admin() {
     try {
       await api.delete(`/prompts/${id}`);
       setPrompts((prev) => prev.filter((p) => p._id !== id));
+      fetchPrompts();
     } catch (err) {
       setMessage(err.response?.data?.message || 'Delete failed');
     }
@@ -736,13 +749,13 @@ export default function Admin() {
                   type="text"
                   placeholder="Search..."
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                   className="w-full pl-9 pr-4 py-2.5 bg-dark-800 border border-dark-600 rounded-xl text-sm text-white focus:outline-none focus:border-violet-500"
                 />
               </div>
               <select
                 value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
+                onChange={(e) => { setCategoryFilter(e.target.value); setPage(1); }}
                 className="px-4 py-2.5 bg-dark-800 border border-dark-600 rounded-xl text-sm text-white focus:outline-none focus:border-violet-500"
               >
                 <option value="">All Categories</option>
@@ -827,6 +840,30 @@ export default function Admin() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+            )}
+
+            {!loading && (
+              <div className="flex items-center justify-between mt-4 text-sm text-gray-400">
+                <span>
+                  {totalPrompts} prompts · Page {page} of {pages}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setPage((n) => Math.max(1, n - 1))}
+                    disabled={page <= 1}
+                    className="flex items-center gap-1 px-4 py-2 rounded-xl bg-dark-800 border border-dark-600 text-white disabled:opacity-40 disabled:cursor-not-allowed hover:border-violet-500 transition"
+                  >
+                    <ChevronLeft size={16} /> Prev
+                  </button>
+                  <button
+                    onClick={() => setPage((n) => Math.min(pages, n + 1))}
+                    disabled={page >= pages}
+                    className="flex items-center gap-1 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white disabled:opacity-40 disabled:cursor-not-allowed transition"
+                  >
+                    Next <ChevronRight size={16} />
+                  </button>
+                </div>
               </div>
             )}
           </>
