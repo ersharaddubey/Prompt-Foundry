@@ -48,8 +48,13 @@ async function uploadToImageKit(buffer, fileName) {
 // Get all prompts
 router.get('/', async (req, res) => {
   try {
-    const { category, search, page = 1, limit = 24 } = req.query;
+    const { category, search, page = 1, limit = 24, sort = 'latest' } = req.query;
     const query = {};
+    const sortOrder = sort === 'popular'
+      ? { uses: -1, likes: -1, createdAt: -1 }
+      : sort === 'featured'
+        ? { isFeatured: -1, createdAt: -1 }
+        : { createdAt: -1 };
 
     if (category && category !== 'All' && category !== 'All Prompts') {
       query.category = category;
@@ -65,7 +70,7 @@ router.get('/', async (req, res) => {
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
     const prompts = await Prompt.find(query)
-      .sort({ createdAt: -1 })
+      .sort(sortOrder)
       .skip(skip)
       .limit(parseInt(limit));
     const total = await Prompt.countDocuments(query);
