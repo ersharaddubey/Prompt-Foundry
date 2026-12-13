@@ -11,9 +11,11 @@ import {
   TextInput,
   Image,
   ActivityIndicator,
+  Share,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { CrossIndieBanner } from '@crossindie/react-native';
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '../context/AuthContext';
@@ -215,14 +217,18 @@ export default function ProfileScreen() {
         <Text style={styles.email}>{user.email}</Text>
 
         <View style={styles.statsRow}>
-          <View style={[styles.statCard, { flex: 1 }]}>
+          <TouchableOpacity style={[styles.statCard, { flex: 1 }]} onPress={() => router.push('/gallery')} activeOpacity={0.8}>
             <Text style={styles.statValue}>My images</Text>
-            <Text style={styles.statLabel}>Generated Gallery</Text>
-          </View>
-          <View style={[styles.statCard, { flex: 1 }]}>
+            <Text style={styles.statLabel}>Open Gallery</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.statCard, { flex: 1 }]} onPress={() => router.push('/favorites')} activeOpacity={0.8}>
             <Text style={styles.statValue}>Saved</Text>
-            <Text style={styles.statLabel}>Favorites</Text>
-          </View>
+            <Text style={styles.statLabel}>Open Favorites</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.adSlot}>
+          <CrossIndieBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" visible />
         </View>
 
         <TouchableOpacity style={styles.menuItem} onPress={openEdit}>
@@ -255,6 +261,28 @@ export default function ProfileScreen() {
           <Text style={styles.menuText}>Travel</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
+
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/favorites')}>
+          <Ionicons name="albums-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>My Collections (Saved)</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.menuItem} onPress={() => Share.share({ message: 'Create and explore AI images with Prompt Foundry!' })}>
+          <Ionicons name="people-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Invite Friends</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.menuItem} onPress={() => Alert.alert('Help & Support', 'Please use the support option on the Prompt Foundry website or contact the app team.')}>
+          <Ionicons name="help-circle-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Help & Support</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
+        <View style={styles.adSlot}>
+          <CrossIndieBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" visible />
+        </View>
 
         <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
           <Ionicons name="log-out-outline" size={20} color={COLORS.danger} />
@@ -406,6 +434,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginBottom: 24,
   },
+  adSlot: { width: '100%', alignItems: 'center', marginBottom: 18, minHeight: 50 },
   statsRow: {
     flexDirection: 'row',
     gap: 12,
