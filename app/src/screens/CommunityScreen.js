@@ -1,3 +1,4 @@
+import { CrossIndieBanner } from '@crossindie/react-native';
 import React, { useCallback, useState } from 'react';
 import { View, Text, Image, FlatList, TouchableOpacity, StyleSheet, TextInput, Alert, ActivityIndicator } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -89,6 +90,7 @@ export default function CommunityScreen() {
       <View style={styles.tabs}>
         {['feed', 'mine', 'share'].map((item) => <TouchableOpacity key={item} onPress={() => item === 'share' ? loadGallery() : setTab(item)} style={[styles.tab, tab === item && styles.tabActive]}><Text style={[styles.tabText, tab === item && styles.tabTextActive]}>{item === 'feed' ? 'Explore' : item === 'mine' ? 'My posts' : 'Share image'}</Text></TouchableOpacity>)}
       </View>
+      <View style={{ alignItems: 'center', paddingBottom: 8 }}><CrossIndieBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" visible /></View>
       {tab === 'share' ? (
         <View style={{ flex: 1 }}>
           <Text style={styles.shareHint}>Select an image you created in Prompt Foundry. Your post will be reviewed before it becomes public.</Text>
