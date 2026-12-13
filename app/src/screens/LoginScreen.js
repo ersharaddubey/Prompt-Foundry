@@ -14,13 +14,12 @@ import GlassCard from '../components/GlassCard';
 export default function LoginScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { login, register, puterLogin } = useAuth();
+  const { login, register } = useAuth();
   const [mode, setMode] = useState('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [puterLoading, setPuterLoading] = useState(false);
 
   const handleEmailAuth = async () => {
     const cleanEmail = email.trim().toLowerCase();
@@ -53,18 +52,6 @@ export default function LoginScreen() {
     }
   };
 
-  const handlePuterLogin = async () => {
-    setPuterLoading(true);
-    try {
-      await puterLogin();
-      router.replace('/(tabs)');
-    } catch (err) {
-      Sentry.captureException(err);
-      Alert.alert('Puter sign-in failed', err.response?.data?.message || err.message || 'Could not sign in with Puter.');
-    } finally {
-      setPuterLoading(false);
-    }
-  };
 
   const isRegister = mode === 'register';
 
@@ -171,7 +158,7 @@ export default function LoginScreen() {
             <TouchableOpacity
               style={[styles.btn, loading && styles.disabled]}
               onPress={handleEmailAuth}
-              disabled={loading || puterLoading}
+              disabled={loading}
               activeOpacity={0.85}
             >
               <Text style={styles.btnText}>
@@ -184,29 +171,6 @@ export default function LoginScreen() {
               </View>
             </TouchableOpacity>
 
-            <View style={styles.separator}>
-              <View style={styles.separatorLine} />
-              <Text style={styles.separatorText}>OR</Text>
-              <View style={styles.separatorLine} />
-            </View>
-
-            <TouchableOpacity
-              style={[styles.puterBtn, puterLoading && styles.disabled]}
-              onPress={handlePuterLogin}
-              disabled={puterLoading || loading}
-              activeOpacity={0.85}
-            >
-              {puterLoading
-                ? <ActivityIndicator color="#fff" />
-                : <Ionicons name="cloud-outline" size={19} color="#fff" />}
-              <Text style={styles.puterBtnText}>
-                {puterLoading ? 'Connecting to Puter…' : 'Continue with Puter'}
-              </Text>
-            </TouchableOpacity>
-
-            <Text style={styles.foot}>
-              Email accounts use Prompt Foundry authentication. Puter sign-in is a separate option for your Puter account.
-            </Text>
           </View>
         </GlassCard>
       </ScrollView>
@@ -241,10 +205,4 @@ const styles = StyleSheet.create({
   btnText: { color: '#000', fontWeight: '700', fontSize: 15 },
   btnArrow: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.6 },
-  separator: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 18 },
-  separatorLine: { flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.16)' },
-  separatorText: { color: COLORS.textSecondary, fontSize: 11, fontWeight: '600' },
-  puterBtn: { minHeight: 48, borderRadius: 25, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)', backgroundColor: 'rgba(255,255,255,0.08)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 16 },
-  puterBtnText: { color: COLORS.text, fontSize: 14, fontWeight: '700' },
-  foot: { color: COLORS.textSecondary, fontSize: 10, lineHeight: 16, textAlign: 'center', marginTop: 16 },
 });

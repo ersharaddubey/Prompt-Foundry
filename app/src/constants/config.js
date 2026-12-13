@@ -1,7 +1,5 @@
 
 export const API_URL = 'https://prompt-foundry-nine.vercel.app/api';
-export const PUTER_BRIDGE_URL = 'https://prompt-foundry-nine.vercel.app/puter-bridge.html';
-export const PUTER_WORKER_URL = process.env.EXPO_PUBLIC_PUTER_WORKER_URL || 'https://prompt-foundry-bridge.puter.work';
 
 export const COLORS = {
   bg: '#0B1117',
