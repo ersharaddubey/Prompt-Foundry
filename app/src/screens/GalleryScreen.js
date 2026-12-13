@@ -3,9 +3,9 @@ import { View, Text, Image, FlatList, TouchableOpacity, StyleSheet, ActivityIndi
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import api from '../src/api/client';
-import { useAuth } from '../src/context/AuthContext';
-import { COLORS } from '../src/constants/config';
+import api from '../api/client';
+import { useAuth } from '../context/AuthContext';
+import { COLORS } from '../constants/config';
 
 export default function GalleryScreen() {
   const router = useRouter();
