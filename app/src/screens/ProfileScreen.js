@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -14,6 +14,7 @@ import {
   Share,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as SecureStore from 'expo-secure-store';
 import { Ionicons } from '@expo/vector-icons';
 import { CrossIndieBanner } from '@crossindie/react-native';
 import { useRouter } from 'expo-router';
@@ -33,6 +34,20 @@ export default function ProfileScreen() {
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [creatorStats, setCreatorStats] = useState({ images: 0, saved: 0, loading: true });
+
+  useEffect(() => {
+    let active = true;
+    if (!user) return () => { active = false; };
+    Promise.all([
+      api.get('/generate/gallery', { params: { page: 1, limit: 1 } }),
+      api.get('/user/favorites'),
+    ]).then(([gallery, favorites]) => {
+      if (!active) return;
+      setCreatorStats({ images: Number(gallery.data?.total ?? gallery.data?.items?.length ?? 0), saved: Array.isArray(favorites.data) ? favorites.data.length : 0, loading: false });
+    }).catch(() => { if (active) setCreatorStats((s) => ({ ...s, loading: false })); });
+    return () => { active = false; };
+  }, [user]);
 
   if (!user) {
     return (
@@ -226,6 +241,16 @@ export default function ProfileScreen() {
             <Text style={styles.statLabel}>Open Favorites</Text>
           </TouchableOpacity>
         </View>
+        <View style={styles.statsRow}>
+          <View style={[styles.statCard, { flex: 1 }]}>
+            <Text style={styles.statValue}>{creatorStats.loading ? '—' : creatorStats.images}</Text>
+            <Text style={styles.statLabel}>Images created</Text>
+          </View>
+          <View style={[styles.statCard, { flex: 1 }]}>
+            <Text style={styles.statValue}>{creatorStats.loading ? '—' : creatorStats.saved}</Text>
+            <Text style={styles.statLabel}>Saved prompts</Text>
+          </View>
+        </View>
 
         <View style={styles.adSlot}>
           <CrossIndieBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" visible />
@@ -241,6 +266,24 @@ export default function ProfileScreen() {
         <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/gallery')}>
           <Ionicons name="images-outline" size={22} color={COLORS.primary} />
           <Text style={styles.menuText}>My Gallery</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/profile-tools?section=recent')}>
+          <Ionicons name="time-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Recently Viewed</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/profile-tools?section=stats')}>
+          <Ionicons name="stats-chart-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Creator Statistics</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/profile-tools?section=settings')}>
+          <Ionicons name="notifications-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Notifications & Preferences</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
