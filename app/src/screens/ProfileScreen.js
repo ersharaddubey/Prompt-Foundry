@@ -316,11 +316,7 @@ export default function ProfileScreen() {
               autoCapitalize="words"
             />
 
-            {user.authProvider === 'puter' ? (
-              <Text style={styles.emailReadonly}>Signed in with Puter · @{user.puterUsername || 'connected'}</Text>
-            ) : (
-              <><Text style={styles.inputLabel}>Email</Text><Text style={styles.emailReadonly}>{user.email}</Text></>
-            )}
+            <Text style={styles.inputLabel}>Email</Text><Text style={styles.emailReadonly}>{user.email}</Text>
 
             <TouchableOpacity
               style={[styles.saveBtn, saving && { opacity: 0.6 }]}
