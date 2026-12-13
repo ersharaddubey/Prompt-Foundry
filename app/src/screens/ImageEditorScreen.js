@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import api from '../api/client';
+import { showInterstitial } from '../utils/appaloo';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
 
@@ -54,6 +55,7 @@ export default function ImageEditorScreen() {
         headers: { 'Content-Type': 'multipart/form-data' }, timeout: 90000,
       });
       setResult(data);
+      showInterstitial().catch(() => {});
       Alert.alert('Saved to Gallery', 'Your edited image has been saved to Prompt Foundry Gallery.');
     } catch (error) {
       Alert.alert('Edit failed', error.response?.data?.message || error.message || 'Could not edit this image.');
