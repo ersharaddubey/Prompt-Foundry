@@ -42,11 +42,10 @@ export default function Admin() {
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
   const [totalPrompts, setTotalPrompts] = useState(0);
-  const PAGE_SIZE = 30;
-  const [page, setPage] = useState(1);
-  const [pages, setPages] = useState(1);
-  const [totalPrompts, setTotalPrompts] = useState(0);
-  const PAGE_SIZE = 30;
+  const [selectedPrompts, setSelectedPrompts] = useState([]);
+  const [bulkCategory, setBulkCategory] = useState('');
+  const [previewPrompt, setPreviewPrompt] = useState(null);
+  const PAGE_SIZE = 100;
   const [categories, setCategories] = useState([]);
   const [promos, setPromos] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -130,7 +129,7 @@ export default function Admin() {
           limit: PAGE_SIZE,
         },
       });
-      setPrompts(data.prompts || []);
+      setPrompts((current) => page === 1 ? (data.prompts || []) : [...current, ...(data.prompts || [])]);
       setPages(data.pages || 1);
       setTotalPrompts(data.total || 0);
     } catch (e) {
@@ -272,16 +271,8 @@ export default function Admin() {
 
   useEffect(() => {
     fetchCategories();
-    fetchPromos();
     fetchNotifications();
-    fetchTodayChallenge();
-    fetchBanners();
-    api.get('/generate/provider-status').then(({ data }) => setAiStatus(data)).catch(() => setAiStatus(null));
   }, [search, categoryFilter]);
-
-  useEffect(() => {
-    fetchPrompts();
-  }, [search, categoryFilter, page]);
 
   useEffect(() => {
     fetchPrompts();
@@ -402,6 +393,33 @@ export default function Admin() {
     } catch (e) {
       console.error(e);
     }
+  };
+
+  const togglePromptSelection = (id) => setSelectedPrompts((current) => current.includes(id) ? current.filter((x) => x !== id) : [...current, id]);
+  const selectAllVisiblePrompts = () => setSelectedPrompts((current) => {
+    const visible = prompts.map((p) => p._id);
+    return visible.every((id) => current.includes(id)) ? current.filter((id) => !visible.includes(id)) : [...new Set([...current, ...visible])];
+  });
+  const bulkAssignCategory = async () => {
+    if (!bulkCategory || !selectedPrompts.length) return;
+    try {
+      await api.post('/prompts/bulk-category', { ids: selectedPrompts, category: bulkCategory });
+      setPrompts((items) => items.map((p) => selectedPrompts.includes(p._id) ? { ...p, category: bulkCategory } : p));
+      setSelectedPrompts([]);
+      setMessage('Selected prompts moved to ' + bulkCategory);
+    } catch (err) { setMessage(err.response?.data?.message || 'Bulk category update failed'); }
+  };
+  const bulkDeletePrompts = async () => {
+    if (!selectedPrompts.length || !window.confirm('Permanently delete ' + selectedPrompts.length + ' selected prompts?')) return;
+    try {
+      await api.post('/prompts/bulk-delete', { ids: selectedPrompts });
+      setPrompts((items) => items.filter((p) => !selectedPrompts.includes(p._id)));
+      setTotalPrompts((n) => Math.max(0, n - selectedPrompts.length));
+      setSelectedPrompts([]);
+      setMessage('Selected prompts deleted');
+      if (prompts.length <= selectedPrompts.length && page > 1) setPage((n) => n - 1);
+      else fetchPrompts();
+    } catch (err) { setMessage(err.response?.data?.message || 'Bulk delete failed'); }
   };
 
   // —— Promo ——
@@ -538,7 +556,7 @@ export default function Admin() {
             <div>
               <h1 className="text-2xl font-bold text-white">Admin Panel</h1>
               <p className="text-sm text-gray-400">
-                Prompts · Travel Memories · Slider Banners · Promo Codes · Categories · Daily Challenge · Notifications
+                Manage prompt images, categories, community reviews and notifications
               </p>
             </div>
           </div>
@@ -549,13 +567,9 @@ export default function Admin() {
           {[
             { id: 'prompts', label: 'Prompts' },
             { id: 'travel', label: 'Travel Memories' },
-            { id: 'banners', label: 'Slider Banners' },
-            { id: 'promo', label: 'Promo Codes' },
             { id: 'categories', label: 'Categories' },
-            { id: 'challenge', label: 'Daily Challenge' },
             { id: 'notifications', label: 'Notifications' },
             { id: 'wa', label: 'WhatsApp Import' },
-            { id: 'ai', label: 'AI Image API' },
           ].map((t) => (
             <button
               key={t.id}
@@ -577,43 +591,7 @@ export default function Admin() {
           </div>
         )}
 
-        {tab === 'banners' && (
-          <section className="max-w-4xl space-y-5">
-            <form onSubmit={saveBanner} className="rounded-2xl border border-dark-600 bg-dark-800 p-5 space-y-3">
-              <h2 className="text-lg font-semibold text-white">Add slider item</h2>
-              <p className="text-sm text-gray-400">Each slide opens its website when a user taps it. Add an image URL and the destination website URL.</p>
-              <input value={bannerForm.title} onChange={(e) => setBannerForm((f) => ({ ...f, title: e.target.value }))} placeholder="Title (optional)" className="w-full rounded-lg bg-dark-700 border border-dark-500 px-3 py-2 text-sm text-white" />
-              <input required type="url" value={bannerForm.imageUrl} onChange={(e) => setBannerForm((f) => ({ ...f, imageUrl: e.target.value }))} placeholder="Banner image URL (https://...)" className="w-full rounded-lg bg-dark-700 border border-dark-500 px-3 py-2 text-sm text-white" />
-              <input required type="url" value={bannerForm.linkUrl} onChange={(e) => setBannerForm((f) => ({ ...f, linkUrl: e.target.value }))} placeholder="Website link to open on tap (https://...)" className="w-full rounded-lg bg-dark-700 border border-dark-500 px-3 py-2 text-sm text-white" />
-              <input type="number" value={bannerForm.order} onChange={(e) => setBannerForm((f) => ({ ...f, order: e.target.value }))} placeholder="Display order" className="w-full rounded-lg bg-dark-700 border border-dark-500 px-3 py-2 text-sm text-white" />
-              <button disabled={bannerSaving} className="rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{bannerSaving ? 'Saving…' : 'Add to slider'}</button>
-            </form>
-            <div className="grid sm:grid-cols-2 gap-4">
-              {banners.map((b) => <div key={b._id} className="rounded-xl border border-dark-600 bg-dark-800 overflow-hidden"><img src={b.imageUrl} alt={b.title || 'Banner'} className="w-full aspect-[16/7] object-cover" /><div className="p-3"><p className="text-sm text-white font-medium">{b.title || 'Untitled slide'}</p><a href={b.linkUrl} target="_blank" rel="noreferrer" className="block text-xs text-violet-300 truncate mt-1">{b.linkUrl}</a><button onClick={() => deleteBanner(b._id)} className="mt-3 text-xs text-red-400 hover:text-red-300">Delete slide</button></div></div>)}
-            </div>
-          </section>
-        )}
-
         {tab === 'wa' && <WaImportPanel />}
-
-        {/* ========== AI IMAGE API TAB ========== */}
-        {tab === 'ai' && (
-          <section className="max-w-3xl rounded-2xl border border-dark-600 bg-dark-800 p-6 text-white">
-            <h2 className="text-xl font-semibold mb-2">AI Horde · Community Image Generation</h2>
-            <p className="text-sm text-gray-400 mb-5">Uses the anonymous AI Horde API from the backend. No provider account or API key is required for users.</p>
-            <div className="grid gap-3 sm:grid-cols-2 mb-5">
-              <div className="rounded-xl bg-dark-700 p-4"><p className="text-xs text-gray-400">Image provider</p><p className="font-medium mt-1">{aiStatus?.provider || 'AI Horde'}</p></div>
-              <div className="rounded-xl bg-dark-700 p-4"><p className="text-xs text-gray-400">Image storage</p><p className="font-medium mt-1">ImageKit · {aiStatus?.storageConfigured ? 'Configured' : 'Not configured'}</p></div>
-              <div className="rounded-xl bg-dark-700 p-4 sm:col-span-2"><p className="text-xs text-gray-400">Free generation policy</p><p className="font-medium mt-1">3 images / rolling 60 minutes · 10 images / rolling 24 hours</p></div>
-            </div>
-            <div className="rounded-xl border border-dark-600 p-4 text-sm text-gray-300">
-              <p className="font-semibold text-white mb-2">Backend configuration</p>
-              <code className="block whitespace-pre-wrap text-xs leading-6">AI_HORDE_CLIENT_AGENT=PromptFoundry:1.0.0:contact-email\nIMAGEKIT_PUBLIC_KEY=...\nIMAGEKIT_PRIVATE_KEY=...\nIMAGEKIT_URL_ENDPOINT=...</code>
-              <p className="mt-3 text-xs text-amber-300">AI Horde is called only from the backend. Keep ImageKit credentials private and configure them on your API host.</p>
-            </div>
-            <button onClick={() => api.get('/generate/provider-status').then(({ data }) => setAiStatus(data)).catch(() => setMessage('Could not read AI provider status'))} className="mt-4 rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium hover:bg-violet-500">Refresh status</button>
-          </section>
-        )}
 
         {/* ========== PROMPTS TAB ========== */}
         {tab === 'travel' && (
@@ -781,99 +759,57 @@ export default function Admin() {
               </button>
             </div>
 
-            {loading ? (
-              <div className="flex justify-center py-20">
-                <div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
-              </div>
+            <div className="flex flex-wrap items-center gap-2 mb-4 rounded-xl border border-dark-600 bg-dark-800 p-3">
+              <label className="flex items-center gap-2 text-sm text-gray-300 mr-auto">
+                <input type="checkbox" checked={prompts.length > 0 && prompts.every((p) => selectedPrompts.includes(p._id))} onChange={selectAllVisiblePrompts} />
+                Select all visible ({prompts.length})
+              </label>
+              <span className="text-xs text-gray-400">{selectedPrompts.length} selected</span>
+              <select value={bulkCategory} onChange={(e) => setBulkCategory(e.target.value)} className="rounded-lg bg-dark-900 border border-dark-600 px-3 py-2 text-xs text-white">
+                <option value="">Choose category…</option>
+                {categories.map((c) => <option key={c._id} value={c.name}>{c.name}</option>)}
+              </select>
+              <button onClick={bulkAssignCategory} disabled={!selectedPrompts.length || !bulkCategory} className="px-3 py-2 rounded-lg bg-violet-600 text-xs text-white disabled:opacity-40">Assign category</button>
+              <button onClick={bulkDeletePrompts} disabled={!selectedPrompts.length} className="px-3 py-2 rounded-lg bg-red-900/70 text-xs text-red-200 disabled:opacity-40">Delete selected</button>
+            </div>
+            {loading && page === 1 ? (
+              <div className="flex justify-center py-20"><div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" /></div>
             ) : (
-              <div className="overflow-x-auto rounded-xl border border-dark-600">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="bg-dark-800 text-left text-gray-400">
-                      <th className="px-4 py-3">Image</th>
-                      <th className="px-4 py-3">Title</th>
-                      <th className="px-4 py-3">Category</th>
-                      <th className="px-4 py-3">Uses</th>
-                      <th className="px-4 py-3 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {prompts.map((p) => (
-                      <tr key={p._id} className="border-t border-dark-700">
-                        <td className="px-4 py-3">
-                          <img
-                            src={p.imageUrl}
-                            alt=""
-                            className="w-12 h-16 object-cover rounded-lg"
-                          />
-                        </td>
-                        <td className="px-4 py-3">
-                          <p className="text-white font-medium line-clamp-1 max-w-[200px]">
-                            {p.title}
-                          </p>
-                        </td>
-                        <td className="px-4 py-3">
-                          <select
-                            value={p.category}
-                            onChange={(e) =>
-                              handleCategoryChange(p._id, e.target.value)
-                            }
-                            className="bg-dark-900 border border-dark-600 rounded-lg px-2 py-1.5 text-xs text-white max-w-[140px]"
-                          >
-                            {categories.map((c) => (
-                              <option key={c._id} value={c.name}>
-                                {c.name}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                        <td className="px-4 py-3 text-gray-400">{p.uses || 0}</td>
-                        <td className="px-4 py-3">
-                          <div className="flex justify-end gap-2">
-                            <button
-                              onClick={() => openEdit(p)}
-                              className="p-2 rounded-lg bg-dark-700 hover:bg-dark-600 text-gray-300"
-                            >
-                              <Edit2 size={15} />
-                            </button>
-                            <button
-                              onClick={() => handleDelete(p._id)}
-                              className="p-2 rounded-lg bg-dark-700 hover:bg-red-900/50 text-gray-300 hover:text-red-400"
-                            >
-                              <Trash2 size={15} />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                {prompts.map((p) => (
+                  <article key={p._id} className={`relative overflow-hidden rounded-xl border bg-dark-800 ${selectedPrompts.includes(p._id) ? 'border-violet-400 ring-2 ring-violet-500/30' : 'border-dark-600'}`}>
+                    <label className="absolute top-2 left-2 z-10 rounded-md bg-black/70 p-1.5">
+                      <input aria-label={`Select ${p.title}`} type="checkbox" checked={selectedPrompts.includes(p._id)} onChange={() => togglePromptSelection(p._id)} />
+                    </label>
+                    <button type="button" onClick={() => setPreviewPrompt(p)} className="block w-full text-left">
+                      <img src={p.imageUrl} alt={p.title || 'Prompt image'} loading="lazy" className="w-full aspect-[3/4] object-cover bg-dark-900" />
+                    </button>
+                    <div className="p-3 space-y-2">
+                      <p className="text-xs font-medium text-white line-clamp-2 min-h-8">{p.title}</p>
+                      <select value={p.category || ''} onChange={(e) => handleCategoryChange(p._id, e.target.value)} className="w-full bg-dark-900 border border-dark-600 rounded-lg px-2 py-1.5 text-xs text-white">
+                        {categories.map((c) => <option key={c._id} value={c.name}>{c.name}</option>)}
+                      </select>
+                      <div className="flex items-center justify-between text-[11px] text-gray-400">
+                        <span>{p.uses || 0} uses</span>
+                        <div className="flex gap-2">
+                          <button onClick={() => openEdit(p)} className="text-violet-300 hover:text-white">Edit</button>
+                          <button onClick={() => handleDelete(p._id)} className="text-red-400 hover:text-red-300">Delete</button>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                ))}
               </div>
             )}
-
-            {!loading && (
-              <div className="flex items-center justify-between mt-4 text-sm text-gray-400">
-                <span>
-                  {totalPrompts} prompts · Page {page} of {pages}
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => setPage((n) => Math.max(1, n - 1))}
-                    disabled={page <= 1}
-                    className="flex items-center gap-1 px-4 py-2 rounded-xl bg-dark-800 border border-dark-600 text-white disabled:opacity-40 disabled:cursor-not-allowed hover:border-violet-500 transition"
-                  >
-                    <ChevronLeft size={16} /> Prev
-                  </button>
-                  <button
-                    onClick={() => setPage((n) => Math.min(pages, n + 1))}
-                    disabled={page >= pages}
-                    className="flex items-center gap-1 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white disabled:opacity-40 disabled:cursor-not-allowed transition"
-                  >
-                    Next <ChevronRight size={16} />
-                  </button>
-                </div>
-              </div>
-            )}
+            {!loading && prompts.length === 0 && <p className="py-10 text-center text-sm text-gray-500">No prompts found.</p>}
+            <div className="flex flex-wrap items-center justify-between gap-3 mt-5 text-sm text-gray-400">
+              <span>Showing {prompts.length} of {totalPrompts} prompts</span>
+              {prompts.length < totalPrompts && (
+                <button onClick={() => setPage((n) => n + 1)} disabled={loading} className="px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white disabled:opacity-50">
+                  {loading ? 'Loading…' : 'Load More (100)'}
+                </button>
+              )}
+            </div>
           </>
         )}
 
@@ -1262,6 +1198,17 @@ export default function Admin() {
                   )}
                 </tbody>
               </table>
+            </div>
+          </div>
+        )}
+
+        {previewPrompt && (
+          <div className="fixed inset-0 z-[60] bg-black/80 p-4 flex items-center justify-center" onClick={() => setPreviewPrompt(null)}>
+            <div className="w-full max-w-3xl max-h-[90vh] overflow-auto rounded-2xl border border-dark-500 bg-dark-800 p-4" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center justify-between gap-3 mb-3"><h3 className="font-semibold text-white">{previewPrompt.title}</h3><button onClick={() => setPreviewPrompt(null)} className="text-gray-300">Close ✕</button></div>
+              <img src={previewPrompt.imageUrl} alt={previewPrompt.title} className="max-h-[65vh] w-full object-contain rounded-xl bg-dark-900" />
+              <p className="mt-3 text-sm text-gray-300 whitespace-pre-wrap">{previewPrompt.promptText}</p>
+              <div className="flex gap-2 mt-4"><button onClick={() => { setPreviewPrompt(null); openEdit(previewPrompt); }} className="px-4 py-2 rounded-lg bg-violet-600 text-sm text-white">Edit prompt</button><button onClick={() => togglePromptSelection(previewPrompt._id)} className="px-4 py-2 rounded-lg border border-dark-500 text-sm text-white">{selectedPrompts.includes(previewPrompt._id) ? 'Deselect' : 'Select'}</button></div>
             </div>
           </div>
         )}
