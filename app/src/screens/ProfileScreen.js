@@ -268,6 +268,12 @@ export default function ProfileScreen() {
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/prompt-library')}>
+          <Ionicons name="library-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Prompt Library</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
         <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/image-editor')}>
           <Ionicons name="color-wand-outline" size={22} color={COLORS.primary} />
           <Text style={styles.menuText}>Image Editor</Text>
