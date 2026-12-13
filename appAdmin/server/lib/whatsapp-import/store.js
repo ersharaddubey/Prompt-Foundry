@@ -1,6 +1,8 @@
 import ImageKit from 'imagekit';
 import ImportedPrompt from '../../models/ImportedPrompt.js';
 import Prompt from '../../models/Prompt.js';
+import Category from '../../models/Category.js';
+import { pickCategory } from '../categorize.js';
 import { toPromptRecord } from './parse.js';
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -62,8 +64,17 @@ function makeTitle(text) {
 // Imported record se main Prompt collection me doc banao (image zaroori hai, isliye sirf image-posts).
 export async function createMainPrompt(ip) {
   if (!ip.imageUrl) return null;
+  const title = makeTitle(ip.promptText);
+  const picked = pickCategory(title, ip.promptText);
+  let category;
+  if (picked) {
+    const found = (await Category.find().select('name').lean()).find((c) => c.name.toLowerCase() === picked.toLowerCase());
+    if (found) category = found.name;
+    else { await Category.create({ name: picked }).catch(() => {}); category = picked; }
+  }
   const doc = await Prompt.create({
-    title: makeTitle(ip.promptText),
+    title,
+    ...(category ? { category } : {}),
     promptText: ip.promptText,
     imageUrl: ip.imageUrl,
     tags: ['whatsapp'],

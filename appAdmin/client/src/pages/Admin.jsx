@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import WaImportPanel from '../components/waimport/WaImportPanel';
+import PromptStats from '../components/PromptStats';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/axios';
 
@@ -726,6 +727,7 @@ export default function Admin() {
 
         {tab === 'prompts' && (
           <>
+            <PromptStats onDone={() => { fetchCategories(); fetchPrompts(); }} />
             <div className="flex flex-wrap gap-3 mb-6">
               <div className="relative flex-1 min-w-[200px]">
                 <Search

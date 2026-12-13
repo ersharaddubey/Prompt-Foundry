@@ -15,6 +15,7 @@ import featuresRoutes from './routes/features.js';
 import notificationRoutes from './routes/notifications.js';
 import travelMemoryRoutes from './routes/travelMemories.js';
 import bannerRoutes from './routes/banners.js';
+import promptToolsRoutes from './routes/promptTools.js';
 import waImportRoutes, { cronRouter as waImportCronRoutes } from './routes/waImport.js';
 
 const app = express();
@@ -102,6 +103,7 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/travel-memories', travelMemoryRoutes);
 app.use('/api/banners', bannerRoutes);
 app.use('/api/admin/wa-import', waImportRoutes);
+app.use('/api/admin/prompt-tools', promptToolsRoutes);
 app.use('/api/cron', waImportCronRoutes);
 
 const __filename = fileURLToPath(import.meta.url);
