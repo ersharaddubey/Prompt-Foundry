@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import WaImportPanel from '../components/waimport/WaImportPanel';
+import AnalyticsPanel from '../components/AnalyticsPanel';
+import CommunityModerationPanel from '../components/CommunityModerationPanel';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/axios';
 
@@ -461,7 +463,10 @@ export default function Admin() {
         {/* Tabs */}
         <div className="flex gap-2 mb-6 border-b border-dark-600 pb-1">
           {[
+            { id: 'analytics', label: 'Analytics' },
+            { id: 'community', label: 'Community Review' },
             { id: 'prompts', label: 'Prompts' },
+
             { id: 'travel', label: 'Travel Memories' },
             { id: 'categories', label: 'Categories' },
             { id: 'notifications', label: 'Notifications' },
@@ -488,6 +493,8 @@ export default function Admin() {
         )}
 
         {tab === 'wa' && <WaImportPanel />}
+        {tab === 'analytics' && <AnalyticsPanel />}
+        {tab === 'community' && <CommunityModerationPanel />}
 
         {/* ========== PROMPTS TAB ========== */}
         {tab === 'travel' && (
