@@ -15,6 +15,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
+import { CrossIndieBanner } from '@crossindie/react-native';
 import api from '../../api/client';
 import { COLORS } from '../../constants/config';
 
@@ -26,6 +28,7 @@ const CARD_W = (width - 16 * 2 - GAP) / COLS;
 export default function TravelExploreScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const isFocused = useIsFocused();
 
   const [cities, setCities] = useState([]);
   const [selectedCity, setSelectedCity] = useState(null);
@@ -231,6 +234,17 @@ export default function TravelExploreScreen() {
           columnWrapperStyle={{ gap: GAP, paddingHorizontal: 16 }}
           contentContainerStyle={{ paddingBottom: 100, gap: GAP }}
           renderItem={renderLocation}
+          ListFooterComponent={
+            <View style={{ paddingTop: 18, paddingBottom: 12, alignItems: 'center' }}>
+              <CrossIndieBanner
+                appId="c7097c9d-160e-4926-9988-25e9e9338733"
+                apiBase="https://api.crossindie.com"
+                category="mobile_app"
+                format="card"
+                visible={isFocused}
+              />
+            </View>
+          }
           onEndReached={onEnd}
           onEndReachedThreshold={0.4}
           refreshControl={
@@ -248,6 +262,17 @@ export default function TravelExploreScreen() {
           columnWrapperStyle={{ gap: GAP, paddingHorizontal: 16 }}
           contentContainerStyle={{ paddingBottom: 100, gap: GAP }}
           renderItem={renderCity}
+          ListFooterComponent={
+            <View style={{ paddingTop: 18, paddingBottom: 12, alignItems: 'center' }}>
+              <CrossIndieBanner
+                appId="c7097c9d-160e-4926-9988-25e9e9338733"
+                apiBase="https://api.crossindie.com"
+                category="mobile_app"
+                format="card"
+                visible={isFocused}
+              />
+            </View>
+          }
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />
           }
