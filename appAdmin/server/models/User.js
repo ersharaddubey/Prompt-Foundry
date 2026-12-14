@@ -26,6 +26,7 @@ const userSchema = new mongoose.Schema(
     },
     avatarFileId: { type: String, default: '' },
     avatarFilePath: { type: String, default: '' },
+    avatarCleanupFileIds: { type: [String], default: [] },
     credits: {
       type: Number,
       default: 0, // no free credits on register
