@@ -242,10 +242,7 @@ export default function Admin() {
 
   const openCreate = () => {
     setEditingId(null);
-    setForm({
-      ...emptyForm,
-      category: categories[0]?.name || '',
-    });
+    setForm({ ...emptyForm, category: '' });
     setImageFile(null);
     setImagePreview('');
     setShowForm(true);
