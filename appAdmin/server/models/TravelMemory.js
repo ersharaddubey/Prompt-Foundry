@@ -20,6 +20,7 @@ const travelMemorySchema = new mongoose.Schema({
   aiCreationCount: { type: Number, default: 0 },
   likedBy: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], select: false },
   savedBy: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], select: false },
+  openReports: { type: Number, default: 0 }, // reset when an admin approves
   reports: {
     type: [{ user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, reason: String, createdAt: { type: Date, default: Date.now } }],
     select: false,

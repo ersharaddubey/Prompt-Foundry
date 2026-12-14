@@ -67,6 +67,18 @@ export default function CommunityScreen() {
     } catch (error) { Alert.alert('Could not update like', error.response?.data?.message || error.message); }
   };
 
+  const report = (item) => {
+    if (!user) { router.push('/login'); return; }
+    const send = (reason) => api.post(`/community/${item._id}/report`, { reason })
+      .then(() => { Alert.alert('Thanks', 'Report submitted for review.'); load(); })
+      .catch((error) => Alert.alert('Could not report', error.response?.data?.message || error.message));
+    Alert.alert('Report post', 'Why are you reporting this?', [
+      { text: 'Inappropriate', onPress: () => send('inappropriate') },
+      { text: 'Spam', onPress: () => send('spam') },
+      { text: 'Copyright', onPress: () => send('copyright') },
+    ], { cancelable: true });
+  };
+
   const renderPost = ({ item }) => {
     const liked = (item.likes || []).some((id) => String(id) === String(user?._id));
     return (
@@ -77,7 +89,9 @@ export default function CommunityScreen() {
         <Text style={styles.prompt} numberOfLines={3}>{item.promptText}</Text>
         <View style={styles.postFooter}>
           <TouchableOpacity style={styles.like} onPress={() => like(item)}><Ionicons name={liked ? 'heart' : 'heart-outline'} size={19} color={liked ? COLORS.danger : COLORS.muted} /><Text style={styles.meta}>{item.likeCount ?? item.likes?.length ?? 0} likes</Text></TouchableOpacity>
-          <Text style={styles.meta}>Community</Text>
+          {String(item.creator?._id) !== String(user?._id) && item.status === 'approved'
+            ? <TouchableOpacity onPress={() => report(item)} hitSlop={10}><Text style={styles.meta}>Report</Text></TouchableOpacity>
+            : <Text style={styles.meta}>{item.status === 'pending' ? 'Under review' : 'Community'}</Text>}
         </View>
       </View>
     );

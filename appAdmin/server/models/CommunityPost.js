@@ -9,6 +9,11 @@ const communityPostSchema = new mongoose.Schema({
   status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending', index: true },
   likes: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   moderatedAt: Date,
+  reports: {
+    type: [{ user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, reason: String, createdAt: { type: Date, default: Date.now } }],
+    select: false,
+  },
+  openReports: { type: Number, default: 0 }, // reset when an admin approves
 }, { timestamps: true });
 
 communityPostSchema.index({ status: 1, createdAt: -1 });

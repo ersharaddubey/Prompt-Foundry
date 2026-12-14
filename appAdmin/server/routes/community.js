@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import CommunityPost from '../models/CommunityPost.js';
 import GeneratedImage from '../models/GeneratedImage.js';
 import { protect } from '../middleware/auth.js';
+import { reportPost } from '../lib/report.js';
 
 const router = express.Router();
 const adminOnly = (req, res) => {
@@ -40,6 +41,8 @@ router.post('/', protect, async (req, res) => {
   } catch (error) { res.status(500).json({ message: error.message }); }
 });
 
+router.post('/:id/report', protect, reportPost(CommunityPost));
+
 router.get('/mine', protect, async (req, res) => {
   try {
     const items = await CommunityPost.find({ creator: req.user._id }).sort({ createdAt: -1 }).lean();
@@ -75,7 +78,7 @@ router.patch('/admin/:id/moderate', protect, async (req, res) => {
   try {
     const action = String(req.body?.action || '');
     if (!['approve', 'reject'].includes(action)) return res.status(400).json({ message: 'Choose approve or reject.' });
-    const post = await CommunityPost.findByIdAndUpdate(req.params.id, { $set: { status: action === 'approve' ? 'approved' : 'rejected', moderatedAt: new Date() } }, { new: true });
+    const post = await CommunityPost.findByIdAndUpdate(req.params.id, { $set: { status: action === 'approve' ? 'approved' : 'rejected', moderatedAt: new Date(), ...(action === 'approve' && { openReports: 0 }) } }, { new: true });
     if (!post) return res.status(404).json({ message: 'Community post not found.' });
     res.json({ success: true, status: post.status });
   } catch (error) { res.status(500).json({ message: error.message }); }

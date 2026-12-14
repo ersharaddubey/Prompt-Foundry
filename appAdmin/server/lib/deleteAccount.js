@@ -48,6 +48,7 @@ export async function deleteAccountData(userId) {
     Story.updateMany({}, { $pull: { viewedBy: userId, eligibleViewerIds: userId } }),
     CommunityPost.deleteMany({ creator: userId }),
     CommunityPost.updateMany({ likes: userId }, { $pull: { likes: userId } }),
+    CommunityPost.updateMany({ 'reports.user': userId }, { $pull: { reports: { user: userId } } }),
     TravelMemory.deleteMany({ creator: userId }),
     TravelMemory.updateMany({ likedBy: userId }, { $pull: { likedBy: userId }, $inc: { likeCount: -1 } }),
     TravelMemory.updateMany({ savedBy: userId }, { $pull: { savedBy: userId } }),

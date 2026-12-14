@@ -6,6 +6,7 @@ import jwt from 'jsonwebtoken';
 import TravelMemory from '../models/TravelMemory.js';
 import { protect } from '../middleware/auth.js';
 import { escapeRegex } from '../lib/regex.js';
+import { reportPost } from '../lib/report.js';
 import { removeFile } from '../lib/media.js';
 
 const router = express.Router();
@@ -182,6 +183,7 @@ router.patch('/admin/:id/moderate', protect, async (req, res) => {
   try {
     const item = await TravelMemory.findByIdAndUpdate(req.params.id, {
       status: statusMap[action], moderationNote: String(req.body.note || '').slice(0, 500),
+      ...(action === 'approve' && { openReports: 0 }),
     }, { new: true, runValidators: true }).populate('creator', 'name username email avatar');
     if (!item) return res.status(404).json({ message: 'Travel memory not found.' });
     res.json({ message: `Travel memory ${statusMap[action]}.`, item });
@@ -249,18 +251,7 @@ router.post('/:id/save', protect, checkId, async (req, res) => {
   } catch (error) { res.status(500).json({ message: error.message }); }
 });
 
-router.post('/:id/report', protect, checkId, async (req, res) => {
-  try {
-    const reason = String(req.body?.reason || '');
-    if (!['copyright', 'inappropriate', 'spam'].includes(reason)) return res.status(400).json({ message: 'Invalid report reason.' });
-    if (!await TravelMemory.exists(publicMemory(req.params.id))) return notFound(res);
-    // One report per user per photo.
-    await TravelMemory.updateOne(
-      { _id: req.params.id, 'reports.user': { $ne: req.user._id } },
-      { $push: { reports: { user: req.user._id, reason } } });
-    res.json({ message: 'Report submitted for review.' });
-  } catch (error) { res.status(500).json({ message: error.message }); }
-});
+router.post('/:id/report', protect, reportPost(TravelMemory, { visibility: 'public' }));
 
 router.post('/:id/inspire', protect, checkId, async (req, res) => {
   try {
