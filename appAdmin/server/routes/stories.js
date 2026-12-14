@@ -85,7 +85,11 @@ router.get('/people', protect, async (req, res) => {
 router.post('/', protect, phoneImageUpload.single('image'), async (req, res) => {
   let uploaded;
   try {
-    const { imageId, caption = '', audience = 'public', viewerIds = [] } = req.body || {};
+    const { imageId, caption = '', audience = 'public' } = req.body || {};
+    let viewerIds = req.body?.viewerIds || [];
+    if (typeof viewerIds === 'string') {
+      try { viewerIds = JSON.parse(viewerIds); } catch (_) { return res.status(400).json({ message: 'Invalid selected viewers.' }); }
+    }
     if (!['public', 'selected'].includes(audience)) return res.status(400).json({ message: 'Invalid Story audience.' });
     if (!req.file && !validId(imageId)) return res.status(400).json({ message: 'Choose an image from your phone or Prompt Foundry Gallery.' });
     let sourceUrl = '';
