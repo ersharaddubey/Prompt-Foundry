@@ -111,9 +111,15 @@ router.post('/', protect, async (req, res) => {
   }
 });
 
+async function cleanupDueStories(limit = 10) {
+  const due = await Story.find({ $or: [{ expiresAt: { $lte: new Date() } }, { cleanupPending: true }] }).sort({ expiresAt: 1 }).limit(limit);
+  for (const story of due) await removeStorySafely(story);
+}
+
 // Active stories visible to this viewer, plus the viewer's own stories.
 router.get('/', protect, async (req, res) => {
   try {
+    await cleanupDueStories(10);
     const now = new Date();
     const filter = {
       expiresAt: { $gt: now },
