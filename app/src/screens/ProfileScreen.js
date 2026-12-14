@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import Avatar from '../components/Avatar';
 import { AVATARS, AVATAR_PREFIX, parseAvatar } from '../constants/avatars';
 import { useAuth } from '../context/AuthContext';
@@ -53,6 +53,12 @@ export default function ProfileScreen() {
     if (!user || user.profileId) return;
     api.get('/auth/me').then(({ data }) => { if (data?.profileId) updateUser({ profileId: data.profileId }); }).catch(() => {});
   }, [user?._id, user?.profileId]);
+
+  const [requestCount, setRequestCount] = useState(0);
+  useFocusEffect(React.useCallback(() => {
+    setRequestCount(0);
+    if (user?._id) api.get('/friends').then((r) => setRequestCount(r.data.incoming.length)).catch(() => {});
+  }, [user?._id]));
 
   if (!user) {
     return (
@@ -230,6 +236,12 @@ export default function ProfileScreen() {
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
+
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/friends')}>
+          <Ionicons name="person-add-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>{requestCount ? `Friends (${requestCount} new)` : 'Friends'}</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
 
         <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/community')}>
           <Ionicons name="people-outline" size={22} color={COLORS.primary} />

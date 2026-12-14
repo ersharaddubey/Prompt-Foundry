@@ -33,6 +33,7 @@ function RootLayout() {
             <Stack.Screen name="detail/[id]" />
             <Stack.Screen name="travel" />
             <Stack.Screen name="favorites" />
+            <Stack.Screen name="friends" />
             <Stack.Screen name="profile-tools" />
             <Stack.Screen name="generation-history" />
             <Stack.Screen name="image-editor" />

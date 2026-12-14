@@ -9,6 +9,7 @@ import DevicePushToken from '../models/DevicePushToken.js';
 import Battle from '../models/Battle.js';
 import Challenge from '../models/Challenge.js';
 import PromoCode from '../models/PromoCode.js';
+import FriendRequest from '../models/FriendRequest.js';
 
 function getImageKit() {
   const { IMAGEKIT_PUBLIC_KEY, IMAGEKIT_PRIVATE_KEY, IMAGEKIT_URL_ENDPOINT } = process.env;
@@ -79,6 +80,7 @@ export async function deleteAccountData(userId) {
     TravelMemory.updateMany({ savedBy: userId }, { $pull: { savedBy: userId } }),
     TravelMemory.updateMany({ 'reports.user': userId }, { $pull: { reports: { user: userId } } }),
     DevicePushToken.deleteMany({ userId }),
+    FriendRequest.deleteMany({ $or: [{ from: userId }, { to: userId }] }),
     Battle.deleteMany({ createdBy: userId }),
     Battle.updateMany({ voters: userId }, { $pull: { voters: userId } }),
     Challenge.updateMany({ 'entries.user': userId }, { $pull: { entries: { user: userId } } }),
