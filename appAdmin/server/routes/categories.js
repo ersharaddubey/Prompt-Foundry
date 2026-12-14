@@ -1,5 +1,6 @@
 import express from 'express';
 import Category from '../models/Category.js';
+import Prompt from '../models/Prompt.js';
 import { protect } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -54,8 +55,14 @@ router.put('/:id', protect, async (req, res) => {
 // Admin: delete
 router.delete('/:id', protect, async (req, res) => {
   try {
-    await Category.findByIdAndDelete(req.params.id);
-    res.json({ message: 'Category deleted' });
+    const category = await Category.findByIdAndDelete(req.params.id);
+    if (!category) return res.status(404).json({ message: 'Category not found' });
+    // Keep images visible after category removal by returning them to the unassigned pool.
+    const promptsResult = await Prompt.updateMany(
+      { category: category.name },
+      { $set: { category: 'Uncategorized' } }
+    );
+    res.json({ message: 'Category deleted', unassignedPrompts: promptsResult.modifiedCount ?? promptsResult.nModified ?? 0 });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
