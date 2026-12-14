@@ -9,6 +9,7 @@ import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
 import { groupStoriesForViewer, ownerIdOf, timeLeft, MAX_STORY_IMAGES } from '../utils/storyGroups';
+import Avatar from '../components/Avatar';
 import StoryViewer from '../components/StoryViewer';
 import { compressForUpload } from '../utils/imageCompress';
 
@@ -258,7 +259,7 @@ export default function StoriesScreen() {
               <View style={styles.peopleList}>{people.map((person) => {
                 const active = selectedPeople.includes(String(person._id));
                 return <TouchableOpacity key={String(person._id)} style={styles.person} onPress={() => togglePerson(String(person._id))}>
-                  <View style={styles.personAvatar}>{person.avatar ? <Image source={{ uri: person.avatar }} style={styles.personAvatarImage} /> : <Text style={styles.personInitial}>{(person.name || 'U').slice(0, 1).toUpperCase()}</Text>}</View>
+                  <Avatar avatar={person.avatar} name={person.name} size={34} />
                   <Text style={styles.personName}>{person.name}</Text>
                   <Ionicons name={active ? 'checkbox' : 'square-outline'} size={22} color={active ? COLORS.primary : COLORS.muted} />
                 </TouchableOpacity>;

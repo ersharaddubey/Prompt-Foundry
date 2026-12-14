@@ -9,14 +9,14 @@ import {
   Platform,
   Modal,
   TextInput,
-  Image,
   ActivityIndicator,
   Share,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import * as ImagePicker from 'expo-image-picker';
+import Avatar from '../components/Avatar';
+import { AVATARS, AVATAR_PREFIX, parseAvatar } from '../constants/avatars';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/client';
 import { COLORS } from '../constants/config';
@@ -29,6 +29,7 @@ export default function ProfileScreen() {
 
   const [editOpen, setEditOpen] = useState(false);
   const [editProfileId, setEditProfileId] = useState('');
+  const [avatarOpen, setAvatarOpen] = useState(false);
   const [editName, setEditName] = useState('');
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -97,43 +98,14 @@ export default function ProfileScreen() {
     setEditOpen(true);
   };
 
-  const pickAvatar = async () => {
+  const chooseAvatar = async (id) => {
+    setUploadingAvatar(true);
     try {
-      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (status !== 'granted') {
-        Alert.alert('Permission needed', 'Gallery access is required to set profile photo.');
-        return;
-      }
-      const res = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        quality: 0.85,
-        allowsEditing: true,
-        aspect: [1, 1],
-      });
-      if (res.canceled || !res.assets?.[0]) return;
-
-      const a = res.assets[0];
-      setUploadingAvatar(true);
-      const form = new FormData();
-      form.append('avatar', {
-        uri: a.uri,
-        name: a.fileName || `avatar-${Date.now()}.jpg`,
-        type: a.mimeType || 'image/jpeg',
-      });
-      const { data } = await api.post('/auth/avatar', form, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-        timeout: 60000,
-      });
-      await updateUser({
-        name: data.name,
-        avatar: data.avatar,
-        email: data.email,
-        credits: data.credits,
-        dailyCredits: data.dailyCredits,
-      });
-      Alert.alert('Updated', 'Profile photo updated.');
+      const { data } = await api.patch('/auth/profile', { avatar: AVATAR_PREFIX + id });
+      await updateUser({ avatar: data.avatar });
+      setAvatarOpen(false);
     } catch (e) {
-      Alert.alert('Upload failed', e.response?.data?.message || e.message || 'Could not update photo');
+      Alert.alert('Could not change avatar', e.response?.data?.message || e.message);
     } finally {
       setUploadingAvatar(false);
     }
@@ -216,28 +188,16 @@ export default function ProfileScreen() {
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottomPad }]}>
         <TouchableOpacity
           style={styles.avatarWrap}
-          onPress={pickAvatar}
+          onPress={() => setAvatarOpen(true)}
           disabled={uploadingAvatar}
           activeOpacity={0.85}
         >
-          {user.avatar ? (
-            <Image source={{ uri: user.avatar }} style={styles.avatarLarge} />
-          ) : (
-            <View style={styles.avatarLarge}>
-              <Text style={styles.avatarLargeText}>
-                {(user.name || 'U')[0].toUpperCase()}
-              </Text>
-            </View>
-          )}
+          <Avatar avatar={user.avatar} name={user.name} size={88} />
           <View style={styles.avatarBadge}>
-            {uploadingAvatar ? (
-              <ActivityIndicator size="small" color="#fff" />
-            ) : (
-              <Ionicons name="camera" size={14} color="#fff" />
-            )}
+            <Ionicons name="happy-outline" size={16} color="#fff" />
           </View>
         </TouchableOpacity>
-        <Text style={styles.avatarHint}>Tap photo to change</Text>
+        <Text style={styles.avatarHint}>Tap to choose a cartoon avatar</Text>
 
         <Text style={styles.name}>{user.name || 'User'}</Text>
         {!!user.profileId && <Text style={styles.email}>@{user.profileId}</Text>}
@@ -343,6 +303,27 @@ export default function ProfileScreen() {
         </TouchableOpacity>
       </ScrollView>
 
+      <Modal visible={avatarOpen} animationType="slide" transparent onRequestClose={() => setAvatarOpen(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Choose your avatar</Text>
+              <TouchableOpacity onPress={() => setAvatarOpen(false)}><Ionicons name="close" size={24} color={COLORS.muted} /></TouchableOpacity>
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 14, paddingVertical: 8 }}>
+              {AVATARS.map((a) => {
+                const on = parseAvatar(user.avatar)?.id === a.id;
+                return (
+                  <TouchableOpacity key={a.id} disabled={uploadingAvatar} onPress={() => chooseAvatar(a.id)} style={{ borderRadius: 34, borderWidth: 3, borderColor: on ? COLORS.primary : 'transparent', padding: 2, opacity: uploadingAvatar ? 0.6 : 1 }}>
+                    <Avatar avatar={AVATAR_PREFIX + a.id} size={56} />
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       <Modal visible={editOpen} animationType="slide" transparent onRequestClose={() => setEditOpen(false)}>
         <View style={styles.modalOverlay}>
           <View style={[styles.modalCard, { paddingBottom: Math.max(insets.bottom, 16) }]}>
@@ -355,20 +336,12 @@ export default function ProfileScreen() {
 
             <TouchableOpacity
               style={styles.modalAvatarWrap}
-              onPress={pickAvatar}
+              onPress={() => { setEditOpen(false); setAvatarOpen(true); }}
               disabled={uploadingAvatar}
             >
-              {user.avatar ? (
-                <Image source={{ uri: user.avatar }} style={styles.modalAvatar} />
-              ) : (
-                <View style={[styles.modalAvatar, { backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' }]}>
-                  <Text style={{ color: '#fff', fontSize: 28, fontWeight: '700' }}>
-                    {(editName || user.name || 'U')[0].toUpperCase()}
-                  </Text>
-                </View>
-              )}
+              <Avatar avatar={user.avatar} name={editName || user.name} size={72} />
               <Text style={styles.changePhotoText}>
-                {uploadingAvatar ? 'Uploading…' : 'Change photo'}
+                Choose cartoon avatar
               </Text>
             </TouchableOpacity>
 
