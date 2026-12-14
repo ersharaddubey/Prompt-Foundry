@@ -7,7 +7,6 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as Sentry from '@sentry/react-native';
 import { AuthProvider } from '../src/context/AuthContext';
 import { COLORS } from '../src/constants/config';
-import GlassBackground from '../src/components/GlassBackground';
 
 Sentry.init({
   dsn: 'https://240bfbcd405f75903e28b2e371d5e626@o4512424104427520.ingest.us.sentry.io/4512424122449920',
@@ -23,8 +22,7 @@ function RootLayout() {
       <SafeAreaProvider>
         <AuthProvider>
           <View style={{ flex: 1, backgroundColor: COLORS.bg }}>
-          <GlassBackground />
-          <StatusBar style="light" />
+          <StatusBar style="dark" />
           <Stack
             screenOptions={{
               headerShown: false,
