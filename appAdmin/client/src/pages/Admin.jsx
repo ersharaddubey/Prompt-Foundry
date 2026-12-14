@@ -758,7 +758,7 @@ export default function Admin() {
             </form>
 
             <div className="space-y-2">
-              {categories.map((c) => (
+              {visibleCategories.map((c) => (
                 <div
                   key={c._id}
                   className="flex items-center justify-between bg-dark-800 border border-dark-600 rounded-xl px-4 py-3"
