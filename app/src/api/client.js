@@ -8,12 +8,9 @@ const api = axios.create({
 });
 
 api.interceptors.request.use(async (config) => {
-  try {
-    const token = await SecureStore.getItemAsync('token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-  } catch (e) {}
+  const token = await SecureStore.getItemAsync('token');
+  config.headers = config.headers || {};
+  if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
