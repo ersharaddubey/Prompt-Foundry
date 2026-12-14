@@ -20,17 +20,29 @@ export default function CommunityScreen() {
   const [caption, setCaption] = useState('');
   const [loading, setLoading] = useState(true);
   const [sharing, setSharing] = useState(false);
+  const [feedError, setFeedError] = useState('');
+  const [mineError, setMineError] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
-    try {
-      const requests = [api.get('/community', { params: { page: 1, limit: 60 } })];
-      if (user) requests.push(api.get('/community/mine'));
-      const [publicData, mineData] = await Promise.all(requests);
-      setFeed(publicData.data?.items || []);
-      setMine(mineData?.data?.items || []);
-    } catch (_) {
-      setFeed([]);
-    } finally { setLoading(false); }
+    const [publicResult, mineResult] = await Promise.allSettled([
+      api.get('/community', { params: { page: 1, limit: 60 } }),
+      user ? api.get('/community/mine') : Promise.resolve({ data: { items: [] } }),
+    ]);
+    if (publicResult.status === 'fulfilled') {
+      setFeed(Array.isArray(publicResult.value.data?.items) ? publicResult.value.data.items : []);
+      setFeedError('');
+    } else {
+      setFeedError(publicResult.reason?.response?.data?.message || publicResult.reason?.message || 'Explore feed could not be loaded.');
+    }
+    if (mineResult.status === 'fulfilled') {
+      setMine(Array.isArray(mineResult.value.data?.items) ? mineResult.value.data.items : []);
+      setMineError('');
+    } else {
+      setMineError(mineResult.reason?.response?.data?.message || mineResult.reason?.message || 'Your posts could not be loaded.');
+    }
+    setLoading(false);
+    setRefreshing(false);
   }, [user?._id]);
 
   useFocusEffect(useCallback(() => { setLoading(true); load(); }, [load]));
@@ -68,7 +80,7 @@ export default function CommunityScreen() {
     const liked = (item.likes || []).some((id) => String(id) === String(user?._id));
     return (
       <View style={styles.post}>
-        <View style={styles.postHeader}><Text style={styles.creator}>{item.creator?.name || 'Prompt Foundry Creator'}</Text><Text style={styles.meta}>{new Date(item.createdAt).toLocaleDateString()}</Text></View>
+        <View style={styles.postHeader}><Text style={styles.creator}>{item.creator?.name || 'Prompt Foundry Creator'}</Text><View style={styles.headerMeta}><Text style={styles.meta}>{new Date(item.createdAt).toLocaleDateString()}</Text>{tab === 'mine' && <Text style={[styles.statusPill, item.status === 'approved' ? styles.statusApproved : item.status === 'rejected' ? styles.statusRejected : styles.statusPending]}>{item.status || 'pending'}</Text>}</View></View>
         <Image source={{ uri: item.imageUrl }} style={styles.postImage} />
         {!!item.caption && <Text style={styles.caption}>{item.caption}</Text>}
         <Text style={styles.prompt} numberOfLines={3}>{item.promptText}</Text>
@@ -91,6 +103,7 @@ export default function CommunityScreen() {
         {['feed', 'mine', 'share'].map((item) => <TouchableOpacity key={item} onPress={() => item === 'share' ? loadGallery() : setTab(item)} style={[styles.tab, tab === item && styles.tabActive]}><Text style={[styles.tabText, tab === item && styles.tabTextActive]}>{item === 'feed' ? 'Explore' : item === 'mine' ? 'My posts' : 'Share image'}</Text></TouchableOpacity>)}
       </View>
       <View style={{ alignItems: 'center', paddingBottom: 8 }}><CrossIndieBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" visible /></View>
+      {(tab === 'feed' && !!feedError) || (tab === 'mine' && !!mineError) ? <TouchableOpacity onPress={() => { setLoading(true); load(); }} style={styles.errorBanner}><Text style={styles.errorText}>{tab === 'feed' ? feedError : mineError} · Tap to retry</Text></TouchableOpacity> : null}
       {tab === 'share' ? (
         <View style={{ flex: 1 }}>
           <Text style={styles.shareHint}>Select an image you created in Prompt Foundry. Your post will be reviewed before it becomes public.</Text>
@@ -98,7 +111,7 @@ export default function CommunityScreen() {
           {!!selected && <View style={styles.sharePanel}><TextInput value={caption} onChangeText={setCaption} maxLength={240} placeholder="Add a caption (optional)" placeholderTextColor={COLORS.muted} style={styles.captionInput} /><TouchableOpacity style={styles.submit} onPress={submit} disabled={sharing}>{sharing ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>Submit for review</Text>}</TouchableOpacity></View>}
         </View>
       ) : (
-        <FlatList data={tab === 'feed' ? feed : mine} keyExtractor={(item) => String(item._id)} contentContainerStyle={{ padding: 14, paddingBottom: 32, flexGrow: 1 }} renderItem={renderPost} ListEmptyComponent={<View style={styles.empty}><Ionicons name="people-outline" size={42} color={COLORS.muted} /><Text style={styles.emptyText}>{loading ? 'Loading community…' : tab === 'mine' ? 'You have not shared any images yet.' : 'No approved community posts yet.'}</Text></View>} />
+        <FlatList data={tab === 'feed' ? feed : mine} keyExtractor={(item) => String(item._id)} contentContainerStyle={{ padding: 14, paddingBottom: 32, flexGrow: 1 }} refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} renderItem={renderPost} ListEmptyComponent={<View style={styles.empty}><Ionicons name="people-outline" size={42} color={COLORS.muted} /><Text style={styles.emptyText}>{loading ? 'Loading community…' : tab === 'mine' ? 'You have not shared any images yet.' : 'No approved community posts yet.'}</Text></View>} />
       )}
     </View>
   );
@@ -116,6 +129,13 @@ const styles = StyleSheet.create({
   tabTextActive: { color: '#fff' },
   post: { backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 16, overflow: 'hidden', marginBottom: 14 },
   postHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 12 },
+  headerMeta: { alignItems: 'flex-end', gap: 5 },
+  statusPill: { overflow: 'hidden', borderRadius: 99, paddingHorizontal: 8, paddingVertical: 3, fontSize: 9, fontWeight: '800', textTransform: 'uppercase' },
+  statusPending: { color: '#8A5A00', backgroundColor: '#FFF2CC' },
+  statusApproved: { color: '#176B3A', backgroundColor: '#DDF5E5' },
+  statusRejected: { color: '#A32929', backgroundColor: '#FCE4E4' },
+  errorBanner: { marginHorizontal: 14, marginBottom: 8, padding: 10, borderRadius: 10, backgroundColor: '#FCE4E4' },
+  errorText: { color: '#A32929', fontSize: 11 },
   creator: { color: COLORS.text, fontWeight: '800', fontSize: 13 },
   meta: { color: COLORS.muted, fontSize: 10 },
   postImage: { width: '100%', aspectRatio: 0.9, backgroundColor: COLORS.card },
