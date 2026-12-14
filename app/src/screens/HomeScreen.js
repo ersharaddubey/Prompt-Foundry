@@ -19,6 +19,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { CrossIndieBanner } from '@crossindie/react-native';
 import api from '../api/client';
+import { groupStories } from '../utils/storyGroups';
 import { COLORS } from '../constants/config';
 import { useAuth } from '../context/AuthContext';
 
@@ -78,8 +79,9 @@ export default function HomeScreen() {
     fetchStories();
   }, [fetchStories]));
 
-  const ownStory = stories.find((item) => String(item.owner?._id || item.owner) === String(user?._id));
-  const otherStories = stories.filter((item) => String(item.owner?._id || item.owner) !== String(user?._id));
+  const storyGroups = groupStories(stories);
+  const ownGroup = storyGroups.find((group) => group.ownerId === String(user?._id));
+  const otherGroups = storyGroups.filter((group) => group.ownerId !== String(user?._id));
 
   const fetchCategories = async () => {
     try {
@@ -202,17 +204,19 @@ export default function HomeScreen() {
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.storiesRow}>
           <TouchableOpacity style={styles.homeStoryItem} onPress={() => router.push('/stories')} activeOpacity={0.85}>
-            <View style={[styles.homeStoryRing, ownStory && styles.homeStoryRingActive]}>
-              {ownStory ? <Image source={{ uri: ownStory.imageUrl }} style={styles.homeStoryImage} resizeMode="cover" /> : <View style={styles.addStoryCircle}><Ionicons name="add" size={25} color="#111" /></View>}
+            <View style={[styles.homeStoryRing, ownGroup && styles.homeStoryRingActive]}>
+              {ownGroup ? <Image source={{ uri: ownGroup.cover.imageUrl }} style={styles.homeStoryImage} resizeMode="cover" /> : <View style={styles.addStoryCircle}><Ionicons name="add" size={25} color="#111" /></View>}
+              {ownGroup && ownGroup.slides.length > 1 && <View style={styles.homeStoryBadge}><Text style={styles.homeStoryBadgeText}>{ownGroup.slides.length}</Text></View>}
             </View>
-            <Text style={styles.homeStoryLabel} numberOfLines={1}>{ownStory ? 'Your story' : 'Add story'}</Text>
+            <Text style={styles.homeStoryLabel} numberOfLines={1}>{ownGroup ? 'Your story' : 'Add story'}</Text>
           </TouchableOpacity>
-          {otherStories.map((item) => (
-            <TouchableOpacity key={String(item._id)} style={styles.homeStoryItem} onPress={() => router.push('/stories')} activeOpacity={0.85}>
+          {otherGroups.map((group) => (
+            <TouchableOpacity key={group.ownerId} style={styles.homeStoryItem} onPress={() => router.push('/stories')} activeOpacity={0.85}>
               <View style={[styles.homeStoryRing, styles.homeStoryRingActive]}>
-                <Image source={{ uri: item.imageUrl }} style={styles.homeStoryImage} resizeMode="cover" />
+                <Image source={{ uri: group.cover.imageUrl }} style={styles.homeStoryImage} resizeMode="cover" />
+                {group.slides.length > 1 && <View style={styles.homeStoryBadge}><Text style={styles.homeStoryBadgeText}>{group.slides.length}</Text></View>}
               </View>
-              <Text style={styles.homeStoryLabel} numberOfLines={1}>{item.owner?.name || 'Creator'}</Text>
+              <Text style={styles.homeStoryLabel} numberOfLines={1}>{group.owner?.name || 'Creator'}</Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
@@ -377,6 +381,8 @@ const styles = StyleSheet.create({
   homeStoryItem: { width: 68, alignItems: 'center' },
   homeStoryRing: { width: 62, height: 62, borderRadius: 31, padding: 3, borderWidth: 1.5, borderColor: '#D6D6D6', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   homeStoryRingActive: { borderWidth: 2.5, borderColor: '#111111' },
+  homeStoryBadge: { position: 'absolute', right: -4, bottom: -4, minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: '#111111', borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  homeStoryBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
   homeStoryImage: { width: '100%', height: '100%', borderRadius: 28 },
   addStoryCircle: { width: '100%', height: '100%', borderRadius: 28, backgroundColor: '#F0F0F0', alignItems: 'center', justifyContent: 'center' },
   homeStoryLabel: { color: '#222222', fontSize: 10, fontWeight: '600', marginTop: 5, maxWidth: 66, textAlign: 'center' },

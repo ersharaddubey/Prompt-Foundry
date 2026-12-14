@@ -1,5 +1,5 @@
-import React, { useCallback, useState } from 'react';
-import { View, Text, Image, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, TextInput, Modal, ScrollView } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { View, Text, Image, TouchableOpacity, Pressable, StyleSheet, ActivityIndicator, Alert, TextInput, Modal, ScrollView, Animated } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
@@ -7,6 +7,9 @@ import { Ionicons } from '@expo/vector-icons';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
+import { groupStories, ownerIdOf, timeLeft, MAX_STORY_IMAGES } from '../utils/storyGroups';
+
+const SLIDE_MS = 6000;
 
 export default function StoriesScreen() {
   const router = useRouter();
@@ -15,15 +18,22 @@ export default function StoriesScreen() {
   const [stories, setStories] = useState([]);
   const [gallery, setGallery] = useState([]);
   const [people, setPeople] = useState([]);
-  const [selectedImage, setSelectedImage] = useState(null);
-  const [phoneImage, setPhoneImage] = useState(null);
+  // Everything chosen for the next Story, in order. Phone and Gallery images can be mixed.
+  const [picked, setPicked] = useState([]);
   const [selectedPeople, setSelectedPeople] = useState([]);
   const [audience, setAudience] = useState('public');
   const [caption, setCaption] = useState('');
   const [search, setSearch] = useState('');
   const [creating, setCreating] = useState(false);
+  const [progressText, setProgressText] = useState('');
   const [loading, setLoading] = useState(true);
-  const [viewer, setViewer] = useState(null);
+  const [viewer, setViewer] = useState(null); // { ownerId, slides, index }
+  const viewedRef = useRef(new Set());
+  const progress = useRef(new Animated.Value(0)).current;
+  const goNextRef = useRef(() => {});
+
+  const groups = useMemo(() => groupStories(stories), [stories]);
+  const myId = String(user?._id || '');
 
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
@@ -41,22 +51,49 @@ export default function StoriesScreen() {
 
   useFocusEffect(useCallback(() => { setLoading(true); load(); }, [load]));
 
-  const choosePhoneImage = async () => {
+  // ---------- choosing images ----------
+  const choosePhoneImages = async () => {
+    const room = MAX_STORY_IMAGES - picked.length;
+    if (room <= 0) return Alert.alert('Limit reached', `A Story can have up to ${MAX_STORY_IMAGES} images.`);
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert('Photo access needed', 'Allow photo access to choose a Story image from your phone.');
+      Alert.alert('Photo access needed', 'Allow photo access to choose Story images from your phone.');
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
+      allowsMultipleSelection: true,
+      selectionLimit: room,
       allowsEditing: false,
-      quality: 0.9,
+      quality: 0.7,
     });
-    if (!result.canceled && result.assets?.[0]) {
-      setPhoneImage(result.assets[0]);
-      setSelectedImage(null);
-    }
+    if (result.canceled || !result.assets?.length) return;
+    setPicked((current) => [
+      ...current,
+      ...result.assets.slice(0, MAX_STORY_IMAGES - current.length).map((asset, i) => ({
+        key: `phone-${Date.now()}-${i}`,
+        source: 'phone',
+        uri: asset.uri,
+        name: asset.fileName || `story-${Date.now()}-${i}.jpg`,
+        type: asset.mimeType || 'image/jpeg',
+      })),
+    ]);
   };
+
+  const toggleGalleryImage = (item) => {
+    const key = `gallery-${item._id}`;
+    setPicked((current) => {
+      if (current.some((p) => p.key === key)) return current.filter((p) => p.key !== key);
+      if (current.length >= MAX_STORY_IMAGES) {
+        Alert.alert('Limit reached', `A Story can have up to ${MAX_STORY_IMAGES} images.`);
+        return current;
+      }
+      return [...current, { key, source: 'gallery', uri: item.imageUrl, imageId: item._id }];
+    });
+  };
+
+  const removePicked = (key) => setPicked((current) => current.filter((p) => p.key !== key));
+  const pickedIndex = (key) => picked.findIndex((p) => p.key === key);
 
   const loadPeople = async (term = '') => {
     try {
@@ -69,60 +106,101 @@ export default function StoriesScreen() {
     ? current.filter((x) => x !== id)
     : current.length >= 100 ? current : [...current, id]);
 
+  // ---------- sharing ----------
   const createStory = async () => {
-    if (!selectedImage && !phoneImage) return Alert.alert('Choose an image', 'Select an image from your phone or Prompt Foundry Gallery.');
+    if (!picked.length) return Alert.alert('Choose images', 'Select one or more images from your phone or Prompt Foundry Gallery.');
     if (audience === 'selected' && !selectedPeople.length) return Alert.alert('Select viewers', 'Choose at least one person.');
     setCreating(true);
+    const created = [];
     try {
-      const storyData = {
-        caption: caption.trim(),
-        audience,
-        viewerIds: audience === 'selected' ? selectedPeople : [],
-      };
-      if (phoneImage) {
-        const form = new FormData();
-        form.append('image', {
-          uri: phoneImage.uri,
-          name: phoneImage.fileName || `story-${Date.now()}.jpg`,
-          type: phoneImage.mimeType || 'image/jpeg',
-        });
-        Object.entries(storyData).forEach(([key, value]) => form.append(key, typeof value === 'string' ? value : JSON.stringify(value)));
-        await api.post('/stories', form);
-      } else {
-        await api.post('/stories', { ...storyData, imageId: selectedImage._id });
+      const base = { caption: caption.trim(), audience, viewerIds: audience === 'selected' ? selectedPeople : [] };
+      // One request per image keeps every upload small; the slides appear together as one Story in order.
+      for (let i = 0; i < picked.length; i += 1) {
+        setProgressText(`Sharing ${i + 1} of ${picked.length}…`);
+        const item = picked[i];
+        let res;
+        if (item.source === 'phone') {
+          const form = new FormData();
+          form.append('image', { uri: item.uri, name: item.name, type: item.type });
+          Object.entries(base).forEach(([key, value]) => form.append(key, typeof value === 'string' ? value : JSON.stringify(value)));
+          res = await api.post('/stories', form, { timeout: 60000 });
+        } else {
+          res = await api.post('/stories', { ...base, imageId: item.imageId }, { timeout: 60000 });
+        }
+        if (res.data?.item?._id) created.push(res.data.item._id);
       }
-      setSelectedImage(null); setPhoneImage(null); setCaption(''); setSelectedPeople([]); setAudience('public');
+      setPicked([]); setCaption(''); setSelectedPeople([]); setAudience('public');
       await load();
-      Alert.alert('Story shared', 'Your Story is now live and will disappear according to its audience rules.');
-    } catch (e) { Alert.alert('Could not share Story', e.response?.data?.message || e.message); }
-    finally { setCreating(false); }
+      Alert.alert('Story shared', picked.length > 1
+        ? `${picked.length} images are now live as one Story.`
+        : 'Your Story is now live and will disappear according to its audience rules.');
+    } catch (e) {
+      // Keep it all-or-nothing: remove slides that were already posted in this attempt.
+      await Promise.all(created.map((id) => api.delete('/stories/' + id).catch(() => {})));
+      Alert.alert('Could not share Story', (e.response?.data?.message || e.message) + (created.length ? '\n\nNothing was posted. Please try again.' : ''));
+    } finally { setCreating(false); setProgressText(''); }
   };
 
-  const openStory = async (item) => {
-    setViewer(item);
-    try {
-      await api.post('/stories/' + item._id + '/view');
-      if (String(item.owner?._id || item.owner) !== String(user?._id)) {
-        setStories((current) => current.filter((x) => x._id !== item._id || x.audience === 'public'));
-      }
-    } catch (_) {}
+  // ---------- viewer ----------
+  const openGroup = (group) => {
+    progress.setValue(0);
+    setViewer({ ownerId: group.ownerId, name: group.owner?.name, slides: group.slides, index: 0 });
   };
 
-  const deleteStory = async () => {
-    if (!viewer || String(viewer.owner?._id || viewer.owner) !== String(user?._id)) return;
-    try {
-      await api.delete('/stories/' + viewer._id);
-      setStories((current) => current.filter((x) => x._id !== viewer._id));
-      setViewer(null);
-    } catch (e) { Alert.alert('Could not delete Story', e.response?.data?.message || e.message); }
+  const closeViewer = () => {
+    progress.stopAnimation();
+    // Selected-audience Stories I have viewed no longer need to be listed for me.
+    const viewed = viewedRef.current;
+    if (viewed.size) {
+      setStories((current) => current.filter((x) => !viewed.has(String(x._id)) || x.audience === 'public' || ownerIdOf(x) === myId));
+      viewed.clear();
+    }
+    setViewer(null);
   };
 
-  const remaining = (item) => {
-    const ms = Math.max(0, new Date(item.expiresAt).getTime() - Date.now());
-    const h = Math.floor(ms / 3600000);
-    const m = Math.floor((ms % 3600000) / 60000);
-    return h ? h + 'h left' : m + 'm left';
+  const goNext = () => {
+    if (!viewer) return;
+    if (viewer.index >= viewer.slides.length - 1) closeViewer();
+    else setViewer({ ...viewer, index: viewer.index + 1 });
   };
+  const goPrev = () => {
+    if (viewer) setViewer({ ...viewer, index: Math.max(0, viewer.index - 1) });
+  };
+  goNextRef.current = goNext;
+
+  const slide = viewer ? viewer.slides[viewer.index] : null;
+  const isMine = viewer ? viewer.ownerId === myId : false;
+
+  // Record the view and run the progress bar for the current slide.
+  useEffect(() => {
+    if (!slide) return undefined;
+    if (!isMine) {
+      viewedRef.current.add(String(slide._id));
+      api.post('/stories/' + slide._id + '/view').catch(() => {});
+    }
+    progress.setValue(0);
+    const anim = Animated.timing(progress, { toValue: 1, duration: SLIDE_MS, useNativeDriver: false });
+    anim.start(({ finished }) => { if (finished) goNextRef.current(); });
+    return () => anim.stop();
+  }, [slide?._id]);
+
+  const deleteSlide = () => {
+    if (!viewer || !isMine || !slide) return;
+    Alert.alert('Delete this photo?', viewer.slides.length > 1 ? 'Only this photo is removed from your Story.' : 'Your Story will be removed.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: async () => {
+        try {
+          await api.delete('/stories/' + slide._id);
+          setStories((current) => current.filter((x) => x._id !== slide._id));
+          const rest = viewer.slides.filter((x) => x._id !== slide._id);
+          if (!rest.length) { progress.stopAnimation(); setViewer(null); }
+          else setViewer({ ...viewer, slides: rest, index: Math.min(viewer.index, rest.length - 1) });
+        } catch (e) { Alert.alert('Could not delete Story', e.response?.data?.message || e.message); }
+      } },
+    ]);
+  };
+
+  const cantShare = creating || !picked.length;
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -132,88 +210,127 @@ export default function StoriesScreen() {
         <View style={{ width: 38 }} />
       </View>
       {!user ? <View style={styles.empty}><Text style={styles.muted}>Log in to create and view Stories.</Text><TouchableOpacity style={styles.primary} onPress={() => router.push('/login')}><Text style={styles.primaryText}>Log in</Text></TouchableOpacity></View> : (
-        <ScrollView contentContainerStyle={{ paddingBottom: 36 }}>
+        <ScrollView contentContainerStyle={{ paddingBottom: 36 }} keyboardShouldPersistTaps="handled">
           <View style={styles.sectionHeading}>
             <Text style={styles.sectionTitle}>Recent Stories</Text>
-            <Text style={styles.sectionHint}>{stories.length} active</Text>
+            <Text style={styles.sectionHint}>{groups.length} {groups.length === 1 ? 'story' : 'stories'} · {stories.length} {stories.length === 1 ? 'photo' : 'photos'}</Text>
           </View>
-          {stories.length ? <View style={styles.bentoGrid}>
-            {stories.map((item, index) => (
-              <TouchableOpacity key={String(item._id)} style={[styles.storyTile, index === 0 && styles.storyTileFeature]} onPress={() => openStory(item)}>
-                <Image source={{ uri: item.imageUrl }} style={styles.storyTileImage} resizeMode="cover" />
-                <View style={styles.storyTileShade} />
-                <View style={styles.storyTileMeta}>
-                  <Text style={styles.storyTileName}>{item.owner?._id === user?._id ? 'Your story' : item.owner?.name || 'Creator'}</Text>
-                  <Text style={styles.storyTileTime}>{remaining(item)}</Text>
-                </View>
-              </TouchableOpacity>
-            ))}
+          {loading && !stories.length ? <ActivityIndicator color={COLORS.primary} style={{ marginVertical: 24 }} /> : groups.length ? <View style={styles.bentoGrid}>
+            {groups.map((group, index) => {
+              const count = group.slides.length;
+              return (
+                <TouchableOpacity key={group.ownerId} style={[styles.storyTile, index === 0 && styles.storyTileFeature]} onPress={() => openGroup(group)} activeOpacity={0.9}>
+                  <Image source={{ uri: group.cover.imageUrl }} style={styles.storyTileImage} resizeMode="cover" />
+                  <View style={styles.storyTileShade} />
+                  {count > 1 && <View style={styles.tileSegments}>
+                    {group.slides.slice(0, MAX_STORY_IMAGES).map((s) => <View key={String(s._id)} style={styles.tileSegment} />)}
+                  </View>}
+                  {count > 1 && <View style={styles.countBadge}><Ionicons name="layers" size={12} color="#111111" /><Text style={styles.countBadgeText}>{count}</Text></View>}
+                  <View style={styles.storyTileMeta}>
+                    <Text style={styles.storyTileName} numberOfLines={1}>{group.ownerId === myId ? 'Your story' : group.owner?.name || 'Creator'}</Text>
+                    <Text style={styles.storyTileTime}>{count > 1 ? `${count} photos · ` : ''}{timeLeft(group.expiresAt)}</Text>
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
           </View> : <View style={styles.emptyBento}><Ionicons name="albums-outline" size={25} color="#444444" /><Text style={styles.emptyBentoText}>No active Stories yet. Create the first one below.</Text></View>}
+
           <View style={styles.sectionHeading}>
             <Text style={styles.sectionTitle}>Create a Story</Text>
-            <Text style={styles.sectionHint}>Your moments</Text>
+            <Text style={styles.sectionHint}>{picked.length}/{MAX_STORY_IMAGES} selected</Text>
           </View>
           <View style={styles.createBento}>
-            <TouchableOpacity onPress={choosePhoneImage} style={styles.phonePicker}>
+            <TouchableOpacity onPress={choosePhoneImages} style={styles.phonePicker}>
               <View style={styles.phoneIcon}><Ionicons name="images-outline" size={25} color="#222222" /></View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.phonePickerText}>Choose from phone</Text>
-                <Text style={styles.tileSubtext}>Pick any photo from your device</Text>
+                <Text style={styles.tileSubtext}>Select up to {MAX_STORY_IMAGES} photos at once</Text>
               </View>
-              <Ionicons name="arrow-forward-circle" size={27} color="#111111" />
+              <Ionicons name="add-circle" size={27} color="#111111" />
             </TouchableOpacity>
-            {phoneImage && <TouchableOpacity onPress={() => setPhoneImage(null)} style={styles.phonePreview}>
-              <Image source={{ uri: phoneImage.uri }} style={styles.phonePreviewImage} resizeMode="contain" />
-              <View style={styles.phonePreviewLabel}><Text style={styles.phonePreviewLabelText}>Phone photo · Change</Text></View>
-            </TouchableOpacity>}
-            <View style={styles.galleryHeading}><Text style={styles.galleryTitle}>Or choose from Prompt Foundry Gallery</Text><Text style={styles.tileSubtext}>Select an existing creation</Text></View>
+
+            {picked.length > 0 && <View style={styles.pickedWrap}>
+              <Text style={styles.galleryTitle}>Your Story · {picked.length} {picked.length === 1 ? 'photo' : 'photos'} <Text style={styles.tileSubtext}>(shown in this order)</Text></Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pickedRow}>
+                {picked.map((item, i) => (
+                  <View key={item.key} style={styles.pickedItem}>
+                    <Image source={{ uri: item.uri }} style={styles.pickedImage} resizeMode="cover" />
+                    <View style={styles.pickedNumber}><Text style={styles.pickedNumberText}>{i + 1}</Text></View>
+                    <TouchableOpacity style={styles.pickedRemove} onPress={() => removePicked(item.key)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                      <Ionicons name="close" size={14} color="#FFFFFF" />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </ScrollView>
+            </View>}
+
+            <View style={styles.galleryHeading}><Text style={styles.galleryTitle}>Or choose from Prompt Foundry Gallery</Text><Text style={styles.tileSubtext}>Tap to select more than one</Text></View>
             {gallery.length ? <View style={styles.galleryGrid}>
-              {gallery.map((item, index) => (
-                <TouchableOpacity key={String(item._id)} onPress={() => { setSelectedImage(item); setPhoneImage(null); }} style={[styles.imagePick, selectedImage?._id === item._id && styles.imageSelected, index === 0 && styles.galleryFeature]}>
-                  <Image source={{ uri: item.imageUrl }} style={styles.pickImage} resizeMode="cover" />
-                  {selectedImage?._id === item._id && <View style={styles.check}><Ionicons name="checkmark-circle" size={24} color={COLORS.primary} /></View>}
-                </TouchableOpacity>
-              ))}
+              {gallery.map((item) => {
+                const idx = pickedIndex(`gallery-${item._id}`);
+                const on = idx >= 0;
+                return (
+                  <TouchableOpacity key={String(item._id)} onPress={() => toggleGalleryImage(item)} style={[styles.imagePick, on && styles.imageSelected]} activeOpacity={0.85}>
+                    <Image source={{ uri: item.imageUrl }} style={styles.pickImage} resizeMode="cover" />
+                    {on && <View style={styles.pickOrder}><Text style={styles.pickOrderText}>{idx + 1}</Text></View>}
+                  </TouchableOpacity>
+                );
+              })}
             </View> : <Text style={styles.emptyGallery}>No Prompt Foundry images yet. Choose from phone above.</Text>}
           </View>
+
           <View style={styles.form}>
             <TextInput value={caption} onChangeText={setCaption} placeholder="Add a caption (optional)" placeholderTextColor={COLORS.placeholder} maxLength={240} style={styles.input} />
-            <Text style={styles.sectionTitle}>Who can view?</Text>
+            <Text style={styles.formTitle}>Who can view?</Text>
             <View style={styles.audienceRow}>
               <TouchableOpacity onPress={() => setAudience('public')} style={[styles.audience, audience === 'public' && styles.audienceActive]}><Ionicons name="globe-outline" size={17} color={audience === 'public' ? '#fff' : COLORS.text} /><Text style={[styles.audienceText, audience === 'public' && styles.audienceTextActive]}>Public · 24h</Text></TouchableOpacity>
               <TouchableOpacity onPress={() => { setAudience('selected'); if (!people.length) loadPeople(); }} style={[styles.audience, audience === 'selected' && styles.audienceActive]}><Ionicons name="people-outline" size={17} color={audience === 'selected' ? '#fff' : COLORS.text} /><Text style={[styles.audienceText, audience === 'selected' && styles.audienceTextActive]}>Selected people</Text></TouchableOpacity>
             </View>
             {audience === 'selected' && <>
-              <Text style={styles.help}>Story disappears as soon as every person you select has viewed it, or after 24 hours.</Text>
+              <Text style={styles.help}>Each photo disappears as soon as every person you select has viewed it, or after 24 hours.</Text>
               <TextInput value={search} onChangeText={(v) => { setSearch(v); loadPeople(v); }} placeholder="Search people by name" placeholderTextColor={COLORS.placeholder} style={styles.input} />
               <View style={styles.selectedCount}><Text style={styles.muted}>{selectedPeople.length} selected · choose up to 100</Text></View>
               <View style={styles.peopleList}>{people.map((person) => {
                 const active = selectedPeople.includes(String(person._id));
                 return <TouchableOpacity key={String(person._id)} style={styles.person} onPress={() => togglePerson(String(person._id))}>
-                  <View style={styles.personAvatar}>{person.avatar ? <Image source={{ uri: person.avatar }} style={styles.personAvatarImage} /> : <Text style={styles.personInitial}>{(person.name || 'U').slice(0,1).toUpperCase()}</Text>}</View>
+                  <View style={styles.personAvatar}>{person.avatar ? <Image source={{ uri: person.avatar }} style={styles.personAvatarImage} /> : <Text style={styles.personInitial}>{(person.name || 'U').slice(0, 1).toUpperCase()}</Text>}</View>
                   <Text style={styles.personName}>{person.name}</Text>
                   <Ionicons name={active ? 'checkbox' : 'square-outline'} size={22} color={active ? COLORS.primary : COLORS.muted} />
                 </TouchableOpacity>;
               })}</View>
             </>}
-            <TouchableOpacity disabled={creating || (!selectedImage && !phoneImage)} onPress={createStory} style={[styles.primary, ((!selectedImage && !phoneImage) || creating) && { opacity: 0.5 }]}>
-              {creating ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>Share Story</Text>}
+            <TouchableOpacity disabled={cantShare} onPress={createStory} style={[styles.primary, cantShare && { opacity: 0.5 }]}>
+              {creating ? <View style={styles.sharingRow}><ActivityIndicator color="#fff" /><Text style={styles.primaryText}>{progressText || 'Sharing…'}</Text></View>
+                : <Text style={styles.primaryText}>{picked.length > 1 ? `Share Story (${picked.length} photos)` : 'Share Story'}</Text>}
             </TouchableOpacity>
           </View>
         </ScrollView>
       )}
-      <Modal visible={!!viewer} animationType="fade" statusBarTranslucent onRequestClose={() => setViewer(null)}>
-        {viewer && <View style={styles.viewer}>
-          <Image source={{ uri: viewer.imageUrl }} style={styles.viewerImage} resizeMode="contain" />
-          <View style={[styles.viewerTop, { paddingTop: insets.top + 8 }]}>
-            <View style={styles.progress}><View style={styles.progressFill} /></View>
+
+      <Modal visible={!!viewer} animationType="fade" statusBarTranslucent onRequestClose={closeViewer}>
+        {viewer && slide && <View style={styles.viewer}>
+          <Image source={{ uri: slide.imageUrl }} style={styles.viewerImage} resizeMode="contain" />
+          {/* tap left = previous, tap right = next */}
+          <View style={styles.tapZones}>
+            <Pressable style={styles.tapPrev} onPress={goPrev} accessibilityLabel="Previous photo" />
+            <Pressable style={styles.tapNext} onPress={goNext} accessibilityLabel="Next photo" />
+          </View>
+          <View style={[styles.viewerTop, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
+            <View style={styles.progressRow} pointerEvents="none">
+              {viewer.slides.map((s, i) => (
+                <View key={String(s._id)} style={styles.progress}>
+                  {i < viewer.index ? <View style={styles.progressFill} />
+                    : i === viewer.index ? <Animated.View style={[styles.progressFill, { width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} /> : null}
+                </View>
+              ))}
+            </View>
             <View style={styles.viewerHeader}>
-              <Text style={styles.viewerName}>{viewer.owner?.name || 'Story'} · {remaining(viewer)}</Text>
-              <TouchableOpacity onPress={() => setViewer(null)} style={styles.viewerClose}><Ionicons name="close" size={28} color="#111111" /></TouchableOpacity>
+              <Text style={styles.viewerName} numberOfLines={1}>{viewer.name || 'Story'} · {timeLeft(slide.expiresAt)}{viewer.slides.length > 1 ? ` · ${viewer.index + 1}/${viewer.slides.length}` : ''}</Text>
+              <TouchableOpacity onPress={closeViewer} style={styles.viewerClose}><Ionicons name="close" size={28} color="#111111" /></TouchableOpacity>
             </View>
           </View>
-          {!!viewer.caption && <Text style={[styles.viewerCaption, { bottom: insets.bottom + 24 }]}>{viewer.caption}</Text>}
-          {String(viewer.owner?._id || viewer.owner) === String(user?._id) && <TouchableOpacity onPress={deleteStory} style={[styles.deleteStory, { bottom: insets.bottom + 22 }]}><Ionicons name="trash-outline" size={20} color="#fff" /><Text style={{ color: '#fff', fontWeight: '700' }}>Delete Story</Text></TouchableOpacity>}
+          {!!slide.caption && <View style={[styles.captionWrap, { bottom: insets.bottom + (isMine ? 82 : 24) }]} pointerEvents="none"><Text style={styles.viewerCaption}>{slide.caption}</Text></View>}
+          {isMine && <TouchableOpacity onPress={deleteSlide} style={[styles.deleteStory, { bottom: insets.bottom + 22 }]}><Ionicons name="trash-outline" size={20} color="#fff" /><Text style={styles.deleteText}>{viewer.slides.length > 1 ? 'Delete this photo' : 'Delete Story'}</Text></TouchableOpacity>}
         </View>}
       </Modal>
     </View>
@@ -226,38 +343,46 @@ const styles = StyleSheet.create({
   icon: { width: 38, height: 38, justifyContent: 'center' },
   title: { color: '#111111', fontSize: 21, fontWeight: '600', fontFamily: 'Georgia' },
   sectionTitle: { color: '#111111', fontSize: 17, fontWeight: '700', paddingHorizontal: 14, paddingTop: 16, paddingBottom: 8 },
-  help: { color: '#444444', fontSize: 12, lineHeight: 18, paddingHorizontal: 14, paddingBottom: 10 },
+  formTitle: { color: '#111111', fontSize: 17, fontWeight: '700', paddingTop: 4, paddingBottom: 8 },
+  help: { color: '#444444', fontSize: 12, lineHeight: 18, paddingBottom: 10 },
   muted: { color: '#444444', fontSize: 12 },
   sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 16 },
   sectionHint: { color: '#444444', fontSize: 11, fontWeight: '700', paddingTop: 16 },
-  bentoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 14 },
-  storyTile: { width: '47%', height: 178, borderRadius: 18, overflow: 'hidden', backgroundColor: '#E7E7E7' },
-  storyTileFeature: { width: '100%', height: 214 },
+  bentoGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10, paddingHorizontal: 14 },
+  storyTile: { width: '48%', height: 190, borderRadius: 18, overflow: 'hidden', backgroundColor: '#E7E7E7' },
+  storyTileFeature: { width: '100%', height: 230 },
   storyTileImage: { width: '100%', height: '100%' },
   storyTileShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(17,17,17,0.18)' },
+  tileSegments: { position: 'absolute', top: 8, left: 10, right: 10, flexDirection: 'row', gap: 3 },
+  tileSegment: { flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.9)' },
+  countBadge: { position: 'absolute', top: 18, right: 10, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.95)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 },
+  countBadgeText: { color: '#111111', fontSize: 11, fontWeight: '800' },
   storyTileMeta: { position: 'absolute', left: 12, right: 12, bottom: 12 },
   storyTileName: { color: '#fff', fontSize: 14, fontWeight: '800' },
-  storyTileTime: { color: 'rgba(255,255,255,0.9)', fontSize: 10, marginTop: 3 },
+  storyTileTime: { color: 'rgba(255,255,255,0.95)', fontSize: 11, marginTop: 3 },
   emptyBento: { marginHorizontal: 14, padding: 20, borderRadius: 18, backgroundColor: '#FFFFFF', alignItems: 'center', gap: 8 },
   emptyBentoText: { color: '#444444', fontSize: 12, textAlign: 'center' },
   createBento: { marginHorizontal: 14, padding: 12, borderRadius: 22, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E7E7E7' },
-  phonePicker: { padding: 15, borderRadius: 16, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 12 },
+  phonePicker: { padding: 15, borderRadius: 16, backgroundColor: '#F7F7F7', flexDirection: 'row', alignItems: 'center', gap: 12 },
   phoneIcon: { width: 48, height: 48, borderRadius: 15, backgroundColor: '#EEEEEE', alignItems: 'center', justifyContent: 'center' },
   phonePickerText: { color: '#111111', fontSize: 14, fontWeight: '800' },
-  tileSubtext: { color: '#444444', fontSize: 11, marginTop: 4 },
-  phonePreview: { marginTop: 12, height: 210, borderRadius: 16, overflow: 'hidden', backgroundColor: '#F1F1F1' },
-  phonePreviewImage: { width: '100%', height: '100%' },
-  phonePreviewLabel: { position: 'absolute', right: 8, bottom: 8, backgroundColor: 'rgba(255,255,255,0.94)', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20 },
-  phonePreviewLabelText: { color: '#222222', fontSize: 11, fontWeight: '700' },
-  galleryHeading: { paddingHorizontal: 3, paddingTop: 16, paddingBottom: 10 },
+  tileSubtext: { color: '#444444', fontSize: 11, marginTop: 4, fontWeight: '500' },
+  pickedWrap: { marginTop: 14 },
+  pickedRow: { gap: 10, paddingTop: 10, paddingRight: 6 },
+  pickedItem: { width: 86, height: 118, borderRadius: 14, backgroundColor: '#F1F1F1' },
+  pickedImage: { width: '100%', height: '100%', borderRadius: 14 },
+  pickedNumber: { position: 'absolute', left: 6, bottom: 6, minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 11, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  pickedNumberText: { color: '#111111', fontSize: 11, fontWeight: '800' },
+  pickedRemove: { position: 'absolute', top: -6, right: -6, width: 22, height: 22, borderRadius: 11, backgroundColor: '#111111', borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  galleryHeading: { paddingHorizontal: 3, paddingTop: 18, paddingBottom: 10 },
   galleryTitle: { color: '#111111', fontSize: 13, fontWeight: '800' },
-  galleryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  imagePick: { width: '30%', aspectRatio: 0.82, borderRadius: 13, overflow: 'hidden', borderWidth: 1, borderColor: '#E4E4E4', backgroundColor: '#F1F1F1' },
-  galleryFeature: { width: '100%', aspectRatio: 1.8 },
+  galleryGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
+  imagePick: { width: '32%', aspectRatio: 0.82, borderRadius: 13, overflow: 'hidden', borderWidth: 2, borderColor: 'transparent', backgroundColor: '#F1F1F1' },
   emptyGallery: { color: '#444444', fontSize: 12, padding: 10 },
-  imageSelected: { borderColor: COLORS.primary, borderWidth: 3 },
+  imageSelected: { borderColor: '#111111' },
   pickImage: { width: '100%', height: '100%', backgroundColor: '#F1F1F1' },
-  check: { position: 'absolute', top: 6, right: 6, backgroundColor: '#fff', borderRadius: 20 },
+  pickOrder: { position: 'absolute', top: 6, right: 6, minWidth: 24, height: 24, paddingHorizontal: 6, borderRadius: 12, backgroundColor: '#111111', borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  pickOrderText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   form: { padding: 14 },
   input: { color: COLORS.text, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, padding: 12, marginBottom: 12 },
   audienceRow: { flexDirection: 'row', gap: 8, marginBottom: 10 },
@@ -274,15 +399,22 @@ const styles = StyleSheet.create({
   personName: { flex: 1, color: COLORS.text, fontSize: 13, fontWeight: '600' },
   primary: { backgroundColor: COLORS.primary, borderRadius: 12, padding: 14, alignItems: 'center', marginTop: 8 },
   primaryText: { color: '#fff', fontWeight: '800' },
+  sharingRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 },
   viewer: { flex: 1, backgroundColor: '#F7F7F7', justifyContent: 'center' },
   viewerImage: { width: '100%', height: '100%' },
+  tapZones: { ...StyleSheet.absoluteFillObject, flexDirection: 'row' },
+  tapPrev: { flex: 1 },
+  tapNext: { flex: 2 },
   viewerTop: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 14 },
-  progress: { height: 3, backgroundColor: 'rgba(17,17,17,0.22)', borderRadius: 4 },
-  progressFill: { width: '100%', height: 3, backgroundColor: '#111111', borderRadius: 4 },
+  progressRow: { flexDirection: 'row', gap: 4 },
+  progress: { flex: 1, height: 3, backgroundColor: 'rgba(17,17,17,0.22)', borderRadius: 4, overflow: 'hidden' },
+  progressFill: { height: 3, width: '100%', backgroundColor: '#111111', borderRadius: 4 },
   viewerHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 12 },
-  viewerName: { color: '#111111', fontSize: 14, fontWeight: '800' },
+  viewerName: { flex: 1, color: '#111111', fontSize: 14, fontWeight: '800' },
   viewerClose: { padding: 4 },
-  viewerCaption: { position: 'absolute', left: 18, right: 18, color: '#111111', fontSize: 15, fontWeight: '600' },
-  deleteStory: { position: 'absolute', right: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(0,0,0,0.55)', padding: 12, borderRadius: 24 },
+  captionWrap: { position: 'absolute', left: 18, right: 18, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 },
+  viewerCaption: { color: '#111111', fontSize: 15, fontWeight: '600' },
+  deleteStory: { position: 'absolute', right: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#111111', paddingVertical: 12, paddingHorizontal: 16, borderRadius: 24 },
+  deleteText: { color: '#fff', fontWeight: '700' },
 });
