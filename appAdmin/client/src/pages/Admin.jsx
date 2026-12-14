@@ -445,7 +445,7 @@ export default function Admin() {
 
   return (
     <div className="min-h-screen bg-dark-900">
-      <Navbar />
+      <Navbar adminMode />
 
       <div className="max-w-6xl mx-auto px-4 py-8">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
