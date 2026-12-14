@@ -61,6 +61,7 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [stories, setStories] = useState([]);
+  const [storyError, setStoryError] = useState('');
 
   const bottomPad = 70 + Math.max(insets.bottom, Platform.OS === 'android' ? 12 : 0);
 
@@ -69,8 +70,9 @@ export default function HomeScreen() {
     try {
       const { data } = await api.get('/stories');
       setStories(Array.isArray(data?.items) ? data.items : []);
-    } catch (_) {
-      // Keep Home usable if the Stories service is temporarily unavailable.
+      setStoryError('');
+    } catch (error) {
+      setStoryError(error.response?.data?.message || 'Stories could not be loaded. Tap to retry.');
     }
   }, [user?._id]);
 
@@ -200,6 +202,7 @@ export default function HomeScreen() {
             <Text style={styles.seeAllStories}>See all</Text>
           </TouchableOpacity>
         </View>
+        {!!storyError && <TouchableOpacity onPress={fetchStories}><Text style={styles.storyError}>{storyError}</Text></TouchableOpacity>}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.storiesRow}>
           <TouchableOpacity style={styles.homeStoryItem} onPress={() => router.push('/stories')} activeOpacity={0.85}>
             <View style={[styles.homeStoryRing, ownStory && styles.homeStoryRingActive]}>
@@ -374,6 +377,7 @@ const styles = StyleSheet.create({
   storiesTitle: { color: '#111111', fontSize: 16, fontWeight: '800' },
   seeAllStories: { color: '#555555', fontSize: 12, fontWeight: '700' },
   storiesRow: { gap: 14, paddingRight: 8 },
+  storyError: { color: '#B42318', fontSize: 11, marginBottom: 8, paddingHorizontal: 2 },
   homeStoryItem: { width: 68, alignItems: 'center' },
   homeStoryRing: { width: 62, height: 62, borderRadius: 31, padding: 3, borderWidth: 1.5, borderColor: '#D6D6D6', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   homeStoryRingActive: { borderWidth: 2.5, borderColor: '#111111' },
