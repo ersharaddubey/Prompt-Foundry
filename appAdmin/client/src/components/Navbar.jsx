@@ -1,9 +1,9 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { Search, Sparkles, Heart, LogOut, LayoutDashboard, CreditCard, History, Trophy, Swords } from 'lucide-react';
+import { Search, Sparkles, Heart, LogOut, LayoutDashboard } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 
-export default function Navbar({ onSearch, adminMode = false }) {
+export default function Navbar({ onSearch }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
@@ -43,42 +43,7 @@ export default function Navbar({ onSearch, adminMode = false }) {
         </form>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          {!adminMode && <Link
-            to="/challenge"
-            className="hidden lg:flex items-center gap-1.5 text-sm text-gray-300 hover:text-white px-2 py-2"
-          >
-            <Trophy size={16} />
-            Challenge
-          </Link>}
-          {!adminMode && <Link
-            to="/battle"
-            className="hidden lg:flex items-center gap-1.5 text-sm text-gray-300 hover:text-white px-2 py-2"
-          >
-            <Swords size={16} />
-            Battle
-          </Link>}
-          {!adminMode && <Link
-            to="/history"
-            className="hidden lg:flex items-center gap-1.5 text-sm text-gray-300 hover:text-white px-2 py-2"
-          >
-            <History size={16} />
-            History
-          </Link>}
-          {!adminMode && <Link
-            to="/pricing"
-            className="hidden sm:flex items-center gap-1.5 text-sm text-gray-300 hover:text-white px-3 py-2"
-          >
-            <CreditCard size={16} />
-            Pricing
-          </Link>}
 
-          {!adminMode && <Link
-            to="/generate"
-            className="flex items-center gap-1.5 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white px-3 sm:px-4 py-2 rounded-full text-sm font-medium transition"
-          >
-            <Sparkles size={16} />
-            <span className="hidden sm:inline">Generate</span>
-          </Link>}
 
           {user ? (
             <div className="relative">
@@ -100,13 +65,7 @@ export default function Navbar({ onSearch, adminMode = false }) {
                       {user.credits || 0} credits
                     </p>
                   </div>
-                  {!adminMode && <Link
-                    to="/pricing"
-                    onClick={() => setMenuOpen(false)}
-                    className="flex items-center gap-2 px-4 py-2.5 hover:bg-dark-600 text-sm"
-                  >
-                    <CreditCard size={16} /> Buy Credits
-                  </Link>}
+
                   <Link
                     to="/favorites"
                     onClick={() => setMenuOpen(false)}
