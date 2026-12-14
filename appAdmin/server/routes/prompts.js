@@ -45,6 +45,20 @@ async function uploadToImageKit(buffer, fileName) {
   return result.url;
 }
 
+// Admin category counts, including prompts that have not been assigned yet.
+router.get('/category-counts', async (req, res) => {
+  try {
+    const [groups, uncategorized] = await Promise.all([
+      Prompt.aggregate([
+        { $match: { category: { $nin: ['', null, 'Uncategorized'] } } },
+        { $group: { _id: '$category', count: { $sum: 1 } } },
+      ]),
+      Prompt.countDocuments({ $or: [{ category: 'Uncategorized' }, { category: '' }, { category: null }, { category: { $exists: false } }] }),
+    ]);
+    res.json({ counts: Object.fromEntries(groups.map((item) => [item._id, item.count])), uncategorized });
+  } catch (error) { res.status(500).json({ message: error.message }); }
+});
+
 // Get all prompts
 router.get('/', async (req, res) => {
   try {
@@ -56,7 +70,9 @@ router.get('/', async (req, res) => {
         ? { isFeatured: -1, createdAt: -1 }
         : { createdAt: -1 };
 
-    if (category && category !== 'All' && category !== 'All Prompts') {
+    if (category === '__uncategorized__') {
+      query.$or = [{ category: 'Uncategorized' }, { category: '' }, { category: null }, { category: { $exists: false } }];
+    } else if (category && category !== 'All' && category !== 'All Prompts') {
       query.category = category;
     }
 
@@ -115,7 +131,7 @@ router.post('/', protect, upload.single('image'), async (req, res) => {
       title: title.trim(),
       promptText: promptText.trim(),
       imageUrl,
-      category: category || 'Social Buzz',
+      category: category || 'Uncategorized',
       tags: tags
         ? (typeof tags === 'string' ? tags.split(',').map((t) => t.trim()).filter(Boolean) : tags)
         : [],
