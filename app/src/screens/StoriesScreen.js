@@ -8,6 +8,7 @@ import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
 import { groupStories, ownerIdOf, timeLeft, MAX_STORY_IMAGES } from '../utils/storyGroups';
+import { compressForUpload } from '../utils/imageCompress';
 
 const SLIDE_MS = 6000;
 
@@ -25,6 +26,7 @@ export default function StoriesScreen() {
   const [caption, setCaption] = useState('');
   const [search, setSearch] = useState('');
   const [creating, setCreating] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const [progressText, setProgressText] = useState('');
   const [loading, setLoading] = useState(true);
   const [viewer, setViewer] = useState(null); // { ownerId, slides, index }
@@ -65,19 +67,19 @@ export default function StoriesScreen() {
       allowsMultipleSelection: true,
       selectionLimit: room,
       allowsEditing: false,
-      quality: 0.7,
+      quality: 1, // we shrink the photos ourselves right below
     });
     if (result.canceled || !result.assets?.length) return;
-    setPicked((current) => [
-      ...current,
-      ...result.assets.slice(0, MAX_STORY_IMAGES - current.length).map((asset, i) => ({
-        key: `phone-${Date.now()}-${i}`,
-        source: 'phone',
-        uri: asset.uri,
-        name: asset.fileName || `story-${Date.now()}-${i}.jpg`,
-        type: asset.mimeType || 'image/jpeg',
-      })),
-    ]);
+    // Shrink every photo as soon as it is chosen, so uploads are always small (a few hundred KB).
+    setPreparing(true);
+    try {
+      const prepared = [];
+      for (let i = 0; i < Math.min(result.assets.length, room); i += 1) {
+        const small = await compressForUpload(result.assets[i], i);
+        prepared.push({ key: `phone-${Date.now()}-${i}`, source: 'phone', ...small });
+      }
+      setPicked((current) => [...current, ...prepared].slice(0, MAX_STORY_IMAGES));
+    } finally { setPreparing(false); }
   };
 
   const toggleGalleryImage = (item) => {
@@ -137,7 +139,7 @@ export default function StoriesScreen() {
     } catch (e) {
       // Keep it all-or-nothing: remove slides that were already posted in this attempt.
       await Promise.all(created.map((id) => api.delete('/stories/' + id).catch(() => {})));
-      Alert.alert('Could not share Story', (e.response?.data?.message || e.message) + (created.length ? '\n\nNothing was posted. Please try again.' : ''));
+      Alert.alert('Could not share Story', (e.response?.status === 413 ? 'This photo is still too large to upload. Remove it and try another.' : (e.response?.data?.message || e.message)) + (created.length ? '\n\nNothing was posted. Please try again.' : ''));
     } finally { setCreating(false); setProgressText(''); }
   };
 
@@ -200,7 +202,7 @@ export default function StoriesScreen() {
     ]);
   };
 
-  const cantShare = creating || !picked.length;
+  const cantShare = creating || preparing || !picked.length;
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -240,13 +242,13 @@ export default function StoriesScreen() {
             <Text style={styles.sectionHint}>{picked.length}/{MAX_STORY_IMAGES} selected</Text>
           </View>
           <View style={styles.createBento}>
-            <TouchableOpacity onPress={choosePhoneImages} style={styles.phonePicker}>
+            <TouchableOpacity onPress={choosePhoneImages} disabled={preparing || creating} style={[styles.phonePicker, preparing && { opacity: 0.6 }]}>
               <View style={styles.phoneIcon}><Ionicons name="images-outline" size={25} color="#222222" /></View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.phonePickerText}>Choose from phone</Text>
-                <Text style={styles.tileSubtext}>Select up to {MAX_STORY_IMAGES} photos at once</Text>
+                <Text style={styles.tileSubtext}>{preparing ? 'Making photos smaller…' : `Select up to ${MAX_STORY_IMAGES} photos at once · auto-resized`}</Text>
               </View>
-              <Ionicons name="add-circle" size={27} color="#111111" />
+              {preparing ? <ActivityIndicator color="#111111" /> : <Ionicons name="add-circle" size={27} color="#111111" />}
             </TouchableOpacity>
 
             {picked.length > 0 && <View style={styles.pickedWrap}>
