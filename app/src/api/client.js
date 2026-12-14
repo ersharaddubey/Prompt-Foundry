@@ -8,7 +8,12 @@ const api = axios.create({
 });
 
 api.interceptors.request.use(async (config) => {
-  const token = await SecureStore.getItemAsync('token');
+  let token = null;
+  try {
+    token = await SecureStore.getItemAsync('token');
+  } catch (error) {
+    console.warn('[Prompt Foundry] Secure token could not be read:', error?.message || error);
+  }
   config.headers = config.headers || {};
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
