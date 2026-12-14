@@ -87,7 +87,7 @@ export default function StoriesScreen() {
           type: phoneImage.mimeType || 'image/jpeg',
         });
         Object.entries(storyData).forEach(([key, value]) => form.append(key, typeof value === 'string' ? value : JSON.stringify(value)));
-        await api.post('/stories', form, { headers: { 'Content-Type': 'multipart/form-data' } });
+        await api.post('/stories', form);
       } else {
         await api.post('/stories', { ...storyData, imageId: selectedImage._id });
       }
@@ -191,7 +191,7 @@ export default function StoriesScreen() {
             <View style={styles.progress}><View style={styles.progressFill} /></View>
             <View style={styles.viewerHeader}>
               <Text style={styles.viewerName}>{viewer.owner?.name || 'Story'} · {remaining(viewer)}</Text>
-              <TouchableOpacity onPress={() => setViewer(null)} style={styles.viewerClose}><Ionicons name="close" size={28} color="#fff" /></TouchableOpacity>
+              <TouchableOpacity onPress={() => setViewer(null)} style={styles.viewerClose}><Ionicons name="close" size={28} color="#514237" /></TouchableOpacity>
             </View>
           </View>
           {!!viewer.caption && <Text style={[styles.viewerCaption, { bottom: insets.bottom + 24 }]}>{viewer.caption}</Text>}
@@ -246,10 +246,10 @@ const styles = StyleSheet.create({
   viewer: { flex: 1, backgroundColor: '#EDE5DC', justifyContent: 'center' },
   viewerImage: { width: '100%', height: '100%' },
   viewerTop: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 14 },
-  progress: { height: 3, backgroundColor: 'rgba(255,255,255,0.35)', borderRadius: 4 },
-  progressFill: { width: '100%', height: 3, backgroundColor: '#fff', borderRadius: 4 },
+  progress: { height: 3, backgroundColor: 'rgba(81,66,55,0.22)', borderRadius: 4 },
+  progressFill: { width: '100%', height: 3, backgroundColor: '#8B705B', borderRadius: 4 },
   viewerHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 12 },
-  viewerName: { color: '#fff', fontSize: 14, fontWeight: '800' },
+  viewerName: { color: '#514237', fontSize: 14, fontWeight: '800' },
   viewerClose: { padding: 4 },
   viewerCaption: { position: 'absolute', left: 18, right: 18, color: '#514237', fontSize: 15, fontWeight: '600' },
   deleteStory: { position: 'absolute', right: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(0,0,0,0.55)', padding: 12, borderRadius: 24 },
