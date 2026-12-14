@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, Image, TouchableOpacity, Pressable, StyleSheet, Modal, Animated, Alert } from 'react-native';
+import { View, Text, Image, TouchableOpacity, Pressable, StyleSheet, Modal, Animated, Alert, Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../api/client';
@@ -16,7 +16,8 @@ export default function StoryViewer({ viewer, setViewer, myId, onClose, onSlideD
   const goNextRef = useRef(() => {});
 
   const slide = viewer ? viewer.slides[viewer.index] : null;
-  const isMine = viewer ? viewer.ownerId === String(myId) : false;
+  const isAd = !!slide?.isAd;
+  const isMine = !isAd && viewer ? viewer.ownerId === String(myId) : false;
 
   const close = () => {
     progress.stopAnimation();
@@ -35,7 +36,7 @@ export default function StoryViewer({ viewer, setViewer, myId, onClose, onSlideD
 
   useEffect(() => {
     if (!slide) return undefined;
-    if (!isMine) {
+    if (!isMine && !isAd) {
       viewedRef.current.add(String(slide._id));
       api.post('/stories/' + slide._id + '/view').catch(() => {});
     }
@@ -79,11 +80,12 @@ export default function StoryViewer({ viewer, setViewer, myId, onClose, onSlideD
             ))}
           </View>
           <View style={styles.viewerHeader}>
-            <Text style={styles.viewerName} numberOfLines={1}>{viewer.name || 'Story'} · {timeLeft(slide.expiresAt)}{viewer.slides.length > 1 ? ` · ${viewer.index + 1}/${viewer.slides.length}` : ''}</Text>
+            <Text style={styles.viewerName} numberOfLines={1}>{isAd ? 'Sponsored' : `${viewer.name || 'Story'} · ${timeLeft(slide.expiresAt)}`}{viewer.slides.length > 1 ? ` · ${viewer.index + 1}/${viewer.slides.length}` : ''}</Text>
             <TouchableOpacity onPress={close} style={styles.viewerClose}><Ionicons name="close" size={28} color="#111111" /></TouchableOpacity>
           </View>
         </View>
         {!!slide.caption && <View style={[styles.captionWrap, { bottom: insets.bottom + (isMine ? 82 : 24) }]} pointerEvents="none"><Text style={styles.viewerCaption}>{slide.caption}</Text></View>}
+        {isAd && !!slide.linkUrl && <TouchableOpacity onPress={() => Linking.openURL(slide.linkUrl).catch(() => Alert.alert('Could not open link'))} style={[styles.deleteStory, { bottom: insets.bottom + 22, alignSelf: 'center', right: undefined }]}><Ionicons name="open-outline" size={20} color="#fff" /><Text style={styles.deleteText}>Learn more</Text></TouchableOpacity>}
         {isMine && <TouchableOpacity onPress={deleteSlide} style={[styles.deleteStory, { bottom: insets.bottom + 22 }]}><Ionicons name="trash-outline" size={20} color="#fff" /><Text style={styles.deleteText}>{viewer.slides.length > 1 ? 'Delete this photo' : 'Delete Story'}</Text></TouchableOpacity>}
       </View>}
     </Modal>

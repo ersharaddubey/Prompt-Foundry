@@ -63,6 +63,7 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [stories, setStories] = useState([]);
+  const [adSlides, setAdSlides] = useState([]);
 
   const bottomPad = 70 + Math.max(insets.bottom, Platform.OS === 'android' ? 12 : 0);
 
@@ -76,13 +77,25 @@ export default function HomeScreen() {
     }
   }, [user?._id]);
 
+  const fetchAds = useCallback(async () => {
+    try {
+      const { data } = await api.get('/banners', { params: { placement: 'stories' } });
+      const far = new Date(Date.now() + 864e5).toISOString();
+      setAdSlides((Array.isArray(data) ? data : []).filter((b) => b?.imageUrl).map((b) => ({
+        _id: `ad-${b._id}`, isAd: true, imageUrl: b.imageUrl, linkUrl: b.linkUrl, caption: b.title || '', expiresAt: far,
+      })));
+    } catch (_) { setAdSlides([]); }
+  }, []);
+
   useFocusEffect(useCallback(() => {
     fetchStories();
-  }, [fetchStories]));
+    fetchAds();
+  }, [fetchStories, fetchAds]));
 
   const myId = String(user?._id || '');
   const { ownGroups, otherGroups } = groupStoriesForViewer(stories, myId);
   const [storyViewer, setStoryViewer] = useState(null);
+  const openAd = () => setStoryViewer({ ownerId: 'ad', name: 'Sponsored', slides: adSlides, index: 0 });
   const openStory = (group) => setStoryViewer({ ownerId: group.ownerId, name: group.owner?.name, slides: group.slides, index: 0 });
 
   const fetchCategories = async () => {
@@ -221,6 +234,15 @@ export default function HomeScreen() {
               <Text style={styles.homeStoryLabel} numberOfLines={1}>{ownGroups.length > 1 ? `Story ${ownGroups.length - i}` : 'Your story'}</Text>
             </TouchableOpacity>
           ))}
+          {adSlides.length > 0 && (
+            <TouchableOpacity key="sponsored" style={styles.homeStoryItem} onPress={openAd} activeOpacity={0.85}>
+              <View style={[styles.homeStoryRing, styles.homeStoryRingAd]}>
+                <Image source={{ uri: adSlides[0].imageUrl }} style={styles.homeStoryImage} resizeMode="cover" />
+                <View style={styles.adTag}><Text style={styles.adTagText}>Ad</Text></View>
+              </View>
+              <Text style={styles.homeStoryLabel} numberOfLines={1}>Sponsored</Text>
+            </TouchableOpacity>
+          )}
           {otherGroups.map((group) => (
             <TouchableOpacity key={group.ownerId} style={styles.homeStoryItem} onPress={() => openStory(group)} activeOpacity={0.85}>
               <View style={[styles.homeStoryRing, styles.homeStoryRingActive]}>
@@ -399,6 +421,9 @@ const styles = StyleSheet.create({
   homeStoryItem: { width: 68, alignItems: 'center' },
   homeStoryRing: { width: 62, height: 62, borderRadius: 31, padding: 3, borderWidth: 1.5, borderColor: '#D6D6D6', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   homeStoryRingActive: { borderWidth: 2.5, borderColor: '#111111' },
+  homeStoryRingAd: { borderWidth: 2.5, borderColor: '#E1306C' },
+  adTag: { position: 'absolute', left: -2, bottom: -4, paddingHorizontal: 6, height: 16, borderRadius: 8, backgroundColor: '#E1306C', borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  adTagText: { color: '#FFFFFF', fontSize: 9, fontWeight: '800' },
   homeStoryBadge: { position: 'absolute', right: -4, bottom: -4, minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: '#111111', borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   homeStoryBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
   homeStoryImage: { width: '100%', height: '100%', borderRadius: 28 },

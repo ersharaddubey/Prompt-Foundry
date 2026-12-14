@@ -19,12 +19,14 @@ const adminOnly = (req, res) => {
 const isHttps = (u) => /^https?:\/\//i.test(String(u || '').trim());
 
 // Public: Generate screen ka slider
-router.get('/', async (_req, res) => {
+router.get('/', async (req, res) => {
   try {
-    const banners = await Banner.find({ isActive: true })
+    const filter = { isActive: true };
+    if (req.query.placement === 'stories') filter.showInStories = { $ne: false };
+    const banners = await Banner.find(filter)
       .sort({ order: 1, createdAt: -1 })
       .limit(12)
-      .select('title imageUrl linkUrl')
+      .select('title imageUrl linkUrl showInStories')
       .lean();
     res.set('Cache-Control', 'public, max-age=60');
     res.json(banners);
@@ -37,11 +39,11 @@ router.get('/', async (_req, res) => {
 router.post('/', protect, async (req, res) => {
   if (!adminOnly(req, res)) return;
   try {
-    const { title = '', imageUrl, linkUrl, order = 0, isActive = true } = req.body || {};
+    const { title = '', imageUrl, linkUrl, order = 0, isActive = true, showInStories = true } = req.body || {};
     if (!isHttps(imageUrl) || !isHttps(linkUrl)) {
       return res.status(400).json({ message: 'imageUrl aur linkUrl valid http(s) URL hone chahiye' });
     }
-    const banner = await Banner.create({ title, imageUrl, linkUrl, order, isActive });
+    const banner = await Banner.create({ title, imageUrl, linkUrl, order, isActive, showInStories });
     res.status(201).json(banner);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -53,7 +55,7 @@ router.put('/:id', protect, async (req, res) => {
   if (!adminOnly(req, res)) return;
   try {
     const updates = {};
-    for (const k of ['title', 'imageUrl', 'linkUrl', 'order', 'isActive']) {
+    for (const k of ['title', 'imageUrl', 'linkUrl', 'order', 'isActive', 'showInStories']) {
       if (req.body?.[k] !== undefined) updates[k] = req.body[k];
     }
     if ((updates.imageUrl && !isHttps(updates.imageUrl)) || (updates.linkUrl && !isHttps(updates.linkUrl))) {
