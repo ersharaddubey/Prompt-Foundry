@@ -1,3 +1,4 @@
+import { Image } from 'react-native';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as FileSystem from 'expo-file-system/legacy';
 
@@ -11,6 +12,8 @@ const STEPS = [
   { width: 720, compress: 0.45 },
 ];
 
+const imageWidth = (uri) => new Promise((resolve) => Image.getSize(uri, (w) => resolve(w), () => resolve(0)));
+
 async function fileSize(uri) {
   try {
     const info = await FileSystem.getInfoAsync(uri);
@@ -23,10 +26,11 @@ export async function compressForUpload(asset, index = 0) {
   const base = { uri: asset.uri, name: `story-${Date.now()}-${index}.jpg`, type: 'image/jpeg', size: 0 };
   let best = null;
   try {
+    const width = asset.width || await imageWidth(asset.uri);
     for (const step of STEPS) {
       const context = ImageManipulator.manipulate(asset.uri);
       // Only shrink; never enlarge a small image.
-      if (!asset.width || asset.width > step.width) context.resize({ width: step.width });
+      if (!width || width > step.width) context.resize({ width: step.width });
       const rendered = await context.renderAsync();
       const saved = await rendered.saveAsync({ compress: step.compress, format: SaveFormat.JPEG });
       const size = await fileSize(saved.uri);

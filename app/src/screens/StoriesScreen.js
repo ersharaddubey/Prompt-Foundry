@@ -3,6 +3,7 @@ import { View, Text, Image, TouchableOpacity, Pressable, StyleSheet, ActivityInd
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
+import * as FileSystem from 'expo-file-system/legacy';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -118,17 +119,34 @@ export default function StoriesScreen() {
       const base = { caption: caption.trim(), audience, viewerIds: audience === 'selected' ? selectedPeople : [] };
       // One request per image keeps every upload small; the slides appear together as one Story in order.
       for (let i = 0; i < picked.length; i += 1) {
-        setProgressText(`Sharing ${i + 1} of ${picked.length}…`);
+        const label = `${i + 1} of ${picked.length}`;
         const item = picked[i];
+        let file = item.source === 'phone' ? item : null; // phone photos were already shrunk when chosen
+        const temp = [];
+        if (!file) {
+          // Gallery image: download it, shrink it on the phone, then upload the small copy.
+          try {
+            setProgressText(`Resizing photo ${label}…`);
+            const target = `${FileSystem.cacheDirectory}story-src-${Date.now()}-${i}.jpg`;
+            const downloaded = await FileSystem.downloadAsync(item.uri, target);
+            temp.push(downloaded.uri);
+            const small = await compressForUpload({ uri: downloaded.uri }, i);
+            if (small.uri !== downloaded.uri) temp.push(small.uri);
+            file = small.size ? small : null;
+          } catch (_) { file = null; }
+        }
+        setProgressText(`Uploading photo ${label}…`);
         let res;
-        if (item.source === 'phone') {
+        if (file) {
           const form = new FormData();
-          form.append('image', { uri: item.uri, name: item.name, type: item.type });
+          form.append('image', { uri: file.uri, name: file.name, type: file.type });
           Object.entries(base).forEach(([key, value]) => form.append(key, typeof value === 'string' ? value : JSON.stringify(value)));
           res = await api.post('/stories', form, { timeout: 60000 });
         } else {
+          // Fallback: let the server copy the Gallery image itself.
           res = await api.post('/stories', { ...base, imageId: item.imageId }, { timeout: 60000 });
         }
+        temp.forEach((uri) => FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {}));
         if (res.data?.item?._id) created.push(res.data.item._id);
       }
       setPicked([]); setCaption(''); setSelectedPeople([]); setAudience('public');
@@ -309,6 +327,16 @@ export default function StoriesScreen() {
         </ScrollView>
       )}
 
+      <Modal visible={creating} transparent animationType="fade" statusBarTranslucent onRequestClose={() => {}}>
+        <View style={styles.uploadBackdrop}>
+          <View style={styles.uploadCard}>
+            <ActivityIndicator size="large" color="#111111" />
+            <Text style={styles.uploadTitle}>{progressText || 'Preparing…'}</Text>
+            <Text style={styles.uploadHint}>Please keep the app open</Text>
+          </View>
+        </View>
+      </Modal>
+
       <Modal visible={!!viewer} animationType="fade" statusBarTranslucent onRequestClose={closeViewer}>
         {viewer && slide && <View style={styles.viewer}>
           <Image source={{ uri: slide.imageUrl }} style={styles.viewerImage} resizeMode="contain" />
@@ -401,6 +429,10 @@ const styles = StyleSheet.create({
   personName: { flex: 1, color: COLORS.text, fontSize: 13, fontWeight: '600' },
   primary: { backgroundColor: COLORS.primary, borderRadius: 12, padding: 14, alignItems: 'center', marginTop: 8 },
   primaryText: { color: '#fff', fontWeight: '800' },
+  uploadBackdrop: { flex: 1, backgroundColor: 'rgba(17,17,17,0.45)', alignItems: 'center', justifyContent: 'center', padding: 32 },
+  uploadCard: { minWidth: 220, backgroundColor: '#FFFFFF', borderRadius: 22, paddingVertical: 26, paddingHorizontal: 30, alignItems: 'center', gap: 14 },
+  uploadTitle: { color: '#111111', fontSize: 15, fontWeight: '800', textAlign: 'center' },
+  uploadHint: { color: '#444444', fontSize: 12 },
   sharingRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 },
   viewer: { flex: 1, backgroundColor: '#F7F7F7', justifyContent: 'center' },
