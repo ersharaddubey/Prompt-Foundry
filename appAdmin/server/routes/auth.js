@@ -165,9 +165,24 @@ router.post('/avatar', protect, upload.single('avatar'), async (req, res) => {
     if (!user) return res.status(404).json({ message: 'User not found' });
 
     const uploaded = await storeAvatar(req.file);
+    if (user.avatarFileId && user.avatarFileId !== uploaded.fileId) {
+      user.avatarCleanupFileIds = [...new Set([...(user.avatarCleanupFileIds || []), user.avatarFileId])];
+    }
     user.avatar = uploaded.url;
     user.avatarFileId = uploaded.fileId || '';
     user.avatarFilePath = uploaded.filePath || '';
+    await user.save();
+    const pendingAvatarIds = [...(user.avatarCleanupFileIds || [])];
+    for (const oldFileId of pendingAvatarIds) {
+      try {
+        await getImageKit().deleteFile(oldFileId);
+        user.avatarCleanupFileIds = user.avatarCleanupFileIds.filter((id) => id !== oldFileId);
+      } catch (cleanupError) {
+        if (cleanupError?.statusCode === 404 || cleanupError?.response?.status === 404) {
+          user.avatarCleanupFileIds = user.avatarCleanupFileIds.filter((id) => id !== oldFileId);
+        }
+      }
+    }
     await user.save();
     res.json(publicUser(user));
   } catch (error) {
@@ -212,7 +227,7 @@ router.delete('/account', protect, async (req, res) => {
       });
     }
 
-    const cloudIds = [...stories.map((item) => item.storageFileId), ...images.map((item) => item.storageFileId), ...(user.avatarFileId ? [user.avatarFileId] : [])];
+    const cloudIds = [...stories.map((item) => item.storageFileId), ...images.map((item) => item.storageFileId), ...(user.avatarFileId ? [user.avatarFileId] : []), ...(user.avatarCleanupFileIds || [])];
     for (const fileId of [...new Set(cloudIds)]) {
       try {
         await ik.deleteFile(fileId);
