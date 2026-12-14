@@ -24,6 +24,14 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    // Public, editable profile ID (like a username). Shown in Invite Friends.
+    profileId: {
+      type: String,
+      unique: true,
+      sparse: true,
+      lowercase: true,
+      trim: true,
+    },
     credits: {
       type: Number,
       default: 0, // no free credits on register

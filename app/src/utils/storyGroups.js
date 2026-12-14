@@ -21,6 +21,29 @@ export function groupStories(items = []) {
   return groups.sort((a, b) => new Date(b.latest.createdAt) - new Date(a.latest.createdAt));
 }
 
+// For the person who posted: every upload (batch) is its own circle.
+// For everyone else: all of that person's photos stay together as ONE circle.
+export function groupStoriesForViewer(items = [], myId = '') {
+  const mine = items.filter((item) => ownerIdOf(item) === String(myId));
+  const others = items.filter((item) => ownerIdOf(item) !== String(myId));
+  const batches = new Map();
+  mine.forEach((item) => {
+    const key = item.batchId || `single-${item._id}`;
+    if (!batches.has(key)) batches.set(key, []);
+    batches.get(key).push(item);
+  });
+  const ownGroups = [...batches.entries()].map(([key, slides]) => {
+    slides.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+    return {
+      ownerId: String(myId), batchKey: key, owner: slides[0].owner && typeof slides[0].owner === 'object' ? slides[0].owner : null, slides,
+      cover: slides[0], latest: slides[slides.length - 1],
+      expiresAt: slides.reduce((min, x) => (new Date(x.expiresAt) < new Date(min) ? x.expiresAt : min), slides[0].expiresAt),
+    };
+  }).sort((a, b) => new Date(b.latest.createdAt) - new Date(a.latest.createdAt));
+  const otherGroups = groupStories(others).map((g) => ({ ...g, batchKey: g.ownerId }));
+  return { ownGroups, otherGroups, all: [...ownGroups, ...otherGroups] };
+}
+
 export function timeLeft(expiresAt) {
   const ms = Math.max(0, new Date(expiresAt).getTime() - Date.now());
   const h = Math.floor(ms / 3600000);

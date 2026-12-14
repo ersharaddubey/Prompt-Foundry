@@ -2,7 +2,7 @@ import * as Sentry from '@sentry/react-native';
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView,
-  Image, ActivityIndicator, Alert, Platform, Modal,
+  Image, ActivityIndicator, Alert, Platform, Modal, Share,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -121,6 +121,13 @@ export default function GenerateScreen() {
       Sentry.captureException(e);
       Alert.alert('Import failed', 'Could not read the selected image from the generator page.');
     }
+  };
+
+  const shareResult = async (imageUrl) => {
+    try {
+      const idLine = user?.profileId ? `\nBy @${user.profileId} on Prompt Foundry` : '\nMade with Prompt Foundry';
+      await Share.share({ message: `${imageUrl}${idLine}`, url: imageUrl });
+    } catch (e) { Alert.alert('Could not share', e.message); }
   };
 
   const saveImageToPhone = async (imageUrl) => {
@@ -369,6 +376,9 @@ export default function GenerateScreen() {
           <View style={styles.resultWrap}>
             <Text style={styles.resultTitle}>Your generated image</Text>
             <Image source={{ uri: result }} style={styles.resultImg} resizeMode="contain" />
+            <TouchableOpacity style={styles.shareBtn} onPress={() => shareResult(result)}>
+              <Text style={styles.shareBtnText}>Share image</Text>
+            </TouchableOpacity>
             <TouchableOpacity style={styles.gallerySaveBtn} onPress={() => router.replace('/gallery')}>
               <Ionicons name="checkmark-circle-outline" size={18} color="#fff" />
               <Text style={styles.genBtnText}>Saved · Open Gallery</Text>
@@ -521,6 +531,8 @@ const styles = StyleSheet.create({
   browserFooterAction: { color: COLORS.primary, fontWeight: '800', fontSize: 11 },
   resultWrap: { marginTop: 8 },
   resultTitle: { color: COLORS.text, fontWeight: '700', fontSize: 16, marginBottom: 8 },
+  shareBtn: { marginTop: 10, backgroundColor: COLORS.primary, borderRadius: 12, padding: 12, alignItems: 'center' },
+  shareBtnText: { color: '#fff', fontWeight: '800' },
   resultImg: { width: '100%', height: 360, borderRadius: 14, backgroundColor: COLORS.card },
   gallerySaveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 14, marginTop: 12 },
 });

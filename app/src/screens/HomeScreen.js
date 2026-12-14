@@ -19,7 +19,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { CrossIndieBanner } from '@crossindie/react-native';
 import api from '../api/client';
-import { groupStories } from '../utils/storyGroups';
+import { groupStoriesForViewer, ownerIdOf } from '../utils/storyGroups';
+import StoryViewer from '../components/StoryViewer';
 import { COLORS } from '../constants/config';
 import { useAuth } from '../context/AuthContext';
 
@@ -79,9 +80,10 @@ export default function HomeScreen() {
     fetchStories();
   }, [fetchStories]));
 
-  const storyGroups = groupStories(stories);
-  const ownGroup = storyGroups.find((group) => group.ownerId === String(user?._id));
-  const otherGroups = storyGroups.filter((group) => group.ownerId !== String(user?._id));
+  const myId = String(user?._id || '');
+  const { ownGroups, otherGroups } = groupStoriesForViewer(stories, myId);
+  const [storyViewer, setStoryViewer] = useState(null);
+  const openStory = (group) => setStoryViewer({ ownerId: group.ownerId, name: group.owner?.name, slides: group.slides, index: 0 });
 
   const fetchCategories = async () => {
     try {
@@ -204,14 +206,23 @@ export default function HomeScreen() {
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.storiesRow}>
           <TouchableOpacity style={styles.homeStoryItem} onPress={() => router.push('/stories')} activeOpacity={0.85}>
-            <View style={[styles.homeStoryRing, ownGroup && styles.homeStoryRingActive]}>
-              {ownGroup ? <Image source={{ uri: ownGroup.cover.imageUrl }} style={styles.homeStoryImage} resizeMode="cover" /> : <View style={styles.addStoryCircle}><Ionicons name="add" size={25} color="#111" /></View>}
-              {ownGroup && ownGroup.slides.length > 1 && <View style={styles.homeStoryBadge}><Text style={styles.homeStoryBadgeText}>{ownGroup.slides.length}</Text></View>}
+            <View style={styles.homeStoryRing}>
+              <View style={styles.addStoryCircle}><Ionicons name="add" size={25} color="#111" /></View>
             </View>
-            <Text style={styles.homeStoryLabel} numberOfLines={1}>{ownGroup ? 'Your story' : 'Add story'}</Text>
+            <Text style={styles.homeStoryLabel} numberOfLines={1}>Add story</Text>
           </TouchableOpacity>
+          {/* Me: one circle for every upload. Everyone else: one circle per person. Tap opens the viewer right here. */}
+          {ownGroups.map((group, i) => (
+            <TouchableOpacity key={group.batchKey} style={styles.homeStoryItem} onPress={() => openStory(group)} activeOpacity={0.85}>
+              <View style={[styles.homeStoryRing, styles.homeStoryRingActive]}>
+                <Image source={{ uri: group.cover.imageUrl }} style={styles.homeStoryImage} resizeMode="cover" />
+                {group.slides.length > 1 && <View style={styles.homeStoryBadge}><Text style={styles.homeStoryBadgeText}>{group.slides.length}</Text></View>}
+              </View>
+              <Text style={styles.homeStoryLabel} numberOfLines={1}>{ownGroups.length > 1 ? `Story ${ownGroups.length - i}` : 'Your story'}</Text>
+            </TouchableOpacity>
+          ))}
           {otherGroups.map((group) => (
-            <TouchableOpacity key={group.ownerId} style={styles.homeStoryItem} onPress={() => router.push('/stories')} activeOpacity={0.85}>
+            <TouchableOpacity key={group.ownerId} style={styles.homeStoryItem} onPress={() => openStory(group)} activeOpacity={0.85}>
               <View style={[styles.homeStoryRing, styles.homeStoryRingActive]}>
                 <Image source={{ uri: group.cover.imageUrl }} style={styles.homeStoryImage} resizeMode="cover" />
                 {group.slides.length > 1 && <View style={styles.homeStoryBadge}><Text style={styles.homeStoryBadgeText}>{group.slides.length}</Text></View>}
@@ -327,6 +338,13 @@ export default function HomeScreen() {
             />
           </View>
         }
+      />
+      <StoryViewer
+        viewer={storyViewer}
+        setViewer={setStoryViewer}
+        myId={myId}
+        onClose={(viewed) => { if (viewed.size) setStories((cur) => cur.filter((x) => !viewed.has(String(x._id)) || x.audience === 'public' || ownerIdOf(x) === myId)); }}
+        onSlideDeleted={(id) => setStories((cur) => cur.filter((x) => x._id !== id))}
       />
     </View>
   );

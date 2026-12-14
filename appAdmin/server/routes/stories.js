@@ -76,7 +76,7 @@ router.get('/people', protect, async (req, res) => {
     const search = String(req.query.search || '').trim().slice(0, 60);
     const filter = { _id: { $ne: req.user._id } };
     if (search) filter.name = { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
-    const users = await User.find(filter).select('_id name avatar').sort({ name: 1 }).limit(100).lean();
+    const users = await User.find(filter).select('_id name avatar profileId').sort({ name: 1 }).limit(100).lean();
     res.json({ items: users });
   } catch (error) { res.status(500).json({ message: error.message || 'Could not load people.' }); }
 });
@@ -86,6 +86,7 @@ router.post('/', protect, phoneImageUpload.single('image'), async (req, res) => 
   let uploaded;
   try {
     const { imageId, caption = '', audience = 'public' } = req.body || {};
+    const batchId = String(req.body?.batchId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
     let viewerIds = req.body?.viewerIds || [];
     if (typeof viewerIds === 'string') {
       try { viewerIds = JSON.parse(viewerIds); } catch (_) { return res.status(400).json({ message: 'Invalid selected viewers.' }); }
@@ -123,6 +124,7 @@ router.post('/', protect, phoneImageUpload.single('image'), async (req, res) => 
       storageProvider: 'imagekit',
       storageFileId: uploaded.fileId,
       storagePath: uploaded.filePath || '',
+      batchId,
       caption: String(caption).trim().slice(0, 240),
       audience,
       eligibleViewerIds: eligible,
@@ -154,7 +156,7 @@ router.get('/', protect, async (req, res) => {
         { audience: 'selected', eligibleViewerIds: req.user._id },
       ],
     };
-    const items = await Story.find(filter).populate('owner', 'name avatar').sort({ createdAt: -1 }).limit(300).lean();
+    const items = await Story.find(filter).populate('owner', 'name avatar profileId').sort({ createdAt: -1 }).limit(300).lean();
     res.json({ items });
   } catch (error) { res.status(500).json({ message: error.message || 'Could not load Stories.' }); }
 });
