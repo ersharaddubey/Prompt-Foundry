@@ -211,7 +211,7 @@ export default function HomeScreen() {
             <Text style={styles.homeStoryLabel} numberOfLines={1}>{ownStory ? 'Your story' : 'Add story'}</Text>
           </TouchableOpacity>
           {otherStories.map((item) => (
-            <TouchableOpacity key={String(item._id)} style={styles.homeStoryItem} onPress={() => router.push('/stories')} activeOpacity={0.85}>
+            <TouchableOpacity key={String(item._id)} style={styles.homeStoryItem} onPress={() => router.push({ pathname: '/stories', params: { storyId: item._id } })} activeOpacity={0.85}>
               <View style={[styles.homeStoryRing, styles.homeStoryRingActive]}>
                 <Image source={{ uri: item.imageUrl }} style={styles.homeStoryImage} resizeMode="cover" />
               </View>
