@@ -77,11 +77,17 @@ router.get('/', async (req, res) => {
     }
 
     if (search) {
-      query.$or = [
+      const searchConditions = [
         { title: { $regex: search, $options: 'i' } },
         { promptText: { $regex: search, $options: 'i' } },
         { tags: { $regex: search, $options: 'i' } },
       ];
+      if (query.$or) {
+        query.$and = [{ $or: query.$or }, { $or: searchConditions }];
+        delete query.$or;
+      } else {
+        query.$or = searchConditions;
+      }
     }
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
