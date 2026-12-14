@@ -173,7 +173,7 @@ router.delete('/account', protect, async (req, res) => {
 
     const [stories, images] = await Promise.all([
       Story.find({ owner: user._id }).select('_id storageFileId').lean(),
-      GeneratedImage.find({ user: user._id, isCached: false }).select('_id storageFileId').lean(),
+      GeneratedImage.find({ user: user._id, isCached: false }).select('_id storageFileId storagePath imageUrl').lean(),
     ]);
     const ik = getImageKit();
     if ((stories.length || images.length || user.avatar || user.avatarCleanupFileIds?.length) && !ik) return res.status(503).json({ message: 'ImageKit is unavailable. Your account and data were not deleted.' });
