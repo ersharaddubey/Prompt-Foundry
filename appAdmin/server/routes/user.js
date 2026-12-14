@@ -67,7 +67,7 @@ router.post('/favorites/:promptId', protect, async (req, res) => {
     }
 
     await user.save();
-    const updatedUser = await User.findById(req.user._id).populate('favorites');
+    const updatedUser = await User.findById(req.user._id).select('-password -pushTokens').populate('favorites');
     res.json(updatedUser);
   } catch (error) {
     res.status(500).json({ message: error.message });

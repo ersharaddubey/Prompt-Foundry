@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import * as SecureStore from 'expo-secure-store';
-import api from '../api/client';
+import api, { setUnauthorizedHandler } from '../api/client';
+import { Alert } from 'react-native';
 import { registerForPushNotificationsAsync } from '../utils/push';
 
 const AuthContext = createContext(null);
@@ -35,6 +36,20 @@ export function AuthProvider({ children }) {
         setLoading(false);
       }
     })();
+  }, []);
+
+  useEffect(() => {
+    let ending = false;
+    setUnauthorizedHandler(async () => {
+      if (ending) return;
+      ending = true;
+      await SecureStore.deleteItemAsync('token');
+      await SecureStore.deleteItemAsync('user');
+      setUser(null);
+      Alert.alert('Session expired', 'Please log in again.');
+      ending = false;
+    });
+    return () => setUnauthorizedHandler(null);
   }, []);
 
   const saveUser = async (data) => {

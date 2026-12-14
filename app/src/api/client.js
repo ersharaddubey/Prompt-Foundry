@@ -17,4 +17,19 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
+let onUnauthorized = null;
+export const setUnauthorizedHandler = (handler) => { onUnauthorized = handler; };
+
+// An expired or invalid token ends the session instead of leaving a half logged-in app.
+api.interceptors.response.use(undefined, async (error) => {
+  const sent = error.config?.headers?.Authorization;
+  const isSignIn = /\/auth\/(login|register)$/.test(error.config?.url || '');
+  if (error.response?.status === 401 && sent && !isSignIn) {
+    const token = await SecureStore.getItemAsync('token').catch(() => null);
+    // Ignore late replies from an older session.
+    if (token && sent === `Bearer ${token}`) await onUnauthorized?.();
+  }
+  return Promise.reject(error);
+});
+
 export default api;

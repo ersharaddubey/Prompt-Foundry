@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import api from '../../api/client';
+import OptionSheet from '../../components/OptionSheet';
 import { useAuth } from '../../context/AuthContext';
 import { COLORS } from '../../constants/config';
 
@@ -28,6 +29,7 @@ export default function TravelDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [liking, setLiking] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
 
   const load = async () => {
     try {
@@ -94,12 +96,7 @@ export default function TravelDetailScreen() {
 
   const report = () => {
     if (!user) return Alert.alert('Login required');
-    Alert.alert('Report this photo', 'Select a reason', [
-      { text: 'Copyright / not their photo', onPress: () => sendReport('copyright') },
-      { text: 'Inappropriate', onPress: () => sendReport('inappropriate') },
-      { text: 'Spam', onPress: () => sendReport('spam') },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
+    setReportOpen(true);
   };
 
   const sendReport = async (reason) => {
@@ -134,6 +131,16 @@ export default function TravelDetailScreen() {
       style={[styles.container, { paddingTop: insets.top }]}
       contentContainerStyle={{ paddingBottom: 40 }}
     >
+      <OptionSheet
+        visible={reportOpen}
+        title="Report this photo"
+        options={[
+          { key: 'copyright', label: 'Copyright / not their photo', onPress: () => sendReport('copyright') },
+          { key: 'inappropriate', label: 'Inappropriate', onPress: () => sendReport('inappropriate') },
+          { key: 'spam', label: 'Spam', onPress: () => sendReport('spam') },
+        ]}
+        onClose={() => setReportOpen(false)}
+      />
       <View style={styles.topBar}>
         <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
           <Ionicons name="arrow-back" size={22} color={COLORS.text} />
