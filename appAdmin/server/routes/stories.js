@@ -45,7 +45,12 @@ async function copyStoryImage(sourceUrl, userId) {
 }
 async function deleteStoryMedia(story) {
   if (story.storageProvider !== 'imagekit' || !story.storageFileId) throw new Error('Story media deletion metadata is missing.');
-  await getImageKit().deleteFile(story.storageFileId);
+  try {
+    await getImageKit().deleteFile(story.storageFileId);
+  } catch (error) {
+    // Make cleanup idempotent: a prior successful delete may have completed before a DB write failed.
+    if (error?.statusCode !== 404 && error?.response?.status !== 404) throw error;
+  }
 }
 async function removeStorySafely(story) {
   try {
