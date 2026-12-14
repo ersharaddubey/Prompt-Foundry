@@ -8,6 +8,7 @@ import mongoose from 'mongoose';
 import GeneratedImage from '../models/GeneratedImage.js';
 import GenerationJob from '../models/GenerationJob.js';
 import User from '../models/User.js';
+import { resolveImageKitFileId } from '../utils/imagekitFiles.js';
 import { protect } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -323,8 +324,17 @@ router.delete('/gallery/:id', protect, async (req, res) => {
     const image = await GeneratedImage.findOne({ _id: req.params.id, user: req.user._id, isCached: false });
     if (!image) return res.status(404).json({ message: 'Image not found' });
     if (!image.storageFileId) {
-      return res.status(409).json({ message: 'This older Gallery image is missing its cloud file ID. It has been kept safe; cloud cleanup metadata must be repaired before deletion.' });
+      try {
+        const resolvedFileId = await resolveImageKitFileId(imagekit, { filePath: image.storagePath, url: image.imageUrl });
+        if (resolvedFileId) {
+          image.storageFileId = resolvedFileId;
+          await image.save();
+        }
+      } catch (lookupError) {
+        console.error('Could not resolve legacy Gallery cloud file:', lookupError.message);
+      }
     }
+    if (!image.storageFileId) return res.status(409).json({ message: 'This older Gallery image could not be matched safely to a cloud file. It has been kept safe.' });
     try {
       await imagekit.deleteFile(image.storageFileId);
     } catch (cloudError) {
