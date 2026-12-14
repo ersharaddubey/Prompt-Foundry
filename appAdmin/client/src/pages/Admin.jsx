@@ -14,6 +14,7 @@ import {
   Send,
   Clock,
 } from 'lucide-react';
+import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
 import WaImportPanel from '../components/waimport/WaImportPanel';
 import AnalyticsPanel from '../components/AnalyticsPanel';
@@ -91,10 +92,7 @@ export default function Admin() {
     try {
       const { data } = await api.get('/categories');
       setCategories(data || []);
-      if (data?.length && !form.category) {
-        setForm((f) => ({ ...f, category: data[0].name }));
-      }
-    } catch (e) {
+          } catch (e) {
       console.error(e);
     }
   };
@@ -452,6 +450,7 @@ export default function Admin() {
 
   return (
     <div className="min-h-screen bg-dark-900">
+      <Navbar />
       <div className="min-h-screen bg-dark-900">
       <div className="max-w-6xl mx-auto px-4 py-8 lg:ml-64">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
@@ -611,6 +610,16 @@ export default function Admin() {
 
         {tab === 'prompts' && (
           <>
+            <div className="flex flex-wrap gap-2 mb-4 rounded-xl border border-dark-600 bg-dark-800 p-3">
+              <button onClick={() => { setCategoryFilter('__uncategorized__'); setPage(1); setSelectedPrompts([]); }} className={`px-3 py-2 rounded-lg text-sm ${categoryFilter === '__uncategorized__' ? 'bg-violet-600 text-white' : 'text-gray-300 hover:bg-dark-700'}`}>
+                All Categories <span className="ml-1 text-xs opacity-75">({categoryCounts.Uncategorized || 0})</span>
+              </button>
+              {categories.map((c) => (
+                <button key={c._id} onClick={() => { setCategoryFilter(c.name); setPage(1); setSelectedPrompts([]); }} className={`px-3 py-2 rounded-lg text-sm ${categoryFilter === c.name ? 'bg-violet-600 text-white' : 'text-gray-300 hover:bg-dark-700'}`}>
+                  {c.name} <span className="ml-1 text-xs opacity-75">({categoryCounts[c.name] || 0})</span>
+                </button>
+              ))}
+            </div>
             <div className="flex flex-wrap gap-3 mb-6">
               <div className="relative flex-1 min-w-[200px]">
                 <Search
@@ -625,18 +634,6 @@ export default function Admin() {
                   className="w-full pl-9 pr-4 py-2.5 bg-dark-800 border border-dark-600 rounded-xl text-sm text-white focus:outline-none focus:border-violet-500"
                 />
               </div>
-              <select
-                value={categoryFilter}
-                onChange={(e) => { setCategoryFilter(e.target.value); setPage(1); setSelectedPrompts([]); }}
-                className="px-4 py-2.5 bg-dark-800 border border-dark-600 rounded-xl text-sm text-white focus:outline-none focus:border-violet-500"
-              >
-                <option value="">All Categories</option>
-                {categories.map((c) => (
-                  <option key={c._id} value={c.name}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
               <button
                 onClick={openCreate}
                 className="flex items-center gap-2 bg-violet-600 hover:bg-violet-500 text-white px-4 py-2.5 rounded-xl font-medium transition"
@@ -653,6 +650,7 @@ export default function Admin() {
               <span className="text-xs text-gray-400">{selectedPrompts.length} selected</span>
               <select value={bulkCategory} onChange={(e) => setBulkCategory(e.target.value)} className="rounded-lg bg-dark-900 border border-dark-600 px-3 py-2 text-xs text-white">
                 <option value="">Choose category…</option>
+                <option value="Uncategorized">Uncategorized</option>
                 {categories.map((c) => <option key={c._id} value={c.name}>{c.name}</option>)}
               </select>
               <button onClick={bulkAssignCategory} disabled={!selectedPrompts.length || !bulkCategory} className="px-3 py-2 rounded-lg bg-violet-600 text-xs text-white disabled:opacity-40">Assign category</button>
@@ -672,7 +670,8 @@ export default function Admin() {
                     </button>
                     <div className="p-3 space-y-2">
                       <p className="text-xs font-medium text-white line-clamp-2 min-h-8">{p.title}</p>
-                      <select value={p.category || ''} onChange={(e) => handleCategoryChange(p._id, e.target.value)} className="w-full bg-dark-900 border border-dark-600 rounded-lg px-2 py-1.5 text-xs text-white">
+                      <select value={p.category || 'Uncategorized'} onChange={(e) => handleCategoryChange(p._id, e.target.value)} className="w-full bg-dark-900 border border-dark-600 rounded-lg px-2 py-1.5 text-xs text-white">
+                        <option value="Uncategorized">Uncategorized</option>
                         {categories.map((c) => <option key={c._id} value={c.name}>{c.name}</option>)}
                       </select>
                       <div className="flex items-center justify-between text-[11px] text-gray-400">
@@ -981,7 +980,7 @@ export default function Admin() {
 
                 <div>
                   <label className="text-xs text-gray-400 mb-1 block">
-                    Category *
+                    Category (optional)
                   </label>
                   <select
                     value={form.category}
@@ -989,9 +988,8 @@ export default function Admin() {
                       setForm({ ...form, category: e.target.value })
                     }
                     className="w-full px-3 py-2.5 bg-dark-900 border border-dark-600 rounded-lg text-sm text-white"
-                    required
                   >
-                    <option value="">Select category</option>
+                    <option value="">Uncategorized (not assigned)</option>
                     {categories.map((c) => (
                       <option key={c._id} value={c.name}>
                         {c.name}
@@ -999,7 +997,7 @@ export default function Admin() {
                     ))}
                   </select>
                   <p className="text-[11px] text-gray-500 mt-1">
-                    Category nahi dikhi? Pehle Categories tab se add karo.
+                    Category select nahi karoge to image All Categories mein rahegi.
                   </p>
                 </div>
 
