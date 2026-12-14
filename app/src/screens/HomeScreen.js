@@ -175,6 +175,12 @@ export default function HomeScreen() {
         )}
       </View>
 
+      <TouchableOpacity style={styles.storyEntry} onPress={() => router.push("/stories")} activeOpacity={0.85}>
+        <View style={styles.storyEntryIcon}><Ionicons name="add" size={22} color="#fff" /></View>
+        <View style={{ flex: 1 }}><Text style={styles.storyEntryTitle}>Stories</Text><Text style={styles.storyEntrySub}>Share a moment · disappears in 24 hours</Text></View>
+        <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+      </TouchableOpacity>
+
       <View style={styles.searchBox}>
         <Ionicons name="search" size={18} color={COLORS.muted} />
         <TextInput
@@ -326,6 +332,10 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontSize: 13,
   },
+  storyEntry: { flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: PAD, marginBottom: 12, padding: 10, borderRadius: 16, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
+  storyEntryIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: COLORS.primary, alignItems: "center", justifyContent: "center" },
+  storyEntryTitle: { color: COLORS.text, fontSize: 13, fontWeight: "800" },
+  storyEntrySub: { color: COLORS.muted, fontSize: 10, marginTop: 2 },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
