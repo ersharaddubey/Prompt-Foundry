@@ -1,18 +1,12 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { Search, Sparkles, Heart, LogOut, LayoutDashboard } from 'lucide-react';
+import { Sparkles, Heart, LogOut } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 
 export default function Navbar({ onSearch }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [search, setSearch] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
-
-  const handleSearch = (e) => {
-    e.preventDefault();
-    if (onSearch) onSearch(search);
-  };
 
   return (
     <nav className="sticky top-0 z-50 bg-dark-900/95 backdrop-blur-md border-b border-dark-600">
@@ -25,22 +19,6 @@ export default function Navbar({ onSearch }) {
             Prompt Foundry
           </span>
         </Link>
-
-        <form onSubmit={handleSearch} className="flex-1 max-w-xl hidden md:flex">
-          <div className="relative w-full">
-            <Search
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-              size={18}
-            />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search prompts, styles, artists..."
-              className="w-full bg-dark-700 border border-dark-500 rounded-full py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:border-violet-500 transition"
-            />
-          </div>
-        </form>
 
         <div className="flex items-center gap-2 sm:gap-3">
 
@@ -59,26 +37,12 @@ export default function Navbar({ onSearch }) {
 
               {menuOpen && (
                 <div className="absolute right-0 mt-2 w-52 bg-dark-700 border border-dark-500 rounded-xl shadow-xl py-2 z-50">
-                  <div className="px-4 py-2 border-b border-dark-500">
-                    <p className="text-xs text-gray-400">Credits</p>
-                    <p className="text-sm font-medium">
-                      {user.credits || 0} credits
-                    </p>
-                  </div>
-
                   <Link
                     to="/favorites"
                     onClick={() => setMenuOpen(false)}
                     className="flex items-center gap-2 px-4 py-2.5 hover:bg-dark-600 text-sm"
                   >
                     <Heart size={16} /> Favorites
-                  </Link>
-                  <Link
-                    to="/admin"
-                    onClick={() => setMenuOpen(false)}
-                    className="flex items-center gap-2 px-4 py-2.5 hover:bg-dark-600 text-sm"
-                  >
-                    <LayoutDashboard size={16} /> Admin Panel
                   </Link>
                   <button
                     onClick={() => {
