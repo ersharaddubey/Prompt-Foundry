@@ -4,6 +4,7 @@ import multer from 'multer';
 import ImageKit from 'imagekit';
 import Prompt from '../models/Prompt.js';
 import { protect } from '../middleware/auth.js';
+import { adminGuard } from '../middleware/adminOnly.js';
 
 const router = express.Router();
 
@@ -140,7 +141,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // Create with image upload (admin)
-router.post('/', protect, upload.single('image'), async (req, res) => {
+router.post('/', adminGuard, upload.single('image'), async (req, res) => {
   try {
     const { title, promptText, category, tags, authorName, authorUsername } = req.body;
 
@@ -174,7 +175,7 @@ router.post('/', protect, upload.single('image'), async (req, res) => {
 });
 
 // Update (admin) — can also upload new image
-router.put('/:id', protect, upload.single('image'), async (req, res) => {
+router.put('/:id', adminGuard, upload.single('image'), async (req, res) => {
   try {
     const updates = {};
     const fields = ['title', 'promptText', 'category', 'isFeatured', 'aspectRatio'];
@@ -209,7 +210,7 @@ router.put('/:id', protect, upload.single('image'), async (req, res) => {
 });
 
 // Delete
-router.delete('/:id', protect, async (req, res) => {
+router.delete('/:id', adminGuard, async (req, res) => {
   try {
     const prompt = await Prompt.findByIdAndDelete(req.params.id);
     if (!prompt) return res.status(404).json({ message: 'Prompt not found' });
@@ -220,7 +221,7 @@ router.delete('/:id', protect, async (req, res) => {
 });
 
 // Bulk category assignment for selected gallery prompts.
-router.post('/bulk-category', protect, async (req, res) => {
+router.post('/bulk-category', adminGuard, async (req, res) => {
   try {
     const ids = Array.isArray(req.body?.ids) ? [...new Set(req.body.ids)].slice(0, 500) : [];
     const category = String(req.body?.category || '').trim();
@@ -232,7 +233,7 @@ router.post('/bulk-category', protect, async (req, res) => {
 });
 
 // Bulk permanent deletion for selected gallery prompts.
-router.post('/bulk-delete', protect, async (req, res) => {
+router.post('/bulk-delete', adminGuard, async (req, res) => {
   try {
     const ids = Array.isArray(req.body?.ids) ? [...new Set(req.body.ids)].slice(0, 500) : [];
     if (!ids.length) return res.status(400).json({ message: 'Select at least one prompt' });

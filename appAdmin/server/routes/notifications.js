@@ -3,6 +3,7 @@ import User from '../models/User.js';
 import Notification from '../models/Notification.js';
 import DevicePushToken from '../models/DevicePushToken.js';
 import { protect } from '../middleware/auth.js';
+import { adminGuard } from '../middleware/adminOnly.js';
 import { sendExpoPush, getAllPushTokens } from '../lib/push.js';
 
 const router = express.Router();
@@ -98,7 +99,7 @@ router.post('/unregister-token', protect, async (req, res) => {
 });
 
 // ========== Admin: list notifications (sent + scheduled), newest first ==========
-router.get('/', protect, async (req, res) => {
+router.get('/', adminGuard, async (req, res) => {
   try {
     const list = await Notification.find().sort({ createdAt: -1 }).limit(100);
     res.json(list);
@@ -108,7 +109,7 @@ router.get('/', protect, async (req, res) => {
 });
 
 // ========== Admin: create a notification (send now, or schedule for later) ==========
-router.post('/', protect, async (req, res) => {
+router.post('/', adminGuard, async (req, res) => {
   try {
     const { title, body, data, scheduledAt } = req.body;
     if (!title?.trim() || !body?.trim()) {
@@ -139,7 +140,7 @@ router.post('/', protect, async (req, res) => {
 });
 
 // ========== Admin: cancel a still-pending scheduled notification ==========
-router.delete('/:id', protect, async (req, res) => {
+router.delete('/:id', adminGuard, async (req, res) => {
   try {
     const notif = await Notification.findById(req.params.id);
     if (!notif) return res.status(404).json({ message: 'Not found' });

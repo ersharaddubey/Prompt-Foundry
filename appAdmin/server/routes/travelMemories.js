@@ -2,6 +2,7 @@ import express from 'express';
 import multer from 'multer';
 import ImageKit from 'imagekit';
 import mongoose from 'mongoose';
+import jwt from 'jsonwebtoken';
 import TravelMemory from '../models/TravelMemory.js';
 import { protect } from '../middleware/auth.js';
 
@@ -194,12 +195,75 @@ router.delete('/admin/:id', protect, async (req, res) => {
   } catch (error) { res.status(500).json({ message: error.message }); }
 });
 
-router.get('/:id', async (req, res) => {
+// Public detail; a signed-in viewer also gets likedByMe / savedByMe.
+const optionalUserId = (req) => {
+  try { return jwt.verify(req.headers.authorization.split(' ')[1], process.env.JWT_SECRET).id; }
+  catch (_) { return null; }
+};
+const publicMemory = (id) => ({ _id: id, status: 'approved', visibility: 'public' });
+const checkId = (req, res, next) => mongoose.isValidObjectId(req.params.id)
+  ? next() : res.status(400).json({ message: 'Invalid travel memory ID.' });
+const notFound = (res) => res.status(404).json({ message: 'Travel memory not found.' });
+
+router.get('/:id', checkId, async (req, res) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid travel memory ID.' });
-    const item = await TravelMemory.findOne({ _id: req.params.id, status: 'approved', visibility: 'public' }).populate('creator', 'name username avatar').lean();
-    if (!item) return res.status(404).json({ message: 'Travel memory not found.' });
-    res.json(item);
+    const item = await TravelMemory.findOne(publicMemory(req.params.id)).select('+likedBy +savedBy').populate('creator', 'name username avatar').lean();
+    if (!item) return notFound(res);
+    const me = optionalUserId(req);
+    const has = (list) => !!me && (list || []).some((x) => String(x) === String(me));
+    const { likedBy, savedBy, ...rest } = item;
+    res.json({ ...rest, likedByMe: has(likedBy), savedByMe: has(savedBy) });
+  } catch (error) { res.status(500).json({ message: error.message }); }
+});
+
+router.post('/:id/like', protect, checkId, async (req, res) => {
+  try {
+    const me = req.user._id;
+    let item = await TravelMemory.findOneAndUpdate(
+      { ...publicMemory(req.params.id), likedBy: { $ne: me } },
+      { $addToSet: { likedBy: me }, $inc: { likeCount: 1 } }, { new: true });
+    const liked = !!item;
+    if (!item) {
+      item = await TravelMemory.findOneAndUpdate(
+        { ...publicMemory(req.params.id), likedBy: me },
+        { $pull: { likedBy: me }, $inc: { likeCount: -1 } }, { new: true });
+    }
+    if (!item) return notFound(res);
+    res.json({ liked, likeCount: item.likeCount });
+  } catch (error) { res.status(500).json({ message: error.message }); }
+});
+
+router.post('/:id/save', protect, checkId, async (req, res) => {
+  try {
+    const me = req.user._id;
+    const added = await TravelMemory.findOneAndUpdate(
+      { ...publicMemory(req.params.id), savedBy: { $ne: me } }, { $addToSet: { savedBy: me } });
+    if (!added) {
+      const removed = await TravelMemory.findOneAndUpdate(publicMemory(req.params.id), { $pull: { savedBy: me } });
+      if (!removed) return notFound(res);
+    }
+    res.json({ saved: !!added });
+  } catch (error) { res.status(500).json({ message: error.message }); }
+});
+
+router.post('/:id/report', protect, checkId, async (req, res) => {
+  try {
+    const reason = String(req.body?.reason || '');
+    if (!['copyright', 'inappropriate', 'spam'].includes(reason)) return res.status(400).json({ message: 'Invalid report reason.' });
+    if (!await TravelMemory.exists(publicMemory(req.params.id))) return notFound(res);
+    // One report per user per photo.
+    await TravelMemory.updateOne(
+      { _id: req.params.id, 'reports.user': { $ne: req.user._id } },
+      { $push: { reports: { user: req.user._id, reason } } });
+    res.json({ message: 'Report submitted for review.' });
+  } catch (error) { res.status(500).json({ message: error.message }); }
+});
+
+router.post('/:id/inspire', protect, checkId, async (req, res) => {
+  try {
+    const item = await TravelMemory.findOneAndUpdate(publicMemory(req.params.id), { $inc: { aiCreationCount: 1 } }, { new: true });
+    if (!item) return notFound(res);
+    res.json({ aiCreationCount: item.aiCreationCount });
   } catch (error) { res.status(500).json({ message: error.message }); }
 });
 

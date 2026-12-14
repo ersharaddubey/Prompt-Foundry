@@ -18,6 +18,12 @@ const travelMemorySchema = new mongoose.Schema({
   moderationNote: { type: String, default: '' },
   likeCount: { type: Number, default: 0 },
   aiCreationCount: { type: Number, default: 0 },
+  likedBy: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], select: false },
+  savedBy: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], select: false },
+  reports: {
+    type: [{ user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, reason: String, createdAt: { type: Date, default: Date.now } }],
+    select: false,
+  },
 }, { timestamps: true });
 
 travelMemorySchema.index({ status: 1, visibility: 1, createdAt: -1 });

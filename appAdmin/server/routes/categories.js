@@ -1,7 +1,7 @@
 import express from 'express';
 import Category from '../models/Category.js';
 import Prompt from '../models/Prompt.js';
-import { protect } from '../middleware/auth.js';
+import { adminGuard } from '../middleware/adminOnly.js';
 
 const router = express.Router();
 
@@ -16,7 +16,7 @@ router.get('/', async (req, res) => {
 });
 
 // Admin: create category
-router.post('/', protect, async (req, res) => {
+router.post('/', adminGuard, async (req, res) => {
   try {
     const { name } = req.body;
     if (!name || !name.trim()) {
@@ -38,7 +38,7 @@ router.post('/', protect, async (req, res) => {
 });
 
 // Admin: update
-router.put('/:id', protect, async (req, res) => {
+router.put('/:id', adminGuard, async (req, res) => {
   try {
     const category = await Category.findByIdAndUpdate(
       req.params.id,
@@ -53,7 +53,7 @@ router.put('/:id', protect, async (req, res) => {
 });
 
 // Admin: delete
-router.delete('/:id', protect, async (req, res) => {
+router.delete('/:id', adminGuard, async (req, res) => {
   try {
     const category = await Category.findByIdAndDelete(req.params.id);
     if (!category) return res.status(404).json({ message: 'Category not found' });

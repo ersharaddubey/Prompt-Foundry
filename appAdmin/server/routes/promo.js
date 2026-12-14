@@ -2,11 +2,12 @@ import express from 'express';
 import PromoCode from '../models/PromoCode.js';
 import User from '../models/User.js';
 import { protect } from '../middleware/auth.js';
+import { adminGuard } from '../middleware/adminOnly.js';
 
 const router = express.Router();
 
 // Admin: create promo code
-router.post('/', protect, async (req, res) => {
+router.post('/', adminGuard, async (req, res) => {
   try {
     const { code, credits, maxUses, expiresAt } = req.body;
     const normalizedCode = String(code || '').trim().toUpperCase();
@@ -40,7 +41,7 @@ router.post('/', protect, async (req, res) => {
 });
 
 // Admin: list all promo codes
-router.get('/', protect, async (req, res) => {
+router.get('/', adminGuard, async (req, res) => {
   try {
     const promos = await PromoCode.find().sort({ createdAt: -1 });
     res.json(promos);
@@ -50,7 +51,7 @@ router.get('/', protect, async (req, res) => {
 });
 
 // Admin: deactivate / delete
-router.delete('/:id', protect, async (req, res) => {
+router.delete('/:id', adminGuard, async (req, res) => {
   try {
     await PromoCode.findByIdAndDelete(req.params.id);
     res.json({ message: 'Promo code deleted' });

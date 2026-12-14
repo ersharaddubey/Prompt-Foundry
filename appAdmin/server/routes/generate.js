@@ -149,7 +149,7 @@ router.post('/ai-horde', protect, upload.single('image'), async (req, res) => {
       nsfw: false,
       censor_nsfw: true,
       r2: true,
-      shared: true,
+      shared: false, // keep user prompts/images out of the public LAION dataset
       replacement_filter: true,
     };
 
@@ -234,6 +234,15 @@ router.get('/ai-horde/:jobId', protect, async (req, res) => {
     const updatedUser = await User.findById(req.user._id).select('generationUsage').lean();
     res.json({ status: 'success', imageUrl: uploaded.url, quota: quotaSnapshot(updatedUser?.generationUsage || []) });
   } catch (error) {
+    // Network errors, 429 and 5xx are temporary: keep the job pending so the next poll retries.
+    // The 9 minute timeout above still ends jobs that never recover.
+    const httpStatus = error.response?.status;
+    const temporary = httpStatus ? (httpStatus === 429 || httpStatus >= 500)
+      : (error.isAxiosError || ['ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'EAI_AGAIN'].includes(error.code));
+    if (temporary) {
+      console.warn('Temporary generation error, will retry:', error.message);
+      return res.json({ status: 'pending', queuePosition: null, waitTime: null });
+    }
     const job = await GenerationJob.findOne({ _id: req.params.jobId, user: req.user._id }).catch(() => null);
     if (job && job.status === 'pending') {
       job.status = 'failed'; job.error = error.response?.data?.message || error.message || 'Generation failed. Your credit has been restored.';

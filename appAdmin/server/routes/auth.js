@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import multer from 'multer';
 import ImageKit from 'imagekit';
 import User from '../models/User.js';
+import { deleteAccountData } from '../lib/deleteAccount.js';
 import { protect } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -171,13 +172,11 @@ router.post('/avatar', protect, upload.single('avatar'), async (req, res) => {
 // Delete account
 router.delete('/account', protect, async (req, res) => {
   try {
-    const user = await User.findById(req.user._id);
-    if (!user) return res.status(404).json({ message: 'User not found' });
-
-    await User.findByIdAndDelete(req.user._id);
+    await deleteAccountData(req.user._id);
     res.json({ message: 'Account deleted successfully' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Account deletion failed:', error.message);
+    res.status(500).json({ message: 'Could not delete the account. Please try again.' });
   }
 });
 

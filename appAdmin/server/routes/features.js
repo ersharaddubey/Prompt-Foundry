@@ -8,6 +8,7 @@ import Challenge from '../models/Challenge.js';
 import User from '../models/User.js';
 import Notification from '../models/Notification.js';
 import { protect } from '../middleware/auth.js';
+import { adminGuard } from '../middleware/adminOnly.js';
 import { dispatchNotification } from './notifications.js';
 import {
   enhancePromptLLM,
@@ -528,7 +529,7 @@ router.post('/battle/:id/vote', protect, async (req, res) => {
 // this lets the admin set a specific theme for a specific date, and — the
 // moment it's created — fires a push notification to every user with a
 // registered device so they know a new challenge is live.
-router.post('/challenge/create', protect, async (req, res) => {
+router.post('/challenge/create', adminGuard, async (req, res) => {
   try {
     const { theme, description = '', date, notify = true } = req.body;
     if (!theme?.trim()) return res.status(400).json({ message: 'Theme is required' });
