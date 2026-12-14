@@ -17,7 +17,7 @@ const promptSchema = new mongoose.Schema(
     },
     category: {
       type: String,
-      default: 'Social Buzz',
+      default: 'Uncategorized',
       trim: true,
     },
     author: {
