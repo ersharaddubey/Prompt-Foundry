@@ -16,7 +16,6 @@ import * as Clipboard from 'expo-clipboard';
 import * as SecureStore from 'expo-secure-store';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import api from '../api/client';
-import OptionSheet from '../components/OptionSheet';
 import { COLORS } from '../constants/config';
 import { useAuth } from '../context/AuthContext';
 
@@ -31,7 +30,6 @@ export default function DetailScreen() {
   const [related, setRelated] = useState([]);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
-  const [folders, setFolders] = useState(null);
 
   const favIds = new Set(
     (user?.favorites || []).map((f) => (typeof f === 'string' ? f : f?._id)).filter(Boolean)
@@ -79,38 +77,6 @@ export default function DetailScreen() {
     });
   };
 
-  const saveToCollection = async (collectionId, collectionName) => {
-    try {
-      const key = `pf_collections_${user._id}`;
-      const next = folders.map((item) => item.id === collectionId
-        ? { ...item, items: [{ _id: String(prompt._id), title: prompt.title || 'Prompt', imageUrl: prompt.imageUrl || '', category: prompt.category || '' }, ...(item.items || []).filter((saved) => String(saved._id) !== String(prompt._id))] }
-        : item);
-      await SecureStore.setItemAsync(key, JSON.stringify(next));
-      Alert.alert('Saved', `Added to ${collectionName}.`);
-    } catch (error) {
-      Alert.alert('Could not save', error.message || 'Please try again.');
-    }
-  };
-
-  const handleAddToCollection = async () => {
-    if (!user?._id) { router.push('/login'); return; }
-    try {
-      const key = `pf_collections_${user._id}`;
-      const raw = await SecureStore.getItemAsync(key);
-      const collections = raw ? JSON.parse(raw) : [];
-      if (!collections.length) {
-        Alert.alert('No collections yet', 'Create a collection first.', [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Create collection', onPress: () => router.push('/profile-tools?section=collections') },
-        ]);
-        return;
-      }
-      setFolders(collections);
-    } catch (error) {
-      Alert.alert('Could not save', error.message || 'Please try again.');
-    }
-  };
-
   const handleFavorite = async () => {
     if (!user) {
       router.push('/login');
@@ -147,12 +113,6 @@ export default function DetailScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      <OptionSheet
-        visible={!!folders}
-        title="Add to Collection"
-        options={(folders || []).map((c) => ({ key: c.id, label: c.name, onPress: () => saveToCollection(c.id, c.name) }))}
-        onClose={() => setFolders(null)}
-      />
       <View style={styles.topBar}>
         <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
           <Ionicons name="arrow-back" size={22} color={COLORS.text} />
@@ -164,9 +124,6 @@ export default function DetailScreen() {
               size={20}
               color={isFav ? '#ec4899' : COLORS.text}
             />
-          </TouchableOpacity>
-          <TouchableOpacity onPress={handleAddToCollection} style={styles.iconBtn}>
-            <Ionicons name="albums-outline" size={20} color={COLORS.text} />
           </TouchableOpacity>
           <TouchableOpacity onPress={handleCopy} style={styles.iconBtn}>
             <Ionicons name="copy-outline" size={20} color={COLORS.text} />

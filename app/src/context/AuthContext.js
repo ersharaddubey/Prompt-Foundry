@@ -27,7 +27,13 @@ export function AuthProvider({ children }) {
       try {
         const raw = await SecureStore.getItemAsync('user');
         if (raw) {
-          setUser(JSON.parse(raw));
+          const restored = JSON.parse(raw);
+          setUser(restored);
+          // Removed features (Moodboard / Collections): free their old on-device data.
+          if (restored?._id) {
+            SecureStore.deleteItemAsync(`pf_moodboards_${restored._id}`).catch(() => {});
+            SecureStore.deleteItemAsync(`pf_collections_${restored._id}`).catch(() => {});
+          }
           syncPushToken();
         }
       } catch (e) {

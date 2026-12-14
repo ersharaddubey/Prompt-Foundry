@@ -271,21 +271,9 @@ export default function ProfileScreen() {
         </TouchableOpacity>
 
 
-        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/moodboards')}>
-          <Ionicons name="grid-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>Moodboard Creator</Text>
-          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
-        </TouchableOpacity>
-
         <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/community')}>
           <Ionicons name="people-outline" size={22} color={COLORS.primary} />
           <Text style={styles.menuText}>Creator Community</Text>
-          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/prompt-library')}>
-          <Ionicons name="library-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>Prompt Library</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
@@ -319,12 +307,6 @@ export default function ProfileScreen() {
         >
           <Ionicons name="airplane-outline" size={22} color={COLORS.primary} />
           <Text style={styles.menuText}>Travel</Text>
-          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/profile-tools?section=collections')}>
-          <Ionicons name="albums-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>My Collections (Saved)</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
