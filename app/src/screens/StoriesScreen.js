@@ -3,11 +3,13 @@ import { View, Text, Image, TouchableOpacity, Pressable, StyleSheet, ActivityInd
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
+import * as FileSystem from 'expo-file-system/legacy';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
 import { groupStories, ownerIdOf, timeLeft, MAX_STORY_IMAGES } from '../utils/storyGroups';
+import { compressForUpload } from '../utils/imageCompress';
 
 const SLIDE_MS = 6000;
 
@@ -25,6 +27,7 @@ export default function StoriesScreen() {
   const [caption, setCaption] = useState('');
   const [search, setSearch] = useState('');
   const [creating, setCreating] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const [progressText, setProgressText] = useState('');
   const [loading, setLoading] = useState(true);
   const [viewer, setViewer] = useState(null); // { ownerId, slides, index }
@@ -65,19 +68,19 @@ export default function StoriesScreen() {
       allowsMultipleSelection: true,
       selectionLimit: room,
       allowsEditing: false,
-      quality: 0.7,
+      quality: 1, // we shrink the photos ourselves right below
     });
     if (result.canceled || !result.assets?.length) return;
-    setPicked((current) => [
-      ...current,
-      ...result.assets.slice(0, MAX_STORY_IMAGES - current.length).map((asset, i) => ({
-        key: `phone-${Date.now()}-${i}`,
-        source: 'phone',
-        uri: asset.uri,
-        name: asset.fileName || `story-${Date.now()}-${i}.jpg`,
-        type: asset.mimeType || 'image/jpeg',
-      })),
-    ]);
+    // Shrink every photo as soon as it is chosen, so uploads are always small (a few hundred KB).
+    setPreparing(true);
+    try {
+      const prepared = [];
+      for (let i = 0; i < Math.min(result.assets.length, room); i += 1) {
+        const small = await compressForUpload(result.assets[i], i);
+        prepared.push({ key: `phone-${Date.now()}-${i}`, source: 'phone', ...small });
+      }
+      setPicked((current) => [...current, ...prepared].slice(0, MAX_STORY_IMAGES));
+    } finally { setPreparing(false); }
   };
 
   const toggleGalleryImage = (item) => {
@@ -116,17 +119,34 @@ export default function StoriesScreen() {
       const base = { caption: caption.trim(), audience, viewerIds: audience === 'selected' ? selectedPeople : [] };
       // One request per image keeps every upload small; the slides appear together as one Story in order.
       for (let i = 0; i < picked.length; i += 1) {
-        setProgressText(`Sharing ${i + 1} of ${picked.length}…`);
+        const label = `${i + 1} of ${picked.length}`;
         const item = picked[i];
+        let file = item.source === 'phone' ? item : null; // phone photos were already shrunk when chosen
+        const temp = [];
+        if (!file) {
+          // Gallery image: download it, shrink it on the phone, then upload the small copy.
+          try {
+            setProgressText(`Resizing photo ${label}…`);
+            const target = `${FileSystem.cacheDirectory}story-src-${Date.now()}-${i}.jpg`;
+            const downloaded = await FileSystem.downloadAsync(item.uri, target);
+            temp.push(downloaded.uri);
+            const small = await compressForUpload({ uri: downloaded.uri }, i);
+            if (small.uri !== downloaded.uri) temp.push(small.uri);
+            file = small.size ? small : null;
+          } catch (_) { file = null; }
+        }
+        setProgressText(`Uploading photo ${label}…`);
         let res;
-        if (item.source === 'phone') {
+        if (file) {
           const form = new FormData();
-          form.append('image', { uri: item.uri, name: item.name, type: item.type });
+          form.append('image', { uri: file.uri, name: file.name, type: file.type });
           Object.entries(base).forEach(([key, value]) => form.append(key, typeof value === 'string' ? value : JSON.stringify(value)));
           res = await api.post('/stories', form, { timeout: 60000 });
         } else {
+          // Fallback: let the server copy the Gallery image itself.
           res = await api.post('/stories', { ...base, imageId: item.imageId }, { timeout: 60000 });
         }
+        temp.forEach((uri) => FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {}));
         if (res.data?.item?._id) created.push(res.data.item._id);
       }
       setPicked([]); setCaption(''); setSelectedPeople([]); setAudience('public');
@@ -137,7 +157,7 @@ export default function StoriesScreen() {
     } catch (e) {
       // Keep it all-or-nothing: remove slides that were already posted in this attempt.
       await Promise.all(created.map((id) => api.delete('/stories/' + id).catch(() => {})));
-      Alert.alert('Could not share Story', (e.response?.data?.message || e.message) + (created.length ? '\n\nNothing was posted. Please try again.' : ''));
+      Alert.alert('Could not share Story', (e.response?.status === 413 ? 'This photo is still too large to upload. Remove it and try another.' : (e.response?.data?.message || e.message)) + (created.length ? '\n\nNothing was posted. Please try again.' : ''));
     } finally { setCreating(false); setProgressText(''); }
   };
 
@@ -200,7 +220,7 @@ export default function StoriesScreen() {
     ]);
   };
 
-  const cantShare = creating || !picked.length;
+  const cantShare = creating || preparing || !picked.length;
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -240,13 +260,13 @@ export default function StoriesScreen() {
             <Text style={styles.sectionHint}>{picked.length}/{MAX_STORY_IMAGES} selected</Text>
           </View>
           <View style={styles.createBento}>
-            <TouchableOpacity onPress={choosePhoneImages} style={styles.phonePicker}>
+            <TouchableOpacity onPress={choosePhoneImages} disabled={preparing || creating} style={[styles.phonePicker, preparing && { opacity: 0.6 }]}>
               <View style={styles.phoneIcon}><Ionicons name="images-outline" size={25} color="#222222" /></View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.phonePickerText}>Choose from phone</Text>
-                <Text style={styles.tileSubtext}>Select up to {MAX_STORY_IMAGES} photos at once</Text>
+                <Text style={styles.tileSubtext}>{preparing ? 'Making photos smaller…' : `Select up to ${MAX_STORY_IMAGES} photos at once · auto-resized`}</Text>
               </View>
-              <Ionicons name="add-circle" size={27} color="#111111" />
+              {preparing ? <ActivityIndicator color="#111111" /> : <Ionicons name="add-circle" size={27} color="#111111" />}
             </TouchableOpacity>
 
             {picked.length > 0 && <View style={styles.pickedWrap}>
@@ -306,6 +326,16 @@ export default function StoriesScreen() {
           </View>
         </ScrollView>
       )}
+
+      <Modal visible={creating} transparent animationType="fade" statusBarTranslucent onRequestClose={() => {}}>
+        <View style={styles.uploadBackdrop}>
+          <View style={styles.uploadCard}>
+            <ActivityIndicator size="large" color="#111111" />
+            <Text style={styles.uploadTitle}>{progressText || 'Preparing…'}</Text>
+            <Text style={styles.uploadHint}>Please keep the app open</Text>
+          </View>
+        </View>
+      </Modal>
 
       <Modal visible={!!viewer} animationType="fade" statusBarTranslucent onRequestClose={closeViewer}>
         {viewer && slide && <View style={styles.viewer}>
@@ -399,6 +429,10 @@ const styles = StyleSheet.create({
   personName: { flex: 1, color: COLORS.text, fontSize: 13, fontWeight: '600' },
   primary: { backgroundColor: COLORS.primary, borderRadius: 12, padding: 14, alignItems: 'center', marginTop: 8 },
   primaryText: { color: '#fff', fontWeight: '800' },
+  uploadBackdrop: { flex: 1, backgroundColor: 'rgba(17,17,17,0.45)', alignItems: 'center', justifyContent: 'center', padding: 32 },
+  uploadCard: { minWidth: 220, backgroundColor: '#FFFFFF', borderRadius: 22, paddingVertical: 26, paddingHorizontal: 30, alignItems: 'center', gap: 14 },
+  uploadTitle: { color: '#111111', fontSize: 15, fontWeight: '800', textAlign: 'center' },
+  uploadHint: { color: '#444444', fontSize: 12 },
   sharingRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 },
   viewer: { flex: 1, backgroundColor: '#F7F7F7', justifyContent: 'center' },
