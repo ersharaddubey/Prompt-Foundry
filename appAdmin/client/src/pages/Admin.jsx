@@ -14,7 +14,7 @@ import {
   Send,
   Clock,
 } from 'lucide-react';
-import Navbar from '../components/Navbar';
+import Sidebar from '../components/Sidebar';
 import WaImportPanel from '../components/waimport/WaImportPanel';
 import AnalyticsPanel from '../components/AnalyticsPanel';
 import CommunityModerationPanel from '../components/CommunityModerationPanel';
@@ -47,7 +47,8 @@ export default function Admin() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('__uncategorized__');
+  const [categoryCounts, setCategoryCounts] = useState({});
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyForm);
@@ -117,6 +118,13 @@ export default function Admin() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const fetchCategoryCounts = async () => {
+    try {
+      const { data } = await api.get('/prompts/category-counts');
+      setCategoryCounts({ ...(data.counts || {}), Uncategorized: data.uncategorized || 0 });
+    } catch (e) { console.error('Could not load category counts', e); }
   };
 
   const fetchNotifications = async () => {
@@ -223,6 +231,7 @@ export default function Admin() {
   useEffect(() => {
     fetchCategories();
     fetchNotifications();
+    fetchCategoryCounts();
   }, [search, categoryFilter]);
 
   useEffect(() => {
@@ -284,11 +293,7 @@ export default function Admin() {
       setMessage('Image upload required (no URL)');
       return;
     }
-    if (!form.category) {
-      setMessage('Please select a category');
-      return;
-    }
-
+    
     setSaving(true);
     setMessage('');
 
@@ -338,9 +343,8 @@ export default function Admin() {
       const fd = new FormData();
       fd.append('category', newCategory);
       await api.put(`/prompts/${id}`, fd);
-      setPrompts((prev) =>
-        prev.map((p) => (p._id === id ? { ...p, category: newCategory } : p))
-      );
+      setPrompts((prev) => prev.filter((p) => p._id !== id));
+      fetchCategoryCounts();
     } catch (e) {
       console.error(e);
     }
@@ -359,10 +363,13 @@ export default function Admin() {
   const bulkAssignCategory = async () => {
     if (!bulkCategory || !selectedPrompts.length) return;
     try {
-      await api.post('/prompts/bulk-category', { ids: selectedPrompts, category: bulkCategory });
-      setPrompts((items) => items.map((p) => selectedPrompts.includes(p._id) ? { ...p, category: bulkCategory } : p));
+      const ids = [...selectedPrompts];
+      await api.post('/prompts/bulk-category', { ids, category: bulkCategory });
+      setPrompts((items) => items.filter((p) => !ids.includes(p._id)));
       setSelectedPrompts([]);
+      setBulkCategory('');
       setMessage('Selected prompts moved to ' + bulkCategory);
+      fetchCategoryCounts();
     } catch (err) { setMessage(err.response?.data?.message || 'Bulk category update failed'); }
   };
   const bulkDeletePrompts = async () => {
@@ -445,9 +452,8 @@ export default function Admin() {
 
   return (
     <div className="min-h-screen bg-dark-900">
-      <Navbar />
-
-      <div className="max-w-6xl mx-auto px-4 py-8">
+      <div className="min-h-screen bg-dark-900">
+      <div className="max-w-6xl mx-auto px-4 py-8 lg:ml-64">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div className="flex items-center gap-3">
             <LayoutDashboard className="text-violet-400" size={28} />
@@ -461,30 +467,7 @@ export default function Admin() {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-2 mb-6 border-b border-dark-600 pb-1">
-          {[
-            { id: 'analytics', label: 'Analytics' },
-            { id: 'community', label: 'Community Review' },
-            { id: 'prompts', label: 'Prompts' },
-
-            { id: 'travel', label: 'Travel Memories' },
-            { id: 'categories', label: 'Categories' },
-            { id: 'notifications', label: 'Notifications' },
-            { id: 'wa', label: 'WhatsApp Import' },
-          ].map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`px-4 py-2 text-sm font-medium rounded-t-lg transition ${
-                tab === t.id
-                  ? 'bg-dark-700 text-white border-b-2 border-violet-500'
-                  : 'text-gray-400 hover:text-white'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        <Sidebar activeSection={tab} onSelect={(section) => { setTab(section); setSelectedPrompts([]); }} />
 
         {message && (
           <div className="mb-4 px-4 py-2.5 rounded-lg bg-dark-700 text-sm text-gray-200 border border-dark-600">
@@ -1054,6 +1037,7 @@ export default function Admin() {
             </div>
           </div>
         )}
+      </div>
       </div>
     </div>
   );
