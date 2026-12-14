@@ -29,6 +29,7 @@ const promptSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    likedBy: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], select: false },
     uses: {
       type: Number,
       default: 0,

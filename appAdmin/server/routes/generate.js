@@ -8,6 +8,8 @@ import mongoose from 'mongoose';
 import GeneratedImage from '../models/GeneratedImage.js';
 import GenerationJob from '../models/GenerationJob.js';
 import User from '../models/User.js';
+import CommunityPost from '../models/CommunityPost.js';
+import { removeFile } from '../lib/media.js';
 import { protect } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -318,6 +320,8 @@ router.delete('/gallery/:id', protect, async (req, res) => {
     if (!/^[a-f\d]{24}$/i.test(req.params.id)) return res.status(400).json({ message: 'Invalid image id' });
     const removed = await GeneratedImage.findOneAndDelete({ _id: req.params.id, user: req.user._id });
     if (!removed) return res.status(404).json({ message: 'Image not found' });
+    // Community posts show the same file, so keep it while one exists.
+    if (!(await CommunityPost.exists({ imageUrl: removed.imageUrl }))) await removeFile(null, removed.storagePath);
     res.json({ success: true, id: removed._id });
   } catch (error) { res.status(500).json({ message: error.message || 'Could not delete image' }); }
 });

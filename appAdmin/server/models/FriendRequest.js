@@ -6,7 +6,7 @@ const schema = new mongoose.Schema(
     to: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     // Sorted "idA:idB" so two people can never have two records.
     pair: { type: String, required: true, unique: true },
-    status: { type: String, enum: ['pending', 'accepted'], default: 'pending' },
+    status: { type: String, enum: ['pending', 'accepted', 'blocked'], default: 'pending' },
   },
   { timestamps: true }
 );

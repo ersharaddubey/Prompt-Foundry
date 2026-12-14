@@ -10,7 +10,7 @@ import { COLORS } from '../constants/config';
 export default function FriendsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [data, setData] = useState({ friends: [], incoming: [], sent: [] });
+  const [data, setData] = useState({ friends: [], incoming: [], sent: [], blocked: [] });
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -40,9 +40,12 @@ export default function FriendsScreen() {
   const add = (u) => run(() => api.post(`/friends/request/${u._id}`));
   const accept = (id) => run(() => api.post(`/friends/${id}/accept`));
   const drop = (id) => run(() => api.delete(`/friends/${id}`));
-  const confirmRemove = (f) => Alert.alert('Remove friend', `Remove ${f.user.name}?`, [
+  const block = (u) => run(() => api.post(`/friends/block/${u._id}`));
+  // Remove a friend or reject a request, with the option to block.
+  const manage = (item, label) => Alert.alert(item.user.name, 'Blocked people cannot find you or send requests.', [
     { text: 'Cancel', style: 'cancel' },
-    { text: 'Remove', style: 'destructive', onPress: () => drop(f.requestId) },
+    { text: label, onPress: () => drop(item.requestId) },
+    { text: 'Block', style: 'destructive', onPress: () => block(item.user) },
   ]);
 
   const button = (label, onPress, plain) => (
@@ -101,7 +104,7 @@ export default function FriendsScreen() {
         {data.incoming.map((r) => row(r.requestId, r.user, (
           <>
             {button('Accept', () => accept(r.requestId))}
-            {button('Reject', () => drop(r.requestId), true)}
+            {button('Reject', () => manage(r, 'Reject'), true)}
           </>
         )))}
 
@@ -110,7 +113,10 @@ export default function FriendsScreen() {
 
         <Text style={s.head}>My friends ({data.friends.length})</Text>
         {data.friends.length === 0 && <Text style={s.id}>Search a Profile ID above to add your first friend.</Text>}
-        {data.friends.map((f) => row(f.requestId, f.user, button('Remove', () => confirmRemove(f), true)))}
+        {data.friends.map((f) => row(f.requestId, f.user, button('Manage', () => manage(f, 'Remove'), true)))}
+
+        {data.blocked?.length > 0 && <Text style={s.head}>Blocked</Text>}
+        {data.blocked?.map((r) => row(r.requestId, r.user, button('Unblock', () => drop(r.requestId), true)))}
       </ScrollView>
     </View>
   );

@@ -11,7 +11,6 @@ import userRoutes from './routes/user.js';
 import generateRoutes from './routes/generate.js';
 import promoRoutes from './routes/promo.js';
 import categoryRoutes from './routes/categories.js';
-import featuresRoutes from './routes/features.js';
 import notificationRoutes from './routes/notifications.js';
 import travelMemoryRoutes from './routes/travelMemories.js';
 import bannerRoutes from './routes/banners.js';
@@ -23,6 +22,7 @@ import waImportRoutes, { cronRouter as waImportCronRoutes } from './routes/waImp
 
 const app = express();
 const PORT = process.env.PORT || 5001;
+app.set('trust proxy', 1); // real client IP behind Vercel, used by rate limits
 
 // MongoDB connection cache (serverless ke liye)
 let cached = global.mongoose;
@@ -101,7 +101,6 @@ app.use('/api/user', userRoutes);
 app.use('/api/generate', generateRoutes);
 app.use('/api/promo', promoRoutes);
 app.use('/api/categories', categoryRoutes);
-app.use('/api/features', featuresRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/travel-memories', travelMemoryRoutes);
 app.use('/api/banners', bannerRoutes);

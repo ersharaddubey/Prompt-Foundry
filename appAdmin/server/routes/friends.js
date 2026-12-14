@@ -4,6 +4,7 @@ import User from '../models/User.js';
 import FriendRequest from '../models/FriendRequest.js';
 import { protect } from '../middleware/auth.js';
 import { sendExpoPush } from '../lib/push.js';
+import { blockedIds } from '../lib/friends.js';
 
 const router = express.Router();
 router.use(protect);
@@ -29,12 +30,16 @@ router.get('/', wrap(async (req, res) => {
   const me = String(req.user._id);
   const rows = await FriendRequest.find({ $or: [{ from: me }, { to: me }] })
     .sort({ updatedAt: -1 }).populate('from to', FIELDS).lean();
-  const out = { friends: [], incoming: [], sent: [] };
+  const out = { friends: [], incoming: [], sent: [], blocked: [] };
   for (const r of rows) {
     if (!r.from || !r.to) continue;
     const mine = String(r.from._id) === me;
     const item = { requestId: r._id, user: mine ? r.to : r.from };
-    out[r.status === 'accepted' ? 'friends' : mine ? 'sent' : 'incoming'].push(item);
+    if (r.status === 'blocked') {
+      if (mine) out.blocked.push(item); // the blocked person is not told
+    } else {
+      out[r.status === 'accepted' ? 'friends' : mine ? 'sent' : 'incoming'].push(item);
+    }
   }
   res.json(out);
 }));
@@ -45,7 +50,7 @@ router.get('/search', wrap(async (req, res) => {
   if (q.length < 3) return res.json([]);
   const users = await User.find({
     profileId: { $regex: `^${q.replace(/\./g, '\\.')}` },
-    _id: { $ne: req.user._id },
+    _id: { $ne: req.user._id, $nin: await blockedIds(req.user._id) },
   }).select(FIELDS).limit(15).lean();
   res.json(users);
 }));
@@ -77,6 +82,24 @@ router.post('/request/:userId', wrap(async (req, res) => {
   res.status(201).json({ status: 'pending' });
 }));
 
+router.post('/block/:userId', wrap(async (req, res) => {
+  const me = req.user._id;
+  const to = req.params.userId;
+  if (!mongoose.isValidObjectId(to) || String(me) === to || !(await User.exists({ _id: to }))) {
+    return res.status(400).json({ message: 'User not found' });
+  }
+  try {
+    await FriendRequest.findOneAndUpdate(
+      { pair: pairOf(me, to), status: { $ne: 'blocked' } },
+      { from: me, to, status: 'blocked' },
+      { upsert: true }
+    );
+  } catch (e) {
+    if (e.code !== 11000) throw e; // already blocked
+  }
+  res.json({ status: 'blocked' });
+}));
+
 // Only the receiver can accept
 router.post('/:id/accept', wrap(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: 'Request not found' });
@@ -88,11 +111,11 @@ router.post('/:id/accept', wrap(async (req, res) => {
   res.json({ status: 'accepted' });
 }));
 
-// Reject, cancel or remove friend
+// Reject, cancel, remove friend or unblock (only the blocker can unblock)
 router.delete('/:id', wrap(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: 'Not found' });
   const me = req.user._id;
-  const row = await FriendRequest.findOneAndDelete({ _id: req.params.id, $or: [{ from: me }, { to: me }] });
+  const row = await FriendRequest.findOneAndDelete({ _id: req.params.id, $or: [{ from: me }, { to: me, status: { $ne: 'blocked' } }] });
   if (!row) return res.status(404).json({ message: 'Not found' });
   res.json({ success: true });
 }));

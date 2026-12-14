@@ -3,9 +3,18 @@ import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import { deleteAccountData } from '../lib/deleteAccount.js';
 import { protect } from '../middleware/auth.js';
+import { rateLimit } from '../middleware/rateLimit.js';
 import { isValidAvatar } from '../lib/avatars.js';
 
 const router = express.Router();
+
+const MINUTE = 60 * 1000;
+const loginLimits = [
+  rateLimit({ name: 'login-ip', max: 50, windowMs: 15 * MINUTE }),
+  rateLimit({ name: 'login-account', max: 10, windowMs: 15 * MINUTE, key: (req) => `${req.ip}:${String(req.body?.email || '').trim().toLowerCase()}` }),
+];
+const registerLimit = rateLimit({ name: 'register', max: 10, windowMs: 60 * MINUTE });
+const areStrings = (...values) => values.every((v) => typeof v === 'string' && v);
 
 const PROFILE_ID_RE = /^[a-z0-9_.]{3,24}$/;
 
@@ -42,11 +51,11 @@ const generateToken = (id) => {
 
 
 // Register
-router.post('/register', async (req, res) => {
+router.post('/register', registerLimit, async (req, res) => {
   try {
     const { name, email, password } = req.body;
 
-    if (!name || !email || !password) {
+    if (!areStrings(name, email, password)) {
       return res.status(400).json({ message: 'Please fill all fields' });
     }
 
@@ -74,9 +83,11 @@ router.post('/register', async (req, res) => {
 });
 
 // Login
-router.post('/login', async (req, res) => {
+router.post('/login', loginLimits, async (req, res) => {
   try {
     const { email, password } = req.body;
+
+    if (!areStrings(email, password)) return res.status(400).json({ message: 'Please fill all fields' });
 
     const user = await User.findOne({ email });
     if (user && (await user.comparePassword(password))) {

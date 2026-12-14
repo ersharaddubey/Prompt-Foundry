@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import multer from 'multer';
 import ImageKit from 'imagekit';
 import Prompt from '../models/Prompt.js';
+import { escapeRegex } from '../lib/regex.js';
 import { protect } from '../middleware/auth.js';
 import { adminGuard } from '../middleware/adminOnly.js';
 
@@ -98,10 +99,11 @@ router.get('/', async (req, res) => {
     }
 
     if (search) {
+      const term = escapeRegex(search);
       const searchConditions = [
-        { title: { $regex: search, $options: 'i' } },
-        { promptText: { $regex: search, $options: 'i' } },
-        { tags: { $regex: search, $options: 'i' } },
+        { title: { $regex: term, $options: 'i' } },
+        { promptText: { $regex: term, $options: 'i' } },
+        { tags: { $regex: term, $options: 'i' } },
       ];
       if (query.$or) {
         query.$and = [{ $or: query.$or }, { $or: searchConditions }];
@@ -257,14 +259,16 @@ router.post('/:id/use', async (req, res) => {
   }
 });
 
+// One like per user.
 router.post('/:id/like', protect, async (req, res) => {
   try {
-    const prompt = await Prompt.findByIdAndUpdate(
-      req.params.id,
-      { $inc: { likes: 1 } },
-      { new: true }
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid prompt id' });
+    const liked = await Prompt.findOneAndUpdate(
+      { _id: req.params.id, likedBy: { $ne: req.user._id } },
+      { $addToSet: { likedBy: req.user._id }, $inc: { likes: 1 } },
+      { new: true, projection: { likedBy: 0 } }
     );
-    res.json(prompt);
+    res.json(liked || (await Prompt.findById(req.params.id)));
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

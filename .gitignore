@@ -9,3 +9,8 @@ build/
 .vercel/
 .vercel
 .env*
+
+.gradle/
+app/backups/
+*.tmp
+*-backup

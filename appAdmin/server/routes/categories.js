@@ -1,6 +1,7 @@
 import express from 'express';
 import Category from '../models/Category.js';
 import Prompt from '../models/Prompt.js';
+import { escapeRegex } from '../lib/regex.js';
 import { adminGuard } from '../middleware/adminOnly.js';
 
 const router = express.Router();
@@ -24,7 +25,7 @@ router.post('/', adminGuard, async (req, res) => {
     }
 
     const exists = await Category.findOne({
-      name: { $regex: new RegExp(`^${name.trim()}$`, 'i') },
+      name: { $regex: new RegExp(`^${escapeRegex(name.trim())}$`, 'i') },
     });
     if (exists) {
       return res.status(400).json({ message: 'Category already exists' });

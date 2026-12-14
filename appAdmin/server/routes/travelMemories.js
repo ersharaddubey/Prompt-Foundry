@@ -5,6 +5,8 @@ import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
 import TravelMemory from '../models/TravelMemory.js';
 import { protect } from '../middleware/auth.js';
+import { escapeRegex } from '../lib/regex.js';
+import { removeFile } from '../lib/media.js';
 
 const router = express.Router();
 const upload = multer({
@@ -86,9 +88,9 @@ router.get('/', async (req, res) => {
     const limit = Math.min(60, Math.max(1, Number(req.query.limit) || 24));
     const query = { status: 'approved', visibility: 'public' };
     if (req.query.category) query.category = String(req.query.category);
-    if (req.query.city) query.city = { $regex: `^${String(req.query.city).trim()}$`, $options: 'i' };
+    if (req.query.city) query.city = { $regex: `^${escapeRegex(String(req.query.city).trim())}$`, $options: 'i' };
     if (req.query.q) {
-      const term = String(req.query.q).trim();
+      const term = escapeRegex(String(req.query.q).trim());
       query.$or = ['title', 'description', 'locationName', 'city', 'country', 'tags'].map(k => ({ [k]: { $regex: term, $options: 'i' } }));
     }
     const sort = req.query.sort === 'popular' || req.query.sort === 'trending'
@@ -106,7 +108,7 @@ router.get('/admin/all', protect, async (req, res) => {
   try {
     const status = String(req.query.status || 'all');
     const query = status === 'all' ? {} : { status };
-    if (req.query.search) query.$or = ['title', 'locationName', 'city', 'country', 'category'].map(k => ({ [k]: { $regex: String(req.query.search), $options: 'i' } }));
+    if (req.query.search) query.$or = ['title', 'locationName', 'city', 'country', 'category'].map(k => ({ [k]: { $regex: escapeRegex(req.query.search), $options: 'i' } }));
     const items = await TravelMemory.find(query).populate('creator', 'name username email avatar').sort({ createdAt: -1 }).limit(500).lean();
     res.json({ items, total: await TravelMemory.countDocuments(query) });
   } catch (error) { res.status(500).json({ message: error.message }); }
@@ -191,6 +193,7 @@ router.delete('/admin/:id', protect, async (req, res) => {
   try {
     const item = await TravelMemory.findByIdAndDelete(req.params.id);
     if (!item) return res.status(404).json({ message: 'Travel memory not found.' });
+    await removeFile(item.imageFileId);
     res.json({ message: 'Travel memory deleted.' });
   } catch (error) { res.status(500).json({ message: error.message }); }
 });

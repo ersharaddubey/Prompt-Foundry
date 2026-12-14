@@ -8,6 +8,8 @@ import GeneratedImage from '../models/GeneratedImage.js';
 import Story from '../models/Story.js';
 import User from '../models/User.js';
 import { protect } from '../middleware/auth.js';
+import { friendIds } from '../lib/friends.js';
+import { escapeRegex } from '../lib/regex.js';
 import { cronOrAdmin } from '../middleware/adminOnly.js';
 
 const router = express.Router();
@@ -74,8 +76,8 @@ async function removeStorySafely(story) {
 router.get('/people', protect, async (req, res) => {
   try {
     const search = String(req.query.search || '').trim().slice(0, 60);
-    const filter = { _id: { $ne: req.user._id } };
-    if (search) filter.name = { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
+    const filter = { _id: { $in: await friendIds(req.user._id) } };
+    if (search) filter.name = { $regex: escapeRegex(search), $options: 'i' };
     const users = await User.find(filter).select('_id name avatar profileId').sort({ name: 1 }).limit(100).lean();
     res.json({ items: users });
   } catch (error) { res.status(500).json({ message: error.message || 'Could not load people.' }); }
@@ -93,6 +95,15 @@ router.post('/', protect, phoneImageUpload.single('image'), async (req, res) => 
     }
     if (!['public', 'selected'].includes(audience)) return res.status(400).json({ message: 'Invalid Story audience.' });
     if (!req.file && !validId(imageId)) return res.status(400).json({ message: 'Choose an image from your phone or Prompt Foundry Gallery.' });
+    let eligible = [];
+    if (audience === 'selected') {
+      if (!Array.isArray(viewerIds) || viewerIds.length < 1 || viewerIds.length > 100) return res.status(400).json({ message: 'Select between 1 and 100 viewers.' });
+      const ids = [...new Set(viewerIds.map(String))];
+      if (!ids.every(validId) || ids.includes(String(req.user._id))) return res.status(400).json({ message: 'Invalid selected viewers.' });
+      const friends = new Set((await friendIds(req.user._id)).map(String));
+      eligible = ids.filter((id) => friends.has(id));
+      if (eligible.length !== ids.length) return res.status(400).json({ message: 'You can share only with your friends.' });
+    }
     let sourceUrl = '';
     if (req.file) {
       if (!req.file.mimetype?.startsWith('image/')) return res.status(400).json({ message: 'Choose a valid image file.' });
@@ -109,14 +120,6 @@ router.post('/', protect, phoneImageUpload.single('image'), async (req, res) => 
       const image = await GeneratedImage.findOne({ _id: imageId, user: req.user._id, isCached: false }).select('imageUrl').lean();
       if (!image) return res.status(404).json({ message: 'Gallery image not found.' });
       uploaded = await copyStoryImage(image.imageUrl, req.user._id);
-    }
-    let eligible = [];
-    if (audience === 'selected') {
-      if (!Array.isArray(viewerIds) || viewerIds.length < 1 || viewerIds.length > 100) return res.status(400).json({ message: 'Select between 1 and 100 viewers.' });
-      const ids = [...new Set(viewerIds.map(String))];
-      if (!ids.every(validId) || ids.includes(String(req.user._id))) return res.status(400).json({ message: 'Invalid selected viewers.' });
-      eligible = await User.find({ _id: { $in: ids } }).distinct('_id');
-      if (eligible.length !== ids.length) return res.status(400).json({ message: 'One or more selected viewers no longer exist.' });
     }
     const story = await Story.create({
       owner: req.user._id,
@@ -147,13 +150,14 @@ router.get('/', protect, async (req, res) => {
   try {
     await cleanupDueStories(10);
     const now = new Date();
+    const friends = await friendIds(req.user._id);
     const filter = {
       expiresAt: { $gt: now },
       cleanupPending: { $ne: true },
       $or: [
         { owner: req.user._id },
-        { audience: 'public' },
-        { audience: 'selected', eligibleViewerIds: req.user._id },
+        { audience: 'public', owner: { $in: friends } },
+        { audience: 'selected', eligibleViewerIds: req.user._id, owner: { $in: friends } },
       ],
     };
     const items = await Story.find(filter).populate('owner', 'name avatar profileId').sort({ createdAt: -1 }).limit(300).lean();
@@ -165,11 +169,12 @@ router.get('/', protect, async (req, res) => {
 router.post('/:id/view', protect, async (req, res) => {
   try {
     if (!validId(req.params.id)) return res.status(400).json({ message: 'Invalid Story.' });
+    const friends = await friendIds(req.user._id);
     const story = await Story.findOne({
       _id: req.params.id,
       expiresAt: { $gt: new Date() },
       cleanupPending: { $ne: true },
-      $or: [{ owner: req.user._id }, { audience: 'public' }, { audience: 'selected', eligibleViewerIds: req.user._id }],
+      $or: [{ owner: req.user._id }, { audience: 'public', owner: { $in: friends } }, { audience: 'selected', eligibleViewerIds: req.user._id, owner: { $in: friends } }],
     });
     if (!story) return res.status(404).json({ message: 'Story is no longer available.' });
     if (String(story.owner) !== String(req.user._id)) {
