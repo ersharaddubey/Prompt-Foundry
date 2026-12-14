@@ -369,13 +369,15 @@ export default function Admin() {
     try {
       const ids = [...selectedPrompts];
       await api.post('/prompts/bulk-category', { ids, category: bulkCategory });
-      if ((categoryFilter === '__uncategorized__' ? 'Uncategorized' : categoryFilter) !== bulkCategory) {
+      if (categoryFilter === 'All') {
+        setPrompts((items) => items.map((item) => ids.includes(item._id) ? { ...item, category: bulkCategory } : item));
+      } else if ((categoryFilter === '__uncategorized__' ? 'Uncategorized' : categoryFilter).toLowerCase() !== bulkCategory.toLowerCase()) {
         setPrompts((items) => items.filter((p) => !ids.includes(p._id)));
       }
       setSelectedPrompts([]);
-      setBulkCategory('');
       setMessage('Selected prompts moved to ' + bulkCategory);
-      fetchCategoryCounts();
+      setBulkCategory('');
+      await fetchCategoryCounts();
     } catch (err) { setMessage(err.response?.data?.message || 'Bulk category update failed'); }
   };
   const bulkDeletePrompts = async () => {
