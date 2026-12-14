@@ -77,3 +77,30 @@ input, select, textarea {
   border: 1px solid var(--pf-border);
   border-radius: 12px;
 }
+
+
+/* Prompt Foundry unified light monochrome admin theme */
+:root {
+  color-scheme: light;
+  --pf-bg: #F7F7F7;
+  --pf-surface: #FFFFFF;
+  --pf-surface-muted: #F1F1F1;
+  --pf-text: #111111;
+  --pf-muted: #666666;
+  --pf-border: #E7E7E7;
+  --pf-accent: #111111;
+}
+
+body, #root { background: var(--pf-bg); color: var(--pf-text); }
+[class*="bg-dark-"] { background-color: var(--pf-surface) !important; }
+[class*="border-dark-"] { border-color: var(--pf-border) !important; }
+[class*="text-gray-300"], [class*="text-gray-400"], [class*="text-gray-500"] { color: var(--pf-muted) !important; }
+[class*="text-white"] { color: var(--pf-text) !important; }
+[class*="hover:bg-dark-"]:hover { background-color: var(--pf-surface-muted) !important; }
+[class*="bg-violet-"], [class*="from-violet-"], [class*="to-fuchsia-"] { background-image: none !important; background-color: #111111 !important; }
+[class*="text-violet-"], [class*="text-fuchsia-"] { color: #111111 !important; }
+[class*="border-violet-"] { border-color: #111111 !important; }
+input, select, textarea { color: var(--pf-text) !important; background: var(--pf-surface) !important; border-color: var(--pf-border) !important; }
+input::placeholder, textarea::placeholder { color: #8A8A8A !important; }
+button { border-radius: 999px; }
+button:disabled { cursor: not-allowed; opacity: .55; }
