@@ -704,7 +704,7 @@ export default function Admin() {
                       <p className="text-xs font-medium text-white line-clamp-2 min-h-8">{p.title}</p>
                       <select value={p.category || 'Uncategorized'} onChange={(e) => handleCategoryChange(p._id, e.target.value)} className="w-full bg-dark-900 border border-dark-600 rounded-lg px-2 py-1.5 text-xs text-white">
                         <option value="Uncategorized">Uncategorized</option>
-                        {categories.map((c) => <option key={c._id} value={c.name}>{c.name}</option>)}
+                        {visibleCategories.map((c) => <option key={c._id} value={c.name}>{c.name}</option>)}
                       </select>
                       <div className="flex items-center justify-between text-[11px] text-gray-400">
                         <span>{p.uses || 0} uses</span>
