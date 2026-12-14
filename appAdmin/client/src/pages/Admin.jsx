@@ -124,9 +124,26 @@ export default function Admin() {
   const fetchCategoryCounts = async () => {
     try {
       const { data } = await api.get('/prompts/category-counts');
-      setCategoryCounts({ ...(data.counts || {}), All: Number(data.total ?? 0), Uncategorized: Number(data.uncategorized ?? 0) });
+      const counts = data.counts || {};
+      const uncategorized = Number(data.uncategorized ?? 0);
+      // Older deployments may omit total; derive it from every stored category
+      // so All Categories never incorrectly displays zero.
+      const countedTotal = Object.values(counts).reduce((sum, value) => sum + Number(value || 0), 0) + uncategorized;
+      const total = Math.max(Number(data.total ?? 0), countedTotal);
+      setCategoryCounts({ ...counts, All: total, Uncategorized: uncategorized });
     } catch (e) { console.error('Could not load category counts', e); }
   };
+
+  // Include categories still used by prompt records even if their Category
+  // document is inactive, missing, or was removed in an older admin version.
+  const visibleCategories = [
+    ...new Map([
+      ...categories.map((category) => [String(category.name || '').trim().toLowerCase(), category]),
+      ...Object.keys(categoryCounts)
+        .filter((name) => !['all', 'uncategorized'].includes(name.toLowerCase()))
+        .map((name) => [name.trim().toLowerCase(), { _id: `legacy-${name}`, name }]),
+    ].filter(([key]) => key)).values(),
+  ];
 
   const fetchNotifications = async () => {
     try {
@@ -666,7 +683,7 @@ export default function Admin() {
               <select value={bulkCategory} onChange={(e) => setBulkCategory(e.target.value)} className="rounded-lg bg-dark-900 border border-dark-600 px-3 py-2 text-xs text-white">
                 <option value="">Choose category…</option>
                 <option value="Uncategorized">Uncategorized</option>
-                {categories.map((c) => <option key={c._id} value={c.name}>{c.name}</option>)}
+                {visibleCategories.map((c) => <option key={c._id} value={c.name}>{c.name}</option>)}
               </select>
               <button onClick={bulkAssignCategory} disabled={!selectedPrompts.length || !bulkCategory} className="px-3 py-2 rounded-lg bg-violet-600 text-xs text-white disabled:opacity-40">Assign category</button>
               <button onClick={bulkDeletePrompts} disabled={!selectedPrompts.length} className="px-3 py-2 rounded-lg bg-red-900/70 text-xs text-red-200 disabled:opacity-40">Delete selected</button>
