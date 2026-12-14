@@ -1,4 +1,5 @@
 import express from 'express';
+import multer from 'multer';
 import axios from 'axios';
 import ImageKit from 'imagekit';
 import crypto from 'crypto';
@@ -10,6 +11,11 @@ import { protect } from '../middleware/auth.js';
 import { cronOrAdmin } from '../middleware/adminOnly.js';
 
 const router = express.Router();
+const phoneImageUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 12 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => file.mimetype?.startsWith('image/') ? cb(null, true) : cb(new Error('Only image files are allowed.')),
+});
 export const storyCronRouter = express.Router();
 let imagekit;
 function getImageKit() {
@@ -76,14 +82,33 @@ router.get('/people', protect, async (req, res) => {
 });
 
 // Create from an image owned by the current user. Original Gallery image is never deleted or modified.
-router.post('/', protect, async (req, res) => {
+router.post('/', protect, phoneImageUpload.single('image'), async (req, res) => {
   let uploaded;
   try {
-    const { imageId, caption = '', audience = 'public', viewerIds = [] } = req.body || {};
-    if (!validId(imageId)) return res.status(400).json({ message: 'Choose a valid Gallery image.' });
+    const { imageId, caption = '', audience = 'public' } = req.body || {};
+    let viewerIds = req.body?.viewerIds || [];
+    if (typeof viewerIds === 'string') {
+      try { viewerIds = JSON.parse(viewerIds); } catch (_) { return res.status(400).json({ message: 'Invalid selected viewers.' }); }
+    }
     if (!['public', 'selected'].includes(audience)) return res.status(400).json({ message: 'Invalid Story audience.' });
-    const image = await GeneratedImage.findOne({ _id: imageId, user: req.user._id, isCached: false }).select('imageUrl').lean();
-    if (!image) return res.status(404).json({ message: 'Gallery image not found.' });
+    if (!req.file && !validId(imageId)) return res.status(400).json({ message: 'Choose an image from your phone or Prompt Foundry Gallery.' });
+    let sourceUrl = '';
+    if (req.file) {
+      if (!req.file.mimetype?.startsWith('image/')) return res.status(400).json({ message: 'Choose a valid image file.' });
+      const phoneUpload = await getImageKit().upload({
+        file: req.file.buffer.toString('base64'),
+        fileName: `story-${req.user._id}-${Date.now()}-${crypto.randomBytes(5).toString('hex')}`,
+        folder: '/prompt-foundry/stories',
+        useUniqueFileName: true,
+        tags: ['prompt-foundry', 'story', 'temporary'],
+      });
+      if (!phoneUpload?.url || !phoneUpload?.fileId) throw new Error('ImageKit did not return the uploaded Story image.');
+      uploaded = phoneUpload;
+    } else {
+      const image = await GeneratedImage.findOne({ _id: imageId, user: req.user._id, isCached: false }).select('imageUrl').lean();
+      if (!image) return res.status(404).json({ message: 'Gallery image not found.' });
+      uploaded = await copyStoryImage(image.imageUrl, req.user._id);
+    }
     let eligible = [];
     if (audience === 'selected') {
       if (!Array.isArray(viewerIds) || viewerIds.length < 1 || viewerIds.length > 100) return res.status(400).json({ message: 'Select between 1 and 100 viewers.' });
@@ -92,7 +117,6 @@ router.post('/', protect, async (req, res) => {
       eligible = await User.find({ _id: { $in: ids } }).distinct('_id');
       if (eligible.length !== ids.length) return res.status(400).json({ message: 'One or more selected viewers no longer exist.' });
     }
-    uploaded = await copyStoryImage(image.imageUrl, req.user._id);
     const story = await Story.create({
       owner: req.user._id,
       imageUrl: uploaded.url,
