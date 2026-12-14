@@ -107,7 +107,7 @@ export default function TravelUploadScreen() {
 
       Alert.alert(
         'Uploaded',
-        data.message || 'Your travel memory is pending moderation.',
+        data.message || 'Your travel memory is live.',
         [{ text: 'OK', onPress: () => router.back() }]
       );
     } catch (e) {
@@ -253,7 +253,7 @@ export default function TravelUploadScreen() {
         ) : (
           <>
             <Ionicons name="cloud-upload" size={20} color="#fff" />
-            <Text style={styles.submitText}>Upload for review</Text>
+            <Text style={styles.submitText}>Publish</Text>
           </>
         )}
       </TouchableOpacity>

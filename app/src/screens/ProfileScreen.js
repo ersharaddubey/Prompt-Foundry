@@ -19,7 +19,7 @@ import Avatar from '../components/Avatar';
 import { AVATARS, AVATAR_PREFIX, parseAvatar } from '../constants/avatars';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/client';
-import { COLORS } from '../constants/config';
+import { COLORS, API_URL } from '../constants/config';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -94,8 +94,9 @@ export default function ProfileScreen() {
   }
 
   const inviteFriends = () => {
-    const idLine = user?.profileId ? `\nMy Profile ID: @${user.profileId}` : '';
-    Share.share({ message: `Create and explore AI images with Prompt Foundry!${idLine}` });
+    const link = `${API_URL}/invite/${user.profileId || 'app'}`;
+    const idLine = user.profileId ? `\nMy Profile ID: @${user.profileId}` : '';
+    Share.share({ message: `Create and explore AI images with Prompt Foundry!${idLine}\nDownload: ${link}` });
   };
 
   const openEdit = () => {

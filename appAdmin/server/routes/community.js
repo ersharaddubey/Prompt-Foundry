@@ -25,7 +25,7 @@ router.get('/', async (req, res) => {
   } catch (error) { res.status(500).json({ message: error.message }); }
 });
 
-// Share only an image already owned by the signed-in user. New posts always require moderation.
+// Share only an image already owned by the signed-in user. Posts go live immediately.
 router.post('/', protect, async (req, res) => {
   try {
     const imageId = String(req.body?.imageId || '');
@@ -35,8 +35,8 @@ router.post('/', protect, async (req, res) => {
     if (!image) return res.status(404).json({ message: 'That image was not found in your Gallery.' });
     const existing = await CommunityPost.findOne({ creator: req.user._id, generatedImage: image._id, status: { $in: ['pending', 'approved'] } });
     if (existing) return res.status(409).json({ message: 'You have already shared this image.' });
-    const post = await CommunityPost.create({ creator: req.user._id, generatedImage: image._id, imageUrl: image.imageUrl, promptText: image.promptText, caption, status: 'pending' });
-    res.status(201).json({ message: 'Submitted for community review. It will appear after approval.', postId: post._id, status: post.status });
+    const post = await CommunityPost.create({ creator: req.user._id, generatedImage: image._id, imageUrl: image.imageUrl, promptText: image.promptText, caption, status: 'approved' });
+    res.status(201).json({ message: 'Shared.', postId: post._id, status: post.status });
   } catch (error) { res.status(500).json({ message: error.message }); }
 });
 

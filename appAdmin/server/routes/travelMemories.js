@@ -127,10 +127,10 @@ router.post('/', protect, upload.single('image'), async (req, res) => {
       title: title.trim(), description: String(description || '').trim(), locationName: locationName.trim(),
       city: String(city || '').trim(), country: country.trim(), category: category.trim(),
       tags: tagsFrom(req.body.tags), visibility: visibility === 'private' ? 'private' : 'public',
-      ownershipConfirmed: true, creator: req.user._id, ...image, status: 'pending',
+      ownershipConfirmed: true, creator: req.user._id, ...image, status: 'approved',
       externalLink: String(externalLink || '').trim(),
     });
-    res.status(201).json({ message: 'Travel memory uploaded and is pending admin review.', item: memory });
+    res.status(201).json({ message: 'Travel memory published.', item: memory });
   } catch (error) { res.status(500).json({ message: error.message }); }
 });
 

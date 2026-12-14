@@ -48,10 +48,13 @@ export default function CommunityScreen() {
     if (!selected) { Alert.alert('Choose an image', 'Select one of your Gallery images first.'); return; }
     setSharing(true);
     try {
-      await api.post('/community', { imageId: selected._id, caption: caption.trim() });
+      const imageId = selected._id;
+      const text = caption.trim();
+      await api.post('/community', { imageId, caption: text });
+      const inStory = await api.post('/stories', { imageId, caption: text, audience: 'public' }).then(() => true, () => false);
       setSelected(null); setCaption(''); setTab('mine');
       await load();
-      Alert.alert('Submitted', 'Your image is pending review and will appear in the public feed after approval.');
+      Alert.alert('Shared', inStory ? 'Your image is live in Community and on your Story.' : 'Your image is live in Community, but it could not be added to your Story.');
     } catch (error) { Alert.alert('Could not share', error.response?.data?.message || error.message); }
     finally { setSharing(false); }
   };
@@ -93,12 +96,12 @@ export default function CommunityScreen() {
       <View style={{ alignItems: 'center', paddingBottom: 8 }}><CrossIndieBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" visible /></View>
       {tab === 'share' ? (
         <View style={{ flex: 1 }}>
-          <Text style={styles.shareHint}>Select an image you created in Prompt Foundry. Your post will be reviewed before it becomes public.</Text>
+          <Text style={styles.shareHint}>Select an image you created in Prompt Foundry. It goes live in Community and on your Story right away.</Text>
           <FlatList data={gallery} numColumns={2} keyExtractor={(item) => String(item._id)} columnWrapperStyle={{ justifyContent: 'space-between', paddingHorizontal: 14 }} contentContainerStyle={{ paddingBottom: 24 }} ListEmptyComponent={<Text style={styles.emptyText}>No images in your Gallery yet.</Text>} renderItem={({ item }) => <TouchableOpacity onPress={() => setSelected(item)} style={[styles.galleryCard, selected?._id === item._id && styles.selectedCard]}><Image source={{ uri: item.imageUrl }} style={styles.galleryImage} /><Text style={styles.meta} numberOfLines={2}>{item.promptText}</Text>{selected?._id === item._id && <View style={styles.selectedMark}><Ionicons name="checkmark-circle" size={24} color={COLORS.primary} /></View>}</TouchableOpacity>} />
-          {!!selected && <View style={styles.sharePanel}><TextInput value={caption} onChangeText={setCaption} maxLength={240} placeholder="Add a caption (optional)" placeholderTextColor={COLORS.placeholder} style={styles.captionInput} /><TouchableOpacity style={styles.submit} onPress={submit} disabled={sharing}>{sharing ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>Submit for review</Text>}</TouchableOpacity></View>}
+          {!!selected && <View style={styles.sharePanel}><TextInput value={caption} onChangeText={setCaption} maxLength={240} placeholder="Add a caption (optional)" placeholderTextColor={COLORS.placeholder} style={styles.captionInput} /><TouchableOpacity style={styles.submit} onPress={submit} disabled={sharing}>{sharing ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>Share now</Text>}</TouchableOpacity></View>}
         </View>
       ) : (
-        <FlatList data={tab === 'feed' ? feed : mine} keyExtractor={(item) => String(item._id)} contentContainerStyle={{ padding: 14, paddingBottom: 32, flexGrow: 1 }} renderItem={renderPost} ListEmptyComponent={<View style={styles.empty}><Ionicons name="people-outline" size={42} color={COLORS.muted} /><Text style={styles.emptyText}>{loading ? 'Loading community…' : tab === 'mine' ? 'You have not shared any images yet.' : 'No approved community posts yet.'}</Text></View>} />
+        <FlatList data={tab === 'feed' ? feed : mine} keyExtractor={(item) => String(item._id)} contentContainerStyle={{ padding: 14, paddingBottom: 32, flexGrow: 1 }} renderItem={renderPost} ListEmptyComponent={<View style={styles.empty}><Ionicons name="people-outline" size={42} color={COLORS.muted} /><Text style={styles.emptyText}>{loading ? 'Loading community…' : tab === 'mine' ? 'You have not shared any images yet.' : 'No community posts yet.'}</Text></View>} />
       )}
     </View>
   );
