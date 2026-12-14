@@ -92,6 +92,14 @@ router.post('/', protect, phoneImageUpload.single('image'), async (req, res) => 
     }
     if (!['public', 'selected'].includes(audience)) return res.status(400).json({ message: 'Invalid Story audience.' });
     if (!req.file && !validId(imageId)) return res.status(400).json({ message: 'Choose an image from your phone or Prompt Foundry Gallery.' });
+    let eligible = [];
+    if (audience === 'selected') {
+      if (!Array.isArray(viewerIds) || viewerIds.length < 1 || viewerIds.length > 100) return res.status(400).json({ message: 'Select between 1 and 100 viewers.' });
+      const ids = [...new Set(viewerIds.map(String))];
+      if (!ids.every(validId) || ids.includes(String(req.user._id))) return res.status(400).json({ message: 'Invalid selected viewers.' });
+      eligible = await User.find({ _id: { $in: ids } }).distinct('_id');
+      if (eligible.length !== ids.length) return res.status(400).json({ message: 'One or more selected viewers no longer exist.' });
+    }
     let sourceUrl = '';
     if (req.file) {
       if (!req.file.mimetype?.startsWith('image/')) return res.status(400).json({ message: 'Choose a valid image file.' });
@@ -108,14 +116,6 @@ router.post('/', protect, phoneImageUpload.single('image'), async (req, res) => 
       const image = await GeneratedImage.findOne({ _id: imageId, user: req.user._id, isCached: false }).select('imageUrl').lean();
       if (!image) return res.status(404).json({ message: 'Gallery image not found.' });
       uploaded = await copyStoryImage(image.imageUrl, req.user._id);
-    }
-    let eligible = [];
-    if (audience === 'selected') {
-      if (!Array.isArray(viewerIds) || viewerIds.length < 1 || viewerIds.length > 100) return res.status(400).json({ message: 'Select between 1 and 100 viewers.' });
-      const ids = [...new Set(viewerIds.map(String))];
-      if (!ids.every(validId) || ids.includes(String(req.user._id))) return res.status(400).json({ message: 'Invalid selected viewers.' });
-      eligible = await User.find({ _id: { $in: ids } }).distinct('_id');
-      if (eligible.length !== ids.length) return res.status(400).json({ message: 'One or more selected viewers no longer exist.' });
     }
     const story = await Story.create({
       owner: req.user._id,
