@@ -78,6 +78,17 @@ export default function GenerateScreen() {
   };
 
   const openProvider = (provider) => {
+    if (!prompt.trim()) {
+      setProviderPickerVisible(false);
+      setError('Please enter a prompt describing the image.');
+      return;
+    }
+    if (!user) {
+      setProviderPickerVisible(false);
+      router.push('/login');
+      return;
+    }
+    setError('');
     setSelectedProvider(provider);
     setProviderPickerVisible(false);
     if (provider === 'AI Horde') return runGeneration();
@@ -193,15 +204,8 @@ export default function GenerateScreen() {
     }
   };
 
+  // The generator list always opens; prompt and login are checked when a generator is chosen.
   const handleGenerate = () => {
-    if (!prompt.trim()) {
-      setError('Please enter a prompt describing the image.');
-      return;
-    }
-    if (!user) {
-      router.push('/login');
-      return;
-    }
     setError('');
     setProviderPickerVisible(true);
   };
