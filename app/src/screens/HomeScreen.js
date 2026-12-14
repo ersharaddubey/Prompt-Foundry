@@ -431,7 +431,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.primary,
   },
   catText: {
-    color: '#D1D5DB',
+    color: COLORS.textSecondary,
     fontSize: 14,
     fontWeight: '500',
     lineHeight: 20,
