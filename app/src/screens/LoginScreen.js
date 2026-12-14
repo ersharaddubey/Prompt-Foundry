@@ -112,7 +112,7 @@ export default function LoginScreen() {
                   value={name}
                   onChangeText={setName}
                   placeholder="Enter your name"
-                  placeholderTextColor={COLORS.textSecondary}
+                  placeholderTextColor={COLORS.placeholder}
                   style={styles.input}
                   autoCapitalize="words"
                   autoComplete="name"
@@ -127,7 +127,7 @@ export default function LoginScreen() {
                 value={email}
                 onChangeText={setEmail}
                 placeholder="you@example.com"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={COLORS.placeholder}
                 style={styles.input}
                 keyboardType="email-address"
                 autoCapitalize="none"
@@ -144,7 +144,7 @@ export default function LoginScreen() {
                 value={password}
                 onChangeText={setPassword}
                 placeholder="At least 6 characters"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={COLORS.placeholder}
                 style={styles.input}
                 secureTextEntry
                 autoCapitalize="none"

@@ -148,7 +148,7 @@ export default function StoriesScreen() {
                 </View>
               </TouchableOpacity>
             ))}
-          </View> : <View style={styles.emptyBento}><Ionicons name="albums-outline" size={25} color="#8A7666" /><Text style={styles.emptyBentoText}>No active Stories yet. Create the first one below.</Text></View>}
+          </View> : <View style={styles.emptyBento}><Ionicons name="albums-outline" size={25} color="#444444" /><Text style={styles.emptyBentoText}>No active Stories yet. Create the first one below.</Text></View>}
           <View style={styles.sectionHeading}>
             <Text style={styles.sectionTitle}>Create a Story</Text>
             <Text style={styles.sectionHint}>Your moments</Text>
@@ -177,7 +177,7 @@ export default function StoriesScreen() {
             </View> : <Text style={styles.emptyGallery}>No Prompt Foundry images yet. Choose from phone above.</Text>}
           </View>
           <View style={styles.form}>
-            <TextInput value={caption} onChangeText={setCaption} placeholder="Add a caption (optional)" placeholderTextColor={COLORS.muted} maxLength={240} style={styles.input} />
+            <TextInput value={caption} onChangeText={setCaption} placeholder="Add a caption (optional)" placeholderTextColor={COLORS.placeholder} maxLength={240} style={styles.input} />
             <Text style={styles.sectionTitle}>Who can view?</Text>
             <View style={styles.audienceRow}>
               <TouchableOpacity onPress={() => setAudience('public')} style={[styles.audience, audience === 'public' && styles.audienceActive]}><Ionicons name="globe-outline" size={17} color={audience === 'public' ? '#fff' : COLORS.text} /><Text style={[styles.audienceText, audience === 'public' && styles.audienceTextActive]}>Public · 24h</Text></TouchableOpacity>
@@ -185,7 +185,7 @@ export default function StoriesScreen() {
             </View>
             {audience === 'selected' && <>
               <Text style={styles.help}>Story disappears as soon as every person you select has viewed it, or after 24 hours.</Text>
-              <TextInput value={search} onChangeText={(v) => { setSearch(v); loadPeople(v); }} placeholder="Search people by name" placeholderTextColor={COLORS.muted} style={styles.input} />
+              <TextInput value={search} onChangeText={(v) => { setSearch(v); loadPeople(v); }} placeholder="Search people by name" placeholderTextColor={COLORS.placeholder} style={styles.input} />
               <View style={styles.selectedCount}><Text style={styles.muted}>{selectedPeople.length} selected · choose up to 100</Text></View>
               <View style={styles.peopleList}>{people.map((person) => {
                 const active = selectedPeople.includes(String(person._id));
@@ -224,37 +224,37 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F7F7F7' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   icon: { width: 38, height: 38, justifyContent: 'center' },
-  title: { color: '#4D4037', fontSize: 21, fontWeight: '600', fontFamily: 'Georgia' },
+  title: { color: '#111111', fontSize: 21, fontWeight: '600', fontFamily: 'Georgia' },
   sectionTitle: { color: '#111111', fontSize: 17, fontWeight: '700', paddingHorizontal: 14, paddingTop: 16, paddingBottom: 8 },
-  help: { color: '#777777', fontSize: 12, lineHeight: 18, paddingHorizontal: 14, paddingBottom: 10 },
-  muted: { color: '#777777', fontSize: 12 },
+  help: { color: '#444444', fontSize: 12, lineHeight: 18, paddingHorizontal: 14, paddingBottom: 10 },
+  muted: { color: '#444444', fontSize: 12 },
   sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 16 },
-  sectionHint: { color: '#9A8879', fontSize: 11, fontWeight: '700', paddingTop: 16 },
+  sectionHint: { color: '#444444', fontSize: 11, fontWeight: '700', paddingTop: 16 },
   bentoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 14 },
-  storyTile: { width: '47%', height: 178, borderRadius: 18, overflow: 'hidden', backgroundColor: '#E6DCD1' },
+  storyTile: { width: '47%', height: 178, borderRadius: 18, overflow: 'hidden', backgroundColor: '#E7E7E7' },
   storyTileFeature: { width: '100%', height: 214 },
   storyTileImage: { width: '100%', height: '100%' },
-  storyTileShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(35,27,21,0.18)' },
+  storyTileShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(17,17,17,0.18)' },
   storyTileMeta: { position: 'absolute', left: 12, right: 12, bottom: 12 },
   storyTileName: { color: '#fff', fontSize: 14, fontWeight: '800' },
   storyTileTime: { color: 'rgba(255,255,255,0.9)', fontSize: 10, marginTop: 3 },
   emptyBento: { marginHorizontal: 14, padding: 20, borderRadius: 18, backgroundColor: '#FFFFFF', alignItems: 'center', gap: 8 },
-  emptyBentoText: { color: '#806E60', fontSize: 12, textAlign: 'center' },
-  createBento: { marginHorizontal: 14, padding: 12, borderRadius: 22, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E0D4C8' },
+  emptyBentoText: { color: '#444444', fontSize: 12, textAlign: 'center' },
+  createBento: { marginHorizontal: 14, padding: 12, borderRadius: 22, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E7E7E7' },
   phonePicker: { padding: 15, borderRadius: 16, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 12 },
-  phoneIcon: { width: 48, height: 48, borderRadius: 15, backgroundColor: '#E9DED2', alignItems: 'center', justifyContent: 'center' },
+  phoneIcon: { width: 48, height: 48, borderRadius: 15, backgroundColor: '#EEEEEE', alignItems: 'center', justifyContent: 'center' },
   phonePickerText: { color: '#111111', fontSize: 14, fontWeight: '800' },
-  tileSubtext: { color: '#958374', fontSize: 11, marginTop: 4 },
+  tileSubtext: { color: '#444444', fontSize: 11, marginTop: 4 },
   phonePreview: { marginTop: 12, height: 210, borderRadius: 16, overflow: 'hidden', backgroundColor: '#F1F1F1' },
   phonePreviewImage: { width: '100%', height: '100%' },
-  phonePreviewLabel: { position: 'absolute', right: 8, bottom: 8, backgroundColor: 'rgba(248,244,239,0.94)', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20 },
+  phonePreviewLabel: { position: 'absolute', right: 8, bottom: 8, backgroundColor: 'rgba(255,255,255,0.94)', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20 },
   phonePreviewLabelText: { color: '#222222', fontSize: 11, fontWeight: '700' },
   galleryHeading: { paddingHorizontal: 3, paddingTop: 16, paddingBottom: 10 },
   galleryTitle: { color: '#111111', fontSize: 13, fontWeight: '800' },
   galleryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   imagePick: { width: '30%', aspectRatio: 0.82, borderRadius: 13, overflow: 'hidden', borderWidth: 1, borderColor: '#E4E4E4', backgroundColor: '#F1F1F1' },
   galleryFeature: { width: '100%', aspectRatio: 1.8 },
-  emptyGallery: { color: '#777777', fontSize: 12, padding: 10 },
+  emptyGallery: { color: '#444444', fontSize: 12, padding: 10 },
   imageSelected: { borderColor: COLORS.primary, borderWidth: 3 },
   pickImage: { width: '100%', height: '100%', backgroundColor: '#F1F1F1' },
   check: { position: 'absolute', top: 6, right: 6, backgroundColor: '#fff', borderRadius: 20 },
@@ -275,10 +275,10 @@ const styles = StyleSheet.create({
   primary: { backgroundColor: COLORS.primary, borderRadius: 12, padding: 14, alignItems: 'center', marginTop: 8 },
   primaryText: { color: '#fff', fontWeight: '800' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 },
-  viewer: { flex: 1, backgroundColor: '#EDE5DC', justifyContent: 'center' },
+  viewer: { flex: 1, backgroundColor: '#F7F7F7', justifyContent: 'center' },
   viewerImage: { width: '100%', height: '100%' },
   viewerTop: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 14 },
-  progress: { height: 3, backgroundColor: 'rgba(81,66,55,0.22)', borderRadius: 4 },
+  progress: { height: 3, backgroundColor: 'rgba(17,17,17,0.22)', borderRadius: 4 },
   progressFill: { width: '100%', height: 3, backgroundColor: '#111111', borderRadius: 4 },
   viewerHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 12 },
   viewerName: { color: '#111111', fontSize: 14, fontWeight: '800' },

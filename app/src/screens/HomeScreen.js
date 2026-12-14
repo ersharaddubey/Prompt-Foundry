@@ -223,7 +223,7 @@ export default function HomeScreen() {
         <TextInput
           style={styles.searchInput}
           placeholder="Search prompts..."
-          placeholderTextColor={COLORS.muted}
+          placeholderTextColor={COLORS.placeholder}
           value={search}
           onChangeText={setSearch}
           onSubmitEditing={onSearch}
@@ -427,7 +427,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.primary,
   },
   catText: {
-    color: '#D1D5DB',
+    color: COLORS.text,
     fontSize: 14,
     fontWeight: '500',
     lineHeight: 20,

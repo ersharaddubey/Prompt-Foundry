@@ -21,6 +21,7 @@ import { COLORS } from '../constants/config';
 import { showInterstitial } from '../utils/appaloo';
 
 const RATIOS = ['1:1', '3:4', '4:3', '9:16', '16:9'];
+const EXTERNAL_PROVIDERS = ['Grok', 'Gemini', 'ChatGPT Images', 'Bing Image Creator', 'Adobe Firefly', 'Leonardo AI', 'Ideogram', 'Krea', 'Canva AI', 'Playground'];
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export default function GenerateScreen() {
@@ -82,7 +83,7 @@ export default function GenerateScreen() {
     if (provider === 'AI Horde') return runGeneration();
     setBrowserLoading(true);
     setBrowserUrl(providerUrls[provider]);
-    setBrowserVisible(true);
+    setTimeout(() => setBrowserVisible(true), 350);
   };
 
   const handleBrowserMessage = async (event) => {
@@ -287,15 +288,6 @@ export default function GenerateScreen() {
         </View>
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: bottomPad }} keyboardShouldPersistTaps="handled">
-        <View style={styles.providerCard}>
-          <View style={styles.providerIcon}><Ionicons name="sparkles" size={20} color={COLORS.primary} /></View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.providerTitle}>Free Community Image Generator</Text>
-            <Text style={styles.providerSub}>AI Horde · free community-powered generation</Text>
-          </View>
-          <View style={styles.freeTag}><Text style={styles.freeTagText}>FREE</Text></View>
-        </View>
-
         {inspiration && (
           <View style={styles.inspireBanner}>
             <Text style={styles.inspireTitle}>Inspired by Travel Memory</Text>
@@ -332,7 +324,7 @@ export default function GenerateScreen() {
           multiline
           numberOfLines={5}
           placeholder="Describe the image you want to create…"
-          placeholderTextColor={COLORS.muted}
+          placeholderTextColor={COLORS.placeholder}
           value={prompt}
           onChangeText={setPrompt}
           textAlignVertical="top"
@@ -386,44 +378,37 @@ export default function GenerateScreen() {
               <View style={styles.modalHeader}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.modalTitle}>Choose AI Generator</Text>
-                  <Text style={styles.modalSubtitle}>Select the AI provider for your image.</Text>
+                  <Text style={styles.modalSubtitle}>Tap a generator to create your image.</Text>
                 </View>
                 <TouchableOpacity onPress={() => setProviderPickerVisible(false)} style={styles.modalClose}>
                   <Ionicons name="close" size={22} color={COLORS.text} />
                 </TouchableOpacity>
               </View>
-              <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 390 }}>
-                <TouchableOpacity style={styles.providerOptionActive} onPress={() => setSelectedProvider('AI Horde')}>
+              <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 440 }}>
+                <TouchableOpacity style={styles.providerOptionActive} onPress={() => openProvider('AI Horde')} accessibilityRole="button">
                   <View style={styles.optionIcon}><Ionicons name="sparkles" size={20} color={COLORS.primary} /></View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.optionTitle}>AI Horde</Text>
                     <Text style={styles.optionSub}>Free community-powered image generation</Text>
                     <Text style={styles.optionStatus}>AVAILABLE · FREE</Text>
                   </View>
-                  <Ionicons name={selectedProvider === 'AI Horde' ? 'radio-button-on' : 'radio-button-off'} size={21} color={COLORS.primary} />
+                  <Ionicons name="chevron-forward" size={20} color={COLORS.primary} />
                 </TouchableOpacity>
-                {['Grok', 'Gemini', 'ChatGPT Images', 'Bing Image Creator', 'Adobe Firefly', 'Leonardo AI', 'Ideogram', 'Krea', 'Canva AI', 'Playground'].map((provider) => (
-                  <View key={provider} style={styles.providerOptionAvailable}>
+                {EXTERNAL_PROVIDERS.map((provider) => (
+                  <TouchableOpacity key={provider} style={styles.providerOptionAvailable} onPress={() => openProvider(provider)} accessibilityRole="button">
                     <View style={styles.optionIconAvailable}><Ionicons name="globe-outline" size={19} color={COLORS.primary} /></View>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.optionTitleAvailable}>{provider}</Text>
-                      <Text style={styles.optionSub}>Open inside Prompt Foundry · Login to generate</Text>
+                      <Text style={styles.optionSub}>Opens inside Prompt Foundry · Login to generate</Text>
                     </View>
-                    <TouchableOpacity style={styles.connectButton} onPress={() => openProvider(provider)}>
-                      <Text style={styles.connectButtonText}>Login & Open</Text>
-                    </TouchableOpacity>
-                  </View>
+                    <Ionicons name="chevron-forward" size={20} color={COLORS.primary} />
+                  </TouchableOpacity>
                 ))}
               </ScrollView>
-              <TouchableOpacity style={styles.confirmProviderBtn} onPress={() => openProvider(selectedProvider)}>
-                <Ionicons name="sparkles" size={18} color="#fff" />
-                <Text style={styles.genBtnText}>Continue with {selectedProvider}</Text>
-              </TouchableOpacity>
-              <Text style={styles.providerFootnote}>External generators open inside this app. Sign in on their website, review the copied prompt, then use the bottom import button on the page to bring an image back.</Text>
+              <Text style={styles.providerFootnote}>External generators open inside this app. Sign in on their website, review the prompt, then use the bottom import button on the page to bring an image back.</Text>
             </View>
           </View>
         </Modal>
-
 
         <Modal visible={browserVisible} animationType="slide" onRequestClose={() => setBrowserVisible(false)}>
           <View style={[styles.browserContainer, { paddingTop: insets.top }]}>
@@ -476,12 +461,6 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: '800', color: COLORS.text },
   galleryLink: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: COLORS.card },
   galleryLinkText: { color: COLORS.primary, fontWeight: '700', fontSize: 13 },
-  providerCard: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 13, borderRadius: 14, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, marginBottom: 18 },
-  providerIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(13,148,136,0.15)' },
-  providerTitle: { color: COLORS.text, fontWeight: '700', fontSize: 14 },
-  providerSub: { color: COLORS.muted, fontSize: 11, marginTop: 4 },
-  freeTag: { backgroundColor: 'rgba(74,222,128,0.14)', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 8 },
-  freeTagText: { color: COLORS.success, fontSize: 10, fontWeight: '800' },
   inspireBanner: { backgroundColor: COLORS.card, borderRadius: 14, borderWidth: 1, borderColor: COLORS.primary, padding: 12, marginBottom: 16 },
   inspireTitle: { color: COLORS.primary, fontWeight: '700', fontSize: 13, marginBottom: 4 },
   inspireMeta: { color: COLORS.muted, fontSize: 12, marginTop: 2 },
@@ -497,11 +476,11 @@ const styles = StyleSheet.create({
   ratioRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
   ratioChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
   ratioActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  ratioText: { color: COLORS.muted, fontSize: 13, fontWeight: '600' },
+  ratioText: { color: COLORS.text, fontSize: 13, fontWeight: '600' },
   ratioTextActive: { color: '#fff' },
   errorBox: { backgroundColor: 'rgba(239,68,68,0.12)', borderColor: 'rgba(239,68,68,0.35)', borderWidth: 1, borderRadius: 10, padding: 12, marginBottom: 12 },
   errorText: { color: COLORS.danger, fontSize: 13 },
-  queueMessage: { color: COLORS.muted, fontSize: 12, lineHeight: 18, marginBottom: 12, textAlign: 'center' },
+  queueMessage: { color: COLORS.text, fontSize: 12, lineHeight: 18, marginBottom: 12, textAlign: 'center' },
   genBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#111111', borderRadius: 28, paddingVertical: 16, marginBottom: 12 },
   genBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
   loginHint: { textAlign: 'center', color: COLORS.primary, marginBottom: 16, fontSize: 13 },
@@ -512,15 +491,14 @@ const styles = StyleSheet.create({
   modalTitle: { color: COLORS.text, fontSize: 20, fontWeight: '800' },
   modalSubtitle: { color: COLORS.muted, fontSize: 12, marginTop: 4 },
   modalClose: { padding: 7, borderRadius: 20, backgroundColor: COLORS.card },
-  providerOptionActive: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: COLORS.primary, backgroundColor: 'rgba(13,148,136,0.12)', marginBottom: 9 },
-  providerOptionDisabled: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card, marginBottom: 9, opacity: 0.72 },
-  optionIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(13,148,136,0.16)' },
-  optionIconDisabled: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
+  providerOptionActive: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: COLORS.primary, backgroundColor: 'rgba(17,17,17,0.06)', marginBottom: 9 },
+  optionIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(17,17,17,0.06)' },
+  providerOptionAvailable: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card, marginBottom: 9 },
+  optionIconAvailable: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.cardStrong },
+  optionTitleAvailable: { color: COLORS.text, fontSize: 14, fontWeight: '700' },
   optionTitle: { color: COLORS.text, fontSize: 14, fontWeight: '700' },
-  optionTitleDisabled: { color: COLORS.text, fontSize: 13, fontWeight: '600' },
   optionSub: { color: COLORS.muted, fontSize: 11, marginTop: 3 },
   optionStatus: { color: COLORS.success, fontSize: 9, fontWeight: '800', marginTop: 5 },
-  comingSoon: { color: COLORS.muted, fontSize: 8, fontWeight: '800' },
   confirmProviderBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#111111', borderRadius: 28, paddingVertical: 15, marginTop: 12 },
   providerFootnote: { color: COLORS.muted, fontSize: 10, lineHeight: 15, textAlign: 'center', marginTop: 10 },
   connectButton: { paddingHorizontal: 10, paddingVertical: 9, borderRadius: 10, backgroundColor: COLORS.primary },

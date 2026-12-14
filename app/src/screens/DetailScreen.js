@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
   actionText: { color: COLORS.text, fontSize: 13 },
   uses: { color: COLORS.muted, fontSize: 12, marginLeft: 'auto' },
   promptBox: {
-    backgroundColor: '#1e1e26',
+    backgroundColor: COLORS.card,
     borderRadius: 14,
     padding: 16,
     borderWidth: 1,
@@ -348,9 +348,9 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     fontWeight: '700',
   },
-  // High contrast white text so prompt is always readable
+  // Dark text on a light card so the prompt is always readable
   promptText: {
-    color: '#F3F4F6',
+    color: COLORS.text,
     fontSize: 15,
     lineHeight: 24,
   },

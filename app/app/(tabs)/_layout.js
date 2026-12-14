@@ -35,7 +35,7 @@ export default function TabsLayout() {
           zIndex: 100,
         },
         tabBarActiveTintColor: '#111111',
-        tabBarInactiveTintColor: '#8A8A8A',
+        tabBarInactiveTintColor: '#444444',
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
         tabBarIcon: ({ color, size }) => (
           <Ionicons name={ICONS[route.name] || 'ellipse'} size={size} color={color} />
