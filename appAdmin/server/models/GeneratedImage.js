@@ -20,6 +20,8 @@ const generatedImageSchema = new mongoose.Schema(
     },
     storageProvider: { type: String, default: 'imagekit' },
     storagePath: { type: String, default: '' },
+    storageFileId: { type: String, default: '' },
+    cleanupPending: { type: Boolean, default: false, index: true },
     model: {
       type: String,
       default: 'flux',
