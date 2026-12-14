@@ -43,7 +43,7 @@ export default function PromptLibraryScreen() {
       </View>
       <View style={styles.search}>
         <Ionicons name="search" size={18} color={COLORS.muted} />
-        <TextInput value={search} onChangeText={setSearch} placeholder="Search prompts and styles…" placeholderTextColor={COLORS.muted} style={styles.searchInput} returnKeyType="search" />
+        <TextInput value={search} onChangeText={setSearch} placeholder="Search prompts and styles…" placeholderTextColor={COLORS.placeholder} style={styles.searchInput} returnKeyType="search" />
         {!!search && <TouchableOpacity onPress={() => setSearch('')}><Ionicons name="close-circle" size={18} color={COLORS.muted} /></TouchableOpacity>}
       </View>
       <View style={styles.sortRow}>

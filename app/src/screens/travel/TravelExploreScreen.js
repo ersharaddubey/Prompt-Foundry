@@ -207,7 +207,7 @@ export default function TravelExploreScreen() {
         <TextInput
           style={styles.searchInput}
           placeholder={selectedCity ? 'Search locations…' : 'Search city…'}
-          placeholderTextColor={COLORS.muted}
+          placeholderTextColor={COLORS.placeholder}
           value={q}
           onChangeText={setQ}
           onSubmitEditing={selectedCity ? searchInCity : undefined}

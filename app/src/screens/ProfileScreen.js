@@ -382,7 +382,7 @@ export default function ProfileScreen() {
               value={editName}
               onChangeText={setEditName}
               placeholder="Your name"
-              placeholderTextColor={COLORS.muted}
+              placeholderTextColor={COLORS.placeholder}
               autoCapitalize="words"
             />
 

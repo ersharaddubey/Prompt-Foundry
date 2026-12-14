@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
   preview: { width: '100%', height: 280, backgroundColor: COLORS.card, borderRadius: 14, marginBottom: 16 },
   section: { color: COLORS.text, fontWeight: '800', fontSize: 15, marginBottom: 10, marginTop: 6 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, marginBottom: 9 },
-  optionActive: { borderColor: COLORS.primary, backgroundColor: 'rgba(13,148,136,0.12)' },
+  optionActive: { borderColor: COLORS.primary, backgroundColor: 'rgba(17,17,17,0.06)' },
   optionTitle: { color: COLORS.text, fontSize: 14, fontWeight: '700' },
   optionDetail: { color: COLORS.muted, fontSize: 11, marginTop: 3 },
   apply: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 15, marginTop: 10 },

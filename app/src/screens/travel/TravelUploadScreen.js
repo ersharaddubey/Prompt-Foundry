@@ -148,7 +148,7 @@ export default function TravelUploadScreen() {
         value={title}
         onChangeText={setTitle}
         placeholder="e.g. Sunrise at Ganga Ghat"
-        placeholderTextColor={COLORS.muted}
+        placeholderTextColor={COLORS.placeholder}
         maxLength={120}
       />
 
@@ -158,7 +158,7 @@ export default function TravelUploadScreen() {
         value={description}
         onChangeText={setDescription}
         placeholder="What makes this moment special?"
-        placeholderTextColor={COLORS.muted}
+        placeholderTextColor={COLORS.placeholder}
         multiline
         maxLength={2000}
       />
@@ -169,7 +169,7 @@ export default function TravelUploadScreen() {
         value={locationName}
         onChangeText={setLocationName}
         placeholder="e.g. Dashashwamedh Ghat"
-        placeholderTextColor={COLORS.muted}
+        placeholderTextColor={COLORS.placeholder}
       />
 
       <View style={styles.row}>
@@ -180,7 +180,7 @@ export default function TravelUploadScreen() {
             value={city}
             onChangeText={setCity}
             placeholder="Varanasi"
-            placeholderTextColor={COLORS.muted}
+            placeholderTextColor={COLORS.placeholder}
           />
         </View>
         <View style={{ width: 12 }} />
@@ -191,7 +191,7 @@ export default function TravelUploadScreen() {
             value={country}
             onChangeText={setCountry}
             placeholder="India"
-            placeholderTextColor={COLORS.muted}
+            placeholderTextColor={COLORS.placeholder}
           />
         </View>
       </View>
@@ -215,7 +215,7 @@ export default function TravelUploadScreen() {
         value={tags}
         onChangeText={setTags}
         placeholder="ghat, sunrise, holy, river"
-        placeholderTextColor={COLORS.muted}
+        placeholderTextColor={COLORS.placeholder}
       />
 
       <View style={styles.switchRow}>

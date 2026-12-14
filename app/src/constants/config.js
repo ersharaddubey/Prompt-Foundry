@@ -9,8 +9,9 @@ export const COLORS = {
   primary: '#111111',
   primary2: '#3A3A3A',
   text: '#111111',
-  textSecondary: '#666666',
-  muted: '#8A8A8A',
+  textSecondary: '#2E2E2E',
+  muted: '#4A4A4A',
+  placeholder: '#6B6B6B',
   danger: '#D64545',
   success: '#238653',
 };

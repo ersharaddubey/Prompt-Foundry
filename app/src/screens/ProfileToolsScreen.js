@@ -83,7 +83,7 @@ export default function ProfileToolsScreen() {
         <View style={{ flex: 1, padding: 16 }}>
           <Text style={styles.info}>Create folders to organize prompts you want to keep. Open any prompt and use “Add to Collection” to save it here.</Text>
           <View style={styles.createRow}>
-            <TextInput value={newCollection} onChangeText={setNewCollection} placeholder="Collection name" placeholderTextColor={COLORS.muted} style={styles.collectionInput} maxLength={40} />
+            <TextInput value={newCollection} onChangeText={setNewCollection} placeholder="Collection name" placeholderTextColor={COLORS.placeholder} style={styles.collectionInput} maxLength={40} />
             <TouchableOpacity style={styles.addBtn} onPress={createCollection}><Ionicons name="add" size={22} color="#fff" /></TouchableOpacity>
           </View>
           <FlatList data={collections} keyExtractor={(item) => item.id} contentContainerStyle={{ paddingTop: 12, paddingBottom: 30 }} ListEmptyComponent={<View style={styles.empty}><Ionicons name="albums-outline" size={44} color={COLORS.muted} /><Text style={styles.emptyText}>No collections yet</Text><Text style={styles.subText}>Create your first collection above.</Text></View>} renderItem={({ item }) => (
