@@ -48,6 +48,11 @@ export default function ProfileScreen() {
     return () => { active = false; };
   }, [user]);
 
+  useEffect(() => {
+    if (!user || user.profileId) return;
+    api.get('/auth/me').then(({ data }) => { if (data?.profileId) updateUser({ profileId: data.profileId }); }).catch(() => {});
+  }, [user?._id, user?.profileId]);
+
   if (!user) {
     return (
       <View style={[styles.container, { paddingTop: insets.top + 20, paddingHorizontal: 24 }]}>
@@ -81,14 +86,9 @@ export default function ProfileScreen() {
     );
   }
 
-  useEffect(() => {
-    if (!user || user.profileId) return;
-    api.get('/auth/me').then(({ data }) => { if (data?.profileId) updateUser({ profileId: data.profileId }); }).catch(() => {});
-  }, [user?._id, user?.profileId]);
-
   const inviteFriends = () => {
     const idLine = user?.profileId ? `\nMy Profile ID: @${user.profileId}` : '';
-    Share.share({ message: `Create and explore AI images with Prompt Foundry!${idLine}\nAdd me as a friend using this ID.` });
+    Share.share({ message: `Create and explore AI images with Prompt Foundry!${idLine}` });
   };
 
   const openEdit = () => {
