@@ -226,7 +226,7 @@ router.get('/ai-horde/:jobId', protect, async (req, res) => {
     await GeneratedImage.create({
       promptHash, promptText: job.promptText, imageUrl: uploaded.url,
       model: generation.model || 'ai-horde-community', ratio: job.ratio,
-      storageProvider: 'imagekit', storagePath: uploaded.filePath || '',
+      storageProvider: 'imagekit', storagePath: uploaded.filePath || '', storageFileId: uploaded.fileId || '',
       user: req.user._id, isCached: false,
     });
     job.status = 'success'; job.imageUrl = uploaded.url; await job.save();
@@ -280,6 +280,7 @@ router.post('/edit-image', protect, upload.single('image'), async (req, res) => 
       ratio,
       storageProvider: 'imagekit',
       storagePath: uploaded.filePath || '',
+      storageFileId: uploaded.fileId || '',
       user: req.user._id,
       isCached: false,
     });
@@ -307,9 +308,21 @@ router.get('/gallery', protect, async (req, res) => {
 router.delete('/gallery/:id', protect, async (req, res) => {
   try {
     if (!/^[a-f\d]{24}$/i.test(req.params.id)) return res.status(400).json({ message: 'Invalid image id' });
-    const removed = await GeneratedImage.findOneAndDelete({ _id: req.params.id, user: req.user._id });
-    if (!removed) return res.status(404).json({ message: 'Image not found' });
-    res.json({ success: true, id: removed._id });
+    const image = await GeneratedImage.findOne({ _id: req.params.id, user: req.user._id, isCached: false });
+    if (!image) return res.status(404).json({ message: 'Image not found' });
+    if (!image.storageFileId) {
+      return res.status(409).json({ message: 'This older Gallery image is missing its cloud file ID. It has been kept safe; cloud cleanup metadata must be repaired before deletion.' });
+    }
+    try {
+      await imagekit.deleteFile(image.storageFileId);
+    } catch (cloudError) {
+      if (cloudError?.statusCode !== 404 && cloudError?.response?.status !== 404) {
+        await GeneratedImage.updateOne({ _id: image._id }, { $set: { cleanupPending: true } }).catch(() => {});
+        return res.status(503).json({ message: 'Cloud image could not be deleted. The Gallery item is preserved and cleanup has been flagged for retry.' });
+      }
+    }
+    await GeneratedImage.deleteOne({ _id: image._id });
+    res.json({ success: true, id: image._id });
   } catch (error) { res.status(500).json({ message: error.message || 'Could not delete image' }); }
 });
 
