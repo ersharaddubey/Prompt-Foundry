@@ -153,7 +153,7 @@ export default function StoriesScreen() {
             <View style={styles.phonePreviewLabel}><Text style={styles.phonePreviewLabelText}>Phone photo · Change</Text></View>
           </TouchableOpacity>}
           <FlatList horizontal showsHorizontalScrollIndicator={false} data={gallery} keyExtractor={(x) => String(x._id)} contentContainerStyle={{ paddingHorizontal: 14, gap: 10 }} ListEmptyComponent={<Text style={styles.muted}>No Prompt Foundry images yet. Choose from phone above.</Text>} renderItem={({ item }) => (
-            <TouchableOpacity onPress={() => setSelectedImage(item)} style={[styles.imagePick, selectedImage?._id === item._id && styles.imageSelected]}>
+            <TouchableOpacity onPress={() => { setSelectedImage(item); setPhoneImage(null); }} style={[styles.imagePick, selectedImage?._id === item._id && styles.imageSelected]}>
               <Image source={{ uri: item.imageUrl }} style={styles.pickImage} resizeMode="contain" />
               {selectedImage?._id === item._id && <View style={styles.check}><Ionicons name="checkmark-circle" size={24} color={COLORS.primary} /></View>}
             </TouchableOpacity>
