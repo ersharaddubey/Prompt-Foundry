@@ -1,0 +1,173 @@
+import express from 'express';
+import axios from 'axios';
+import ImageKit from 'imagekit';
+import crypto from 'crypto';
+import mongoose from 'mongoose';
+import GeneratedImage from '../models/GeneratedImage.js';
+import Story from '../models/Story.js';
+import User from '../models/User.js';
+import { protect } from '../middleware/auth.js';
+import { cronOrAdmin } from '../middleware/adminOnly.js';
+
+const router = express.Router();
+export const storyCronRouter = express.Router();
+let imagekit;
+function getImageKit() {
+  if (!imagekit) {
+    const { IMAGEKIT_PUBLIC_KEY, IMAGEKIT_PRIVATE_KEY, IMAGEKIT_URL_ENDPOINT } = process.env;
+    if (!IMAGEKIT_PUBLIC_KEY || !IMAGEKIT_PRIVATE_KEY || !IMAGEKIT_URL_ENDPOINT) throw new Error('ImageKit is not configured.');
+    imagekit = new ImageKit({ publicKey: IMAGEKIT_PUBLIC_KEY, privateKey: IMAGEKIT_PRIVATE_KEY, urlEndpoint: IMAGEKIT_URL_ENDPOINT });
+  }
+  return imagekit;
+}
+function validId(id) { return mongoose.isValidObjectId(id); }
+function allowedImageHost(url) {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    const endpoint = process.env.IMAGEKIT_URL_ENDPOINT ? new URL(process.env.IMAGEKIT_URL_ENDPOINT).hostname.toLowerCase() : '';
+    return url.startsWith('https://') && (host === endpoint || host === 'ik.imagekit.io' || host.endsWith('.cloudinary.com'));
+  } catch (_) { return false; }
+}
+async function copyStoryImage(sourceUrl, userId) {
+  if (!allowedImageHost(sourceUrl)) throw new Error('This Gallery image cannot be copied to Stories storage.');
+  const response = await axios.get(sourceUrl, { responseType: 'arraybuffer', timeout: 20000, maxContentLength: 12 * 1024 * 1024 });
+  const mime = String(response.headers['content-type'] || '');
+  if (!mime.startsWith('image/')) throw new Error('Gallery file is not a valid image.');
+  const uploaded = await getImageKit().upload({
+    file: Buffer.from(response.data).toString('base64'),
+    fileName: `story-${userId}-${Date.now()}-${crypto.randomBytes(5).toString('hex')}.jpg`,
+    folder: '/prompt-foundry/stories',
+    useUniqueFileName: true,
+    tags: ['prompt-foundry', 'story', 'temporary'],
+  });
+  if (!uploaded?.url || !uploaded?.fileId) throw new Error('ImageKit did not return a temporary Story file ID.');
+  return uploaded;
+}
+async function deleteStoryMedia(story) {
+  if (story.storageProvider !== 'imagekit' || !story.storageFileId) throw new Error('Story media deletion metadata is missing.');
+  await getImageKit().deleteFile(story.storageFileId);
+}
+async function removeStorySafely(story) {
+  try {
+    await deleteStoryMedia(story);
+    await Story.deleteOne({ _id: story._id });
+    return true;
+  } catch (error) {
+    await Story.updateOne({ _id: story._id }, { $set: { cleanupPending: true } }).catch(() => {});
+    console.error('Story media cleanup will retry:', story._id, error.message);
+    return false;
+  }
+}
+
+// User picker: only returns minimal public profile fields, never email/password.
+router.get('/people', protect, async (req, res) => {
+  try {
+    const search = String(req.query.search || '').trim().slice(0, 60);
+    const filter = { _id: { $ne: req.user._id } };
+    if (search) filter.name = { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
+    const users = await User.find(filter).select('_id name avatar').sort({ name: 1 }).limit(100).lean();
+    res.json({ items: users });
+  } catch (error) { res.status(500).json({ message: error.message || 'Could not load people.' }); }
+});
+
+// Create from an image owned by the current user. Original Gallery image is never deleted or modified.
+router.post('/', protect, async (req, res) => {
+  let uploaded;
+  try {
+    const { imageId, caption = '', audience = 'public', viewerIds = [] } = req.body || {};
+    if (!validId(imageId)) return res.status(400).json({ message: 'Choose a valid Gallery image.' });
+    if (!['public', 'selected'].includes(audience)) return res.status(400).json({ message: 'Invalid Story audience.' });
+    const image = await GeneratedImage.findOne({ _id: imageId, user: req.user._id, isCached: false }).select('imageUrl').lean();
+    if (!image) return res.status(404).json({ message: 'Gallery image not found.' });
+    let eligible = [];
+    if (audience === 'selected') {
+      if (!Array.isArray(viewerIds) || viewerIds.length < 1 || viewerIds.length > 100) return res.status(400).json({ message: 'Select between 1 and 100 viewers.' });
+      const ids = [...new Set(viewerIds.map(String))];
+      if (!ids.every(validId) || ids.includes(String(req.user._id))) return res.status(400).json({ message: 'Invalid selected viewers.' });
+      eligible = await User.find({ _id: { $in: ids } }).distinct('_id');
+      if (eligible.length !== ids.length) return res.status(400).json({ message: 'One or more selected viewers no longer exist.' });
+    }
+    uploaded = await copyStoryImage(image.imageUrl, req.user._id);
+    const story = await Story.create({
+      owner: req.user._id,
+      imageUrl: uploaded.url,
+      storageProvider: 'imagekit',
+      storageFileId: uploaded.fileId,
+      storagePath: uploaded.filePath || '',
+      caption: String(caption).trim().slice(0, 240),
+      audience,
+      eligibleViewerIds: eligible,
+      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+    });
+    res.status(201).json({ item: story });
+  } catch (error) {
+    if (uploaded?.fileId) await getImageKit().deleteFile(uploaded.fileId).catch(() => {});
+    res.status(500).json({ message: error.message || 'Could not create Story.' });
+  }
+});
+
+// Active stories visible to this viewer, plus the viewer's own stories.
+router.get('/', protect, async (req, res) => {
+  try {
+    const now = new Date();
+    const filter = {
+      expiresAt: { $gt: now },
+      cleanupPending: { $ne: true },
+      $or: [
+        { owner: req.user._id },
+        { audience: 'public' },
+        { audience: 'selected', eligibleViewerIds: req.user._id },
+      ],
+    };
+    const items = await Story.find(filter).populate('owner', 'name avatar').sort({ createdAt: -1 }).limit(300).lean();
+    res.json({ items });
+  } catch (error) { res.status(500).json({ message: error.message || 'Could not load Stories.' }); }
+});
+
+// Record a view. Selected-audience Stories are removed as soon as every selected viewer has viewed.
+router.post('/:id/view', protect, async (req, res) => {
+  try {
+    if (!validId(req.params.id)) return res.status(400).json({ message: 'Invalid Story.' });
+    const story = await Story.findOne({
+      _id: req.params.id,
+      expiresAt: { $gt: new Date() },
+      cleanupPending: { $ne: true },
+      $or: [{ owner: req.user._id }, { audience: 'public' }, { audience: 'selected', eligibleViewerIds: req.user._id }],
+    });
+    if (!story) return res.status(404).json({ message: 'Story is no longer available.' });
+    if (String(story.owner) !== String(req.user._id)) {
+      await Story.updateOne({ _id: story._id, viewedBy: { $ne: req.user._id } }, { $addToSet: { viewedBy: req.user._id } });
+      await story.reload();
+    }
+    const allViewed = story.audience === 'selected' && story.eligibleViewerIds.length > 0 &&
+      story.eligibleViewerIds.every((id) => story.viewedBy.some((viewerId) => String(viewerId) === String(id)));
+    if (allViewed) await removeStorySafely(story);
+    res.json({ viewed: true, removed: allViewed });
+  } catch (error) { res.status(500).json({ message: error.message || 'Could not mark Story viewed.' }); }
+});
+
+router.delete('/:id', protect, async (req, res) => {
+  try {
+    if (!validId(req.params.id)) return res.status(400).json({ message: 'Invalid Story.' });
+    const story = await Story.findOne({ _id: req.params.id, owner: req.user._id });
+    if (!story) return res.status(404).json({ message: 'Story not found.' });
+    const removed = await removeStorySafely(story);
+    if (!removed) return res.status(503).json({ message: 'Story removal is queued for retry.' });
+    res.json({ success: true });
+  } catch (error) { res.status(500).json({ message: error.message || 'Could not delete Story.' }); }
+});
+
+storyCronRouter.get('/stories-cleanup', cronOrAdmin, async (_req, res) => {
+  try {
+    const due = await Story.find({ $or: [{ expiresAt: { $lte: new Date() } }, { cleanupPending: true }] }).sort({ expiresAt: 1 }).limit(100);
+    let deleted = 0;
+    let pending = 0;
+    for (const story of due) {
+      if (await removeStorySafely(story)) deleted += 1;
+      else pending += 1;
+    }
+    res.json({ ok: true, processed: due.length, deleted, pending });
+  } catch (error) { res.status(500).json({ message: error.message || 'Story cleanup failed.' }); }
+});
+
+export default router;
