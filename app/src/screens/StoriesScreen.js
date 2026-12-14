@@ -133,31 +133,49 @@ export default function StoriesScreen() {
       </View>
       {!user ? <View style={styles.empty}><Text style={styles.muted}>Log in to create and view Stories.</Text><TouchableOpacity style={styles.primary} onPress={() => router.push('/login')}><Text style={styles.primaryText}>Log in</Text></TouchableOpacity></View> : (
         <ScrollView contentContainerStyle={{ paddingBottom: 36 }}>
-          <Text style={styles.sectionTitle}>Recent Stories</Text>
-          <FlatList horizontal showsHorizontalScrollIndicator={false} data={stories} keyExtractor={(x) => String(x._id)} contentContainerStyle={{ paddingHorizontal: 14, gap: 12 }} ListEmptyComponent={<Text style={styles.muted}>No active Stories yet.</Text>} renderItem={({ item }) => (
-            <TouchableOpacity style={styles.storyBubble} onPress={() => openStory(item)}>
-              <View style={styles.ring}><Image source={{ uri: item.imageUrl }} style={styles.avatar} resizeMode="contain" /></View>
-              <Text numberOfLines={1} style={styles.storyName}>{item.owner?._id === user?._id ? 'Your story' : item.owner?.name || 'Creator'}</Text>
-              <Text style={styles.storyTime}>{remaining(item)}</Text>
+          <View style={styles.sectionHeading}>
+            <Text style={styles.sectionTitle}>Recent Stories</Text>
+            <Text style={styles.sectionHint}>{stories.length} active</Text>
+          </View>
+          {stories.length ? <View style={styles.bentoGrid}>
+            {stories.map((item, index) => (
+              <TouchableOpacity key={String(item._id)} style={[styles.storyTile, index === 0 && styles.storyTileFeature]} onPress={() => openStory(item)}>
+                <Image source={{ uri: item.imageUrl }} style={styles.storyTileImage} resizeMode="cover" />
+                <View style={styles.storyTileShade} />
+                <View style={styles.storyTileMeta}>
+                  <Text style={styles.storyTileName}>{item.owner?._id === user?._id ? 'Your story' : item.owner?.name || 'Creator'}</Text>
+                  <Text style={styles.storyTileTime}>{remaining(item)}</Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </View> : <View style={styles.emptyBento}><Ionicons name="albums-outline" size={25} color="#8A7666" /><Text style={styles.emptyBentoText}>No active Stories yet. Create the first one below.</Text></View>}
+          <View style={styles.sectionHeading}>
+            <Text style={styles.sectionTitle}>Create a Story</Text>
+            <Text style={styles.sectionHint}>Your moments</Text>
+          </View>
+          <View style={styles.createBento}>
+            <TouchableOpacity onPress={choosePhoneImage} style={styles.phonePicker}>
+              <View style={styles.phoneIcon}><Ionicons name="images-outline" size={25} color="#6D5848" /></View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.phonePickerText}>Choose from phone</Text>
+                <Text style={styles.tileSubtext}>Pick any photo from your device</Text>
+              </View>
+              <Ionicons name="arrow-forward-circle" size={27} color="#8B705B" />
             </TouchableOpacity>
-          )} />
-          <View style={styles.divider} />
-          <Text style={styles.sectionTitle}>Create a Story</Text>
-          <Text style={styles.help}>Choose a photo from your phone or Prompt Foundry Gallery. A separate Story copy is uploaded; your original photo stays safe.</Text>
-          <TouchableOpacity onPress={choosePhoneImage} style={styles.phonePicker}>
-            <Ionicons name="images-outline" size={22} color="#786454" />
-            <Text style={styles.phonePickerText}>Choose from phone</Text>
-          </TouchableOpacity>
-          {phoneImage && <TouchableOpacity onPress={() => setPhoneImage(null)} style={styles.phonePreview}>
-            <Image source={{ uri: phoneImage.uri }} style={styles.phonePreviewImage} resizeMode="contain" />
-            <View style={styles.phonePreviewLabel}><Text style={styles.phonePreviewLabelText}>Phone photo · Change</Text></View>
-          </TouchableOpacity>}
-          <FlatList horizontal showsHorizontalScrollIndicator={false} data={gallery} keyExtractor={(x) => String(x._id)} contentContainerStyle={{ paddingHorizontal: 14, gap: 10 }} ListEmptyComponent={<Text style={styles.muted}>No Prompt Foundry images yet. Choose from phone above.</Text>} renderItem={({ item }) => (
-            <TouchableOpacity onPress={() => { setSelectedImage(item); setPhoneImage(null); }} style={[styles.imagePick, selectedImage?._id === item._id && styles.imageSelected]}>
-              <Image source={{ uri: item.imageUrl }} style={styles.pickImage} resizeMode="contain" />
-              {selectedImage?._id === item._id && <View style={styles.check}><Ionicons name="checkmark-circle" size={24} color={COLORS.primary} /></View>}
-            </TouchableOpacity>
-          )} />
+            {phoneImage && <TouchableOpacity onPress={() => setPhoneImage(null)} style={styles.phonePreview}>
+              <Image source={{ uri: phoneImage.uri }} style={styles.phonePreviewImage} resizeMode="contain" />
+              <View style={styles.phonePreviewLabel}><Text style={styles.phonePreviewLabelText}>Phone photo · Change</Text></View>
+            </TouchableOpacity>}
+            <View style={styles.galleryHeading}><Text style={styles.galleryTitle}>Or choose from Prompt Foundry Gallery</Text><Text style={styles.tileSubtext}>Select an existing creation</Text></View>
+            {gallery.length ? <View style={styles.galleryGrid}>
+              {gallery.map((item, index) => (
+                <TouchableOpacity key={String(item._id)} onPress={() => { setSelectedImage(item); setPhoneImage(null); }} style={[styles.imagePick, selectedImage?._id === item._id && styles.imageSelected, index === 0 && styles.galleryFeature]}>
+                  <Image source={{ uri: item.imageUrl }} style={styles.pickImage} resizeMode="cover" />
+                  {selectedImage?._id === item._id && <View style={styles.check}><Ionicons name="checkmark-circle" size={24} color={COLORS.primary} /></View>}
+                </TouchableOpacity>
+              ))}
+            </View> : <Text style={styles.emptyGallery}>No Prompt Foundry images yet. Choose from phone above.</Text>}
+          </View>
           <View style={styles.form}>
             <TextInput value={caption} onChangeText={setCaption} placeholder="Add a caption (optional)" placeholderTextColor={COLORS.muted} maxLength={240} style={styles.input} />
             <Text style={styles.sectionTitle}>Who can view?</Text>
@@ -210,19 +228,33 @@ const styles = StyleSheet.create({
   sectionTitle: { color: '#59483D', fontSize: 17, fontWeight: '700', paddingHorizontal: 14, paddingTop: 16, paddingBottom: 8 },
   help: { color: '#8A7A6E', fontSize: 12, lineHeight: 18, paddingHorizontal: 14, paddingBottom: 10 },
   muted: { color: '#8A7A6E', fontSize: 12 },
-  storyBubble: { width: 76, alignItems: 'center' },
-  ring: { width: 70, height: 70, borderRadius: 35, borderWidth: 2, borderColor: '#B69A80', padding: 3, backgroundColor: '#E8DED2' },
-  avatar: { width: '100%', height: '100%', borderRadius: 32, backgroundColor: '#E8DED2' },
-  storyName: { color: COLORS.text, fontSize: 11, marginTop: 5, maxWidth: 76 },
-  storyTime: { color: COLORS.muted, fontSize: 9, marginTop: 2 },
-  divider: { height: 1, backgroundColor: COLORS.border, marginTop: 16 },
-  phonePicker: { marginHorizontal: 14, marginBottom: 12, padding: 15, borderRadius: 14, borderWidth: 1, borderColor: '#D6C6B7', borderStyle: 'dashed', backgroundColor: '#F8F4EF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
-  phonePickerText: { color: '#6D5848', fontSize: 13, fontWeight: '700' },
-  phonePreview: { marginHorizontal: 14, marginBottom: 12, height: 190, borderRadius: 14, overflow: 'hidden', backgroundColor: '#EAE2D9', borderWidth: 1, borderColor: '#D6C6B7' },
+  sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 16 },
+  sectionHint: { color: '#9A8879', fontSize: 11, fontWeight: '700', paddingTop: 16 },
+  bentoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 14 },
+  storyTile: { width: '48%', height: 178, borderRadius: 18, overflow: 'hidden', backgroundColor: '#E6DCD1' },
+  storyTileFeature: { width: '100%', height: 214 },
+  storyTileImage: { width: '100%', height: '100%' },
+  storyTileShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(35,27,21,0.18)' },
+  storyTileMeta: { position: 'absolute', left: 12, right: 12, bottom: 12 },
+  storyTileName: { color: '#fff', fontSize: 14, fontWeight: '800' },
+  storyTileTime: { color: 'rgba(255,255,255,0.9)', fontSize: 10, marginTop: 3 },
+  emptyBento: { marginHorizontal: 14, padding: 20, borderRadius: 18, backgroundColor: '#EAE1D7', alignItems: 'center', gap: 8 },
+  emptyBentoText: { color: '#806E60', fontSize: 12, textAlign: 'center' },
+  createBento: { marginHorizontal: 14, padding: 12, borderRadius: 22, backgroundColor: '#EAE1D7', borderWidth: 1, borderColor: '#E0D4C8' },
+  phonePicker: { padding: 15, borderRadius: 16, backgroundColor: '#F8F4EF', flexDirection: 'row', alignItems: 'center', gap: 12 },
+  phoneIcon: { width: 48, height: 48, borderRadius: 15, backgroundColor: '#E9DED2', alignItems: 'center', justifyContent: 'center' },
+  phonePickerText: { color: '#59483D', fontSize: 14, fontWeight: '800' },
+  tileSubtext: { color: '#958374', fontSize: 11, marginTop: 4 },
+  phonePreview: { marginTop: 12, height: 210, borderRadius: 16, overflow: 'hidden', backgroundColor: '#EAE2D9' },
   phonePreviewImage: { width: '100%', height: '100%' },
   phonePreviewLabel: { position: 'absolute', right: 8, bottom: 8, backgroundColor: 'rgba(248,244,239,0.94)', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20 },
   phonePreviewLabelText: { color: '#6D5848', fontSize: 11, fontWeight: '700' },
-  imagePick: { width: 112, height: 142, borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: '#D8CABC', backgroundColor: '#EAE2D9' },
+  galleryHeading: { paddingHorizontal: 3, paddingTop: 16, paddingBottom: 10 },
+  galleryTitle: { color: '#59483D', fontSize: 13, fontWeight: '800' },
+  galleryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  imagePick: { width: '31.8%', aspectRatio: 0.82, borderRadius: 13, overflow: 'hidden', borderWidth: 1, borderColor: '#D8CABC', backgroundColor: '#EAE2D9' },
+  galleryFeature: { width: '65%', aspectRatio: 1.32 },
+  emptyGallery: { color: '#8A7A6E', fontSize: 12, padding: 10 },
   imageSelected: { borderColor: COLORS.primary, borderWidth: 3 },
   pickImage: { width: '100%', height: '100%', backgroundColor: '#EAE2D9' },
   check: { position: 'absolute', top: 6, right: 6, backgroundColor: '#fff', borderRadius: 20 },
