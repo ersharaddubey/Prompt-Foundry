@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Image, TouchableOpacity, Pressable, StyleSheet, ActivityIndicator, Alert, TextInput, Modal, ScrollView, Animated } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { View, Text, Image, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, TextInput, Modal, ScrollView } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
@@ -8,10 +8,9 @@ import { Ionicons } from '@expo/vector-icons';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
-import { groupStories, ownerIdOf, timeLeft, MAX_STORY_IMAGES } from '../utils/storyGroups';
+import { groupStoriesForViewer, ownerIdOf, timeLeft, MAX_STORY_IMAGES } from '../utils/storyGroups';
+import StoryViewer from '../components/StoryViewer';
 import { compressForUpload } from '../utils/imageCompress';
-
-const SLIDE_MS = 6000;
 
 export default function StoriesScreen() {
   const router = useRouter();
@@ -31,12 +30,8 @@ export default function StoriesScreen() {
   const [progressText, setProgressText] = useState('');
   const [loading, setLoading] = useState(true);
   const [viewer, setViewer] = useState(null); // { ownerId, slides, index }
-  const viewedRef = useRef(new Set());
-  const progress = useRef(new Animated.Value(0)).current;
-  const goNextRef = useRef(() => {});
-
-  const groups = useMemo(() => groupStories(stories), [stories]);
   const myId = String(user?._id || '');
+  const groups = useMemo(() => groupStoriesForViewer(stories, myId).all, [stories, myId]);
 
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
@@ -116,7 +111,8 @@ export default function StoriesScreen() {
     setCreating(true);
     const created = [];
     try {
-      const base = { caption: caption.trim(), audience, viewerIds: audience === 'selected' ? selectedPeople : [] };
+      const batchId = `${myId}-${Date.now().toString(36)}`; // every Share = its own circle for me
+      const base = { batchId, caption: caption.trim(), audience, viewerIds: audience === 'selected' ? selectedPeople : [] };
       // One request per image keeps every upload small; the slides appear together as one Story in order.
       for (let i = 0; i < picked.length; i += 1) {
         const label = `${i + 1} of ${picked.length}`;
@@ -162,62 +158,11 @@ export default function StoriesScreen() {
   };
 
   // ---------- viewer ----------
-  const openGroup = (group) => {
-    progress.setValue(0);
-    setViewer({ ownerId: group.ownerId, name: group.owner?.name, slides: group.slides, index: 0 });
-  };
+  const openGroup = (group) => setViewer({ ownerId: group.ownerId, name: group.owner?.name, slides: group.slides, index: 0 });
 
-  const closeViewer = () => {
-    progress.stopAnimation();
+  const onViewerClose = (viewed) => {
     // Selected-audience Stories I have viewed no longer need to be listed for me.
-    const viewed = viewedRef.current;
-    if (viewed.size) {
-      setStories((current) => current.filter((x) => !viewed.has(String(x._id)) || x.audience === 'public' || ownerIdOf(x) === myId));
-      viewed.clear();
-    }
-    setViewer(null);
-  };
-
-  const goNext = () => {
-    if (!viewer) return;
-    if (viewer.index >= viewer.slides.length - 1) closeViewer();
-    else setViewer({ ...viewer, index: viewer.index + 1 });
-  };
-  const goPrev = () => {
-    if (viewer) setViewer({ ...viewer, index: Math.max(0, viewer.index - 1) });
-  };
-  goNextRef.current = goNext;
-
-  const slide = viewer ? viewer.slides[viewer.index] : null;
-  const isMine = viewer ? viewer.ownerId === myId : false;
-
-  // Record the view and run the progress bar for the current slide.
-  useEffect(() => {
-    if (!slide) return undefined;
-    if (!isMine) {
-      viewedRef.current.add(String(slide._id));
-      api.post('/stories/' + slide._id + '/view').catch(() => {});
-    }
-    progress.setValue(0);
-    const anim = Animated.timing(progress, { toValue: 1, duration: SLIDE_MS, useNativeDriver: false });
-    anim.start(({ finished }) => { if (finished) goNextRef.current(); });
-    return () => anim.stop();
-  }, [slide?._id]);
-
-  const deleteSlide = () => {
-    if (!viewer || !isMine || !slide) return;
-    Alert.alert('Delete this photo?', viewer.slides.length > 1 ? 'Only this photo is removed from your Story.' : 'Your Story will be removed.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: async () => {
-        try {
-          await api.delete('/stories/' + slide._id);
-          setStories((current) => current.filter((x) => x._id !== slide._id));
-          const rest = viewer.slides.filter((x) => x._id !== slide._id);
-          if (!rest.length) { progress.stopAnimation(); setViewer(null); }
-          else setViewer({ ...viewer, slides: rest, index: Math.min(viewer.index, rest.length - 1) });
-        } catch (e) { Alert.alert('Could not delete Story', e.response?.data?.message || e.message); }
-      } },
-    ]);
+    if (viewed.size) setStories((current) => current.filter((x) => !viewed.has(String(x._id)) || x.audience === 'public' || ownerIdOf(x) === myId));
   };
 
   const cantShare = creating || preparing || !picked.length;
@@ -239,7 +184,7 @@ export default function StoriesScreen() {
             {groups.map((group, index) => {
               const count = group.slides.length;
               return (
-                <TouchableOpacity key={group.ownerId} style={[styles.storyTile, index === 0 && styles.storyTileFeature]} onPress={() => openGroup(group)} activeOpacity={0.9}>
+                <TouchableOpacity key={group.batchKey} style={[styles.storyTile, index === 0 && styles.storyTileFeature]} onPress={() => openGroup(group)} activeOpacity={0.9}>
                   <Image source={{ uri: group.cover.imageUrl }} style={styles.storyTileImage} resizeMode="cover" />
                   <View style={styles.storyTileShade} />
                   {count > 1 && <View style={styles.tileSegments}>
@@ -337,32 +282,7 @@ export default function StoriesScreen() {
         </View>
       </Modal>
 
-      <Modal visible={!!viewer} animationType="fade" statusBarTranslucent onRequestClose={closeViewer}>
-        {viewer && slide && <View style={styles.viewer}>
-          <Image source={{ uri: slide.imageUrl }} style={styles.viewerImage} resizeMode="contain" />
-          {/* tap left = previous, tap right = next */}
-          <View style={styles.tapZones}>
-            <Pressable style={styles.tapPrev} onPress={goPrev} accessibilityLabel="Previous photo" />
-            <Pressable style={styles.tapNext} onPress={goNext} accessibilityLabel="Next photo" />
-          </View>
-          <View style={[styles.viewerTop, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
-            <View style={styles.progressRow} pointerEvents="none">
-              {viewer.slides.map((s, i) => (
-                <View key={String(s._id)} style={styles.progress}>
-                  {i < viewer.index ? <View style={styles.progressFill} />
-                    : i === viewer.index ? <Animated.View style={[styles.progressFill, { width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} /> : null}
-                </View>
-              ))}
-            </View>
-            <View style={styles.viewerHeader}>
-              <Text style={styles.viewerName} numberOfLines={1}>{viewer.name || 'Story'} · {timeLeft(slide.expiresAt)}{viewer.slides.length > 1 ? ` · ${viewer.index + 1}/${viewer.slides.length}` : ''}</Text>
-              <TouchableOpacity onPress={closeViewer} style={styles.viewerClose}><Ionicons name="close" size={28} color="#111111" /></TouchableOpacity>
-            </View>
-          </View>
-          {!!slide.caption && <View style={[styles.captionWrap, { bottom: insets.bottom + (isMine ? 82 : 24) }]} pointerEvents="none"><Text style={styles.viewerCaption}>{slide.caption}</Text></View>}
-          {isMine && <TouchableOpacity onPress={deleteSlide} style={[styles.deleteStory, { bottom: insets.bottom + 22 }]}><Ionicons name="trash-outline" size={20} color="#fff" /><Text style={styles.deleteText}>{viewer.slides.length > 1 ? 'Delete this photo' : 'Delete Story'}</Text></TouchableOpacity>}
-        </View>}
-      </Modal>
+      <StoryViewer viewer={viewer} setViewer={setViewer} myId={myId} onClose={onViewerClose} onSlideDeleted={(id) => setStories((c) => c.filter((x) => x._id !== id))} />
     </View>
   );
 }

@@ -6,6 +6,8 @@ const storySchema = new mongoose.Schema({
   storageProvider: { type: String, enum: ['imagekit'], default: 'imagekit' },
   storageFileId: { type: String, required: true },
   storagePath: { type: String, default: '' },
+  // All photos shared together in one upload share a batchId, so the owner sees one circle per upload.
+  batchId: { type: String, default: '', index: true },
   caption: { type: String, maxlength: 240, default: '' },
   audience: { type: String, enum: ['public', 'selected'], required: true, index: true },
   eligibleViewerIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],

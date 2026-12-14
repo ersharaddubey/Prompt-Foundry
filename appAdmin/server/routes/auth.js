@@ -42,10 +42,27 @@ async function storeAvatar(file) {
   return result.url;
 }
 
+const PROFILE_ID_RE = /^[a-z0-9_.]{3,24}$/;
+
+// Give every profile a unique ID (e.g. "sharad4821"); users can edit it later.
+async function ensureProfileId(user) {
+  if (user.profileId) return user;
+  const base = (user.name || 'user').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14) || 'user';
+  for (let i = 0; i < 8; i += 1) {
+    const candidate = `${base}${Math.floor(1000 + Math.random() * 9000)}`;
+    if (!(await User.exists({ profileId: candidate }))) {
+      user.profileId = candidate;
+      try { await user.save(); return user; } catch (_) { user.profileId = undefined; }
+    }
+  }
+  return user;
+}
+
 function publicUser(user) {
   return {
     _id: user._id,
     name: user.name,
+    profileId: user.profileId || '',
     email: user.email,
     avatar: user.avatar || '',
     credits: user.credits,
@@ -74,10 +91,12 @@ router.post('/register', async (req, res) => {
     }
 
     const user = await User.create({ name, email, password });
+    await ensureProfileId(user);
 
     res.status(201).json({
       _id: user._id,
       name: user.name,
+      profileId: user.profileId || '',
       email: user.email,
       avatar: user.avatar || '',
       credits: user.credits,
@@ -96,9 +115,11 @@ router.post('/login', async (req, res) => {
 
     const user = await User.findOne({ email });
     if (user && (await user.comparePassword(password))) {
+      await ensureProfileId(user);
       res.json({
         _id: user._id,
         name: user.name,
+        profileId: user.profileId || '',
         email: user.email,
         avatar: user.avatar || '',
         credits: user.credits,
@@ -124,6 +145,7 @@ router.get('/me', async (req, res) => {
     const user = await User.findById(decoded.id).select('-password').populate('favorites');
     if (!user) return res.status(404).json({ message: 'User not found' });
 
+    await ensureProfileId(user);
     res.json(user);
   } catch (error) {
     res.status(401).json({ message: 'Not authorized' });
@@ -136,15 +158,26 @@ router.patch('/profile', protect, async (req, res) => {
     const user = await User.findById(req.user._id);
     if (!user) return res.status(404).json({ message: 'User not found' });
 
-    const name = String(req.body.name || '').trim();
+    const name = String(req.body.name ?? user.name).trim();
     if (!name || name.length < 2) {
       return res.status(400).json({ message: 'Name must be at least 2 characters' });
     }
     if (name.length > 60) {
       return res.status(400).json({ message: 'Name is too long' });
     }
-
     user.name = name;
+
+    if (req.body.profileId !== undefined) {
+      const pid = String(req.body.profileId || '').trim().toLowerCase().replace(/^@/, '');
+      if (!PROFILE_ID_RE.test(pid)) {
+        return res.status(400).json({ message: 'Profile ID must be 3-24 characters: letters, numbers, _ or .' });
+      }
+      if (pid !== user.profileId && (await User.exists({ profileId: pid, _id: { $ne: user._id } }))) {
+        return res.status(409).json({ message: 'This Profile ID is already taken.' });
+      }
+      user.profileId = pid;
+    }
+    await ensureProfileId(user);
     await user.save();
     res.json(publicUser(user));
   } catch (error) {

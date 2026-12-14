@@ -28,6 +28,7 @@ export default function ProfileScreen() {
   const bottomPad = 70 + Math.max(insets.bottom, Platform.OS === 'android' ? 16 : 8);
 
   const [editOpen, setEditOpen] = useState(false);
+  const [editProfileId, setEditProfileId] = useState('');
   const [editName, setEditName] = useState('');
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -80,8 +81,19 @@ export default function ProfileScreen() {
     );
   }
 
+  useEffect(() => {
+    if (!user || user.profileId) return;
+    api.get('/auth/me').then(({ data }) => { if (data?.profileId) updateUser({ profileId: data.profileId }); }).catch(() => {});
+  }, [user?._id, user?.profileId]);
+
+  const inviteFriends = () => {
+    const idLine = user?.profileId ? `\nMy Profile ID: @${user.profileId}` : '';
+    Share.share({ message: `Create and explore AI images with Prompt Foundry!${idLine}\nAdd me as a friend using this ID.` });
+  };
+
   const openEdit = () => {
     setEditName(user.name || '');
+    setEditProfileId(user.profileId || '');
     setEditOpen(true);
   };
 
@@ -135,9 +147,10 @@ export default function ProfileScreen() {
     }
     setSaving(true);
     try {
-      const { data } = await api.patch('/auth/profile', { name });
+      const { data } = await api.patch('/auth/profile', { name, profileId: editProfileId });
       await updateUser({
         name: data.name,
+        profileId: data.profileId,
         avatar: data.avatar,
         email: data.email,
         credits: data.credits,
@@ -227,6 +240,7 @@ export default function ProfileScreen() {
         <Text style={styles.avatarHint}>Tap photo to change</Text>
 
         <Text style={styles.name}>{user.name || 'User'}</Text>
+        {!!user.profileId && <Text style={styles.email}>@{user.profileId}</Text>}
         <Text style={styles.email}>{user.email}</Text>
 
         <View style={styles.statsRow}>
@@ -314,7 +328,7 @@ export default function ProfileScreen() {
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.menuItem} onPress={() => Share.share({ message: 'Create and explore AI images with Prompt Foundry!' })}>
+        <TouchableOpacity style={styles.menuItem} onPress={inviteFriends}>
           <Ionicons name="people-outline" size={22} color={COLORS.primary} />
           <Text style={styles.menuText}>Invite Friends</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
@@ -375,6 +389,18 @@ export default function ProfileScreen() {
                 {uploadingAvatar ? 'Uploading…' : 'Change photo'}
               </Text>
             </TouchableOpacity>
+
+            <Text style={styles.inputLabel}>Profile ID</Text>
+            <TextInput
+              style={styles.input}
+              value={editProfileId}
+              onChangeText={(v) => setEditProfileId(v.toLowerCase().replace(/[^a-z0-9_.]/g, ''))}
+              placeholder="your_id (3-24: letters, numbers, _ .)"
+              placeholderTextColor={COLORS.placeholder}
+              autoCapitalize="none"
+              autoCorrect={false}
+              maxLength={24}
+            />
 
             <Text style={styles.inputLabel}>Name</Text>
             <TextInput
