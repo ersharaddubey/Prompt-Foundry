@@ -155,12 +155,12 @@ export default function StoriesScreen() {
           </View>
           <View style={styles.createBento}>
             <TouchableOpacity onPress={choosePhoneImage} style={styles.phonePicker}>
-              <View style={styles.phoneIcon}><Ionicons name="images-outline" size={25} color="#6D5848" /></View>
+              <View style={styles.phoneIcon}><Ionicons name="images-outline" size={25} color="#222222" /></View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.phonePickerText}>Choose from phone</Text>
                 <Text style={styles.tileSubtext}>Pick any photo from your device</Text>
               </View>
-              <Ionicons name="arrow-forward-circle" size={27} color="#8B705B" />
+              <Ionicons name="arrow-forward-circle" size={27} color="#111111" />
             </TouchableOpacity>
             {phoneImage && <TouchableOpacity onPress={() => setPhoneImage(null)} style={styles.phonePreview}>
               <Image source={{ uri: phoneImage.uri }} style={styles.phonePreviewImage} resizeMode="contain" />
@@ -209,7 +209,7 @@ export default function StoriesScreen() {
             <View style={styles.progress}><View style={styles.progressFill} /></View>
             <View style={styles.viewerHeader}>
               <Text style={styles.viewerName}>{viewer.owner?.name || 'Story'} · {remaining(viewer)}</Text>
-              <TouchableOpacity onPress={() => setViewer(null)} style={styles.viewerClose}><Ionicons name="close" size={28} color="#514237" /></TouchableOpacity>
+              <TouchableOpacity onPress={() => setViewer(null)} style={styles.viewerClose}><Ionicons name="close" size={28} color="#111111" /></TouchableOpacity>
             </View>
           </View>
           {!!viewer.caption && <Text style={[styles.viewerCaption, { bottom: insets.bottom + 24 }]}>{viewer.caption}</Text>}
@@ -221,13 +221,13 @@ export default function StoriesScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F3EEE7' },
+  container: { flex: 1, backgroundColor: '#F7F7F7' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   icon: { width: 38, height: 38, justifyContent: 'center' },
   title: { color: '#4D4037', fontSize: 21, fontWeight: '600', fontFamily: 'Georgia' },
-  sectionTitle: { color: '#59483D', fontSize: 17, fontWeight: '700', paddingHorizontal: 14, paddingTop: 16, paddingBottom: 8 },
-  help: { color: '#8A7A6E', fontSize: 12, lineHeight: 18, paddingHorizontal: 14, paddingBottom: 10 },
-  muted: { color: '#8A7A6E', fontSize: 12 },
+  sectionTitle: { color: '#111111', fontSize: 17, fontWeight: '700', paddingHorizontal: 14, paddingTop: 16, paddingBottom: 8 },
+  help: { color: '#777777', fontSize: 12, lineHeight: 18, paddingHorizontal: 14, paddingBottom: 10 },
+  muted: { color: '#777777', fontSize: 12 },
   sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 16 },
   sectionHint: { color: '#9A8879', fontSize: 11, fontWeight: '700', paddingTop: 16 },
   bentoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 14 },
@@ -238,25 +238,25 @@ const styles = StyleSheet.create({
   storyTileMeta: { position: 'absolute', left: 12, right: 12, bottom: 12 },
   storyTileName: { color: '#fff', fontSize: 14, fontWeight: '800' },
   storyTileTime: { color: 'rgba(255,255,255,0.9)', fontSize: 10, marginTop: 3 },
-  emptyBento: { marginHorizontal: 14, padding: 20, borderRadius: 18, backgroundColor: '#EAE1D7', alignItems: 'center', gap: 8 },
+  emptyBento: { marginHorizontal: 14, padding: 20, borderRadius: 18, backgroundColor: '#FFFFFF', alignItems: 'center', gap: 8 },
   emptyBentoText: { color: '#806E60', fontSize: 12, textAlign: 'center' },
-  createBento: { marginHorizontal: 14, padding: 12, borderRadius: 22, backgroundColor: '#EAE1D7', borderWidth: 1, borderColor: '#E0D4C8' },
-  phonePicker: { padding: 15, borderRadius: 16, backgroundColor: '#F8F4EF', flexDirection: 'row', alignItems: 'center', gap: 12 },
+  createBento: { marginHorizontal: 14, padding: 12, borderRadius: 22, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E0D4C8' },
+  phonePicker: { padding: 15, borderRadius: 16, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 12 },
   phoneIcon: { width: 48, height: 48, borderRadius: 15, backgroundColor: '#E9DED2', alignItems: 'center', justifyContent: 'center' },
-  phonePickerText: { color: '#59483D', fontSize: 14, fontWeight: '800' },
+  phonePickerText: { color: '#111111', fontSize: 14, fontWeight: '800' },
   tileSubtext: { color: '#958374', fontSize: 11, marginTop: 4 },
-  phonePreview: { marginTop: 12, height: 210, borderRadius: 16, overflow: 'hidden', backgroundColor: '#EAE2D9' },
+  phonePreview: { marginTop: 12, height: 210, borderRadius: 16, overflow: 'hidden', backgroundColor: '#F1F1F1' },
   phonePreviewImage: { width: '100%', height: '100%' },
   phonePreviewLabel: { position: 'absolute', right: 8, bottom: 8, backgroundColor: 'rgba(248,244,239,0.94)', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20 },
-  phonePreviewLabelText: { color: '#6D5848', fontSize: 11, fontWeight: '700' },
+  phonePreviewLabelText: { color: '#222222', fontSize: 11, fontWeight: '700' },
   galleryHeading: { paddingHorizontal: 3, paddingTop: 16, paddingBottom: 10 },
-  galleryTitle: { color: '#59483D', fontSize: 13, fontWeight: '800' },
+  galleryTitle: { color: '#111111', fontSize: 13, fontWeight: '800' },
   galleryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  imagePick: { width: '30%', aspectRatio: 0.82, borderRadius: 13, overflow: 'hidden', borderWidth: 1, borderColor: '#D8CABC', backgroundColor: '#EAE2D9' },
+  imagePick: { width: '30%', aspectRatio: 0.82, borderRadius: 13, overflow: 'hidden', borderWidth: 1, borderColor: '#E4E4E4', backgroundColor: '#F1F1F1' },
   galleryFeature: { width: '100%', aspectRatio: 1.8 },
-  emptyGallery: { color: '#8A7A6E', fontSize: 12, padding: 10 },
+  emptyGallery: { color: '#777777', fontSize: 12, padding: 10 },
   imageSelected: { borderColor: COLORS.primary, borderWidth: 3 },
-  pickImage: { width: '100%', height: '100%', backgroundColor: '#EAE2D9' },
+  pickImage: { width: '100%', height: '100%', backgroundColor: '#F1F1F1' },
   check: { position: 'absolute', top: 6, right: 6, backgroundColor: '#fff', borderRadius: 20 },
   form: { padding: 14 },
   input: { color: COLORS.text, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, padding: 12, marginBottom: 12 },
@@ -279,10 +279,10 @@ const styles = StyleSheet.create({
   viewerImage: { width: '100%', height: '100%' },
   viewerTop: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 14 },
   progress: { height: 3, backgroundColor: 'rgba(81,66,55,0.22)', borderRadius: 4 },
-  progressFill: { width: '100%', height: 3, backgroundColor: '#8B705B', borderRadius: 4 },
+  progressFill: { width: '100%', height: 3, backgroundColor: '#111111', borderRadius: 4 },
   viewerHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 12 },
-  viewerName: { color: '#514237', fontSize: 14, fontWeight: '800' },
+  viewerName: { color: '#111111', fontSize: 14, fontWeight: '800' },
   viewerClose: { padding: 4 },
-  viewerCaption: { position: 'absolute', left: 18, right: 18, color: '#514237', fontSize: 15, fontWeight: '600' },
+  viewerCaption: { position: 'absolute', left: 18, right: 18, color: '#111111', fontSize: 15, fontWeight: '600' },
   deleteStory: { position: 'absolute', right: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(0,0,0,0.55)', padding: 12, borderRadius: 24 },
 });
