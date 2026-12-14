@@ -152,7 +152,7 @@ export default function GenerateScreen() {
     function addImportButton(){
       if(!document.body || document.getElementById('pf-import-image')) return;
       var btn=document.createElement('button');btn.id='pf-import-image';btn.textContent='Use generated image in Prompt Foundry';
-      btn.style='position:fixed;z-index:2147483647;bottom:18px;left:5%;width:90%;padding:15px;border:0;border-radius:14px;background:#0d9488;color:white;font-weight:700;font-size:14px;box-shadow:0 4px 18px #0008';
+      btn.style='position:fixed;z-index:2147483647;bottom:18px;left:5%;width:90%;padding:15px;border:0;border-radius:14px;background:#111111;color:white;font-weight:700;font-size:14px;box-shadow:0 4px 18px #0008';
       btn.onclick=function(){
         var imgs=Array.from(document.images).filter(function(im){var r=im.getBoundingClientRect();return im.src && r.width>180 && r.height>180 && r.bottom>0 && r.top<innerHeight;});
         imgs.sort(function(a,b){return (b.naturalWidth*b.naturalHeight)-(a.naturalWidth*a.naturalHeight);});
@@ -403,14 +403,14 @@ export default function GenerateScreen() {
                   <Ionicons name={selectedProvider === 'AI Horde' ? 'radio-button-on' : 'radio-button-off'} size={21} color={COLORS.primary} />
                 </TouchableOpacity>
                 {['Grok', 'Gemini', 'ChatGPT Images', 'Bing Image Creator', 'Adobe Firefly', 'Leonardo AI', 'Ideogram', 'Krea', 'Canva AI', 'Playground'].map((provider) => (
-                  <View key={provider} style={styles.providerOptionDisabled}>
-                    <View style={styles.optionIconDisabled}><Ionicons name="globe-outline" size={19} color={COLORS.primary} /></View>
+                  <View key={provider} style={styles.providerOptionAvailable}>
+                    <View style={styles.optionIconAvailable}><Ionicons name="globe-outline" size={19} color={COLORS.primary} /></View>
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.optionTitleDisabled}>{provider}</Text>
-                      <Text style={styles.optionSub}>Open website inside app · sign in if needed</Text>
+                      <Text style={styles.optionTitleAvailable}>{provider}</Text>
+                      <Text style={styles.optionSub}>Open inside Prompt Foundry · Login to generate</Text>
                     </View>
                     <TouchableOpacity style={styles.connectButton} onPress={() => openProvider(provider)}>
-                      <Text style={styles.connectButtonText}>Connect / Open</Text>
+                      <Text style={styles.connectButtonText}>Login & Open</Text>
                     </TouchableOpacity>
                   </View>
                 ))}
@@ -471,7 +471,7 @@ export default function GenerateScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: 'transparent' },
+  container: { flex: 1, backgroundColor: COLORS.bg },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
   title: { fontSize: 22, fontWeight: '800', color: COLORS.text },
   galleryLink: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: COLORS.card },
@@ -502,11 +502,11 @@ const styles = StyleSheet.create({
   errorBox: { backgroundColor: 'rgba(239,68,68,0.12)', borderColor: 'rgba(239,68,68,0.35)', borderWidth: 1, borderRadius: 10, padding: 12, marginBottom: 12 },
   errorText: { color: COLORS.danger, fontSize: 13 },
   queueMessage: { color: COLORS.muted, fontSize: 12, lineHeight: 18, marginBottom: 12, textAlign: 'center' },
-  genBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 16, marginBottom: 12 },
+  genBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#111111', borderRadius: 28, paddingVertical: 16, marginBottom: 12 },
   genBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
   loginHint: { textAlign: 'center', color: COLORS.primary, marginBottom: 16, fontSize: 13 },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'flex-end' },
-  providerSheet: { backgroundColor: '#14212B', borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 28, borderWidth: 1, borderColor: COLORS.border },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.48)', justifyContent: 'flex-end' },
+  providerSheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 28, borderWidth: 1, borderColor: COLORS.border },
   modalHandle: { alignSelf: 'center', width: 46, height: 4, borderRadius: 3, backgroundColor: COLORS.muted, opacity: 0.6, marginBottom: 18 },
   modalHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
   modalTitle: { color: COLORS.text, fontSize: 20, fontWeight: '800' },
@@ -521,11 +521,11 @@ const styles = StyleSheet.create({
   optionSub: { color: COLORS.muted, fontSize: 11, marginTop: 3 },
   optionStatus: { color: COLORS.success, fontSize: 9, fontWeight: '800', marginTop: 5 },
   comingSoon: { color: COLORS.muted, fontSize: 8, fontWeight: '800' },
-  confirmProviderBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 15, marginTop: 12 },
+  confirmProviderBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#111111', borderRadius: 28, paddingVertical: 15, marginTop: 12 },
   providerFootnote: { color: COLORS.muted, fontSize: 10, lineHeight: 15, textAlign: 'center', marginTop: 10 },
   connectButton: { paddingHorizontal: 10, paddingVertical: 9, borderRadius: 10, backgroundColor: COLORS.primary },
   connectButtonText: { color: '#fff', fontSize: 10, fontWeight: '800' },
-  browserContainer: { flex: 1, backgroundColor: '#0B1117' },
+  browserContainer: { flex: 1, backgroundColor: '#FFFFFF' },
   browserHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   browserIconButton: { padding: 8, borderRadius: 10, backgroundColor: COLORS.card },
   browserTitle: { color: COLORS.text, fontSize: 15, fontWeight: '800' },
@@ -534,7 +534,7 @@ const styles = StyleSheet.create({
   copyPromptText: { color: '#fff', fontSize: 11, fontWeight: '700' },
   browserLoading: { position: 'absolute', zIndex: 2, top: 90, alignSelf: 'center', alignItems: 'center', gap: 8 },
   webView: { flex: 1, backgroundColor: '#fff' },
-  browserFooter: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 9, backgroundColor: '#14212B' },
+  browserFooter: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 9, backgroundColor: '#F4F4F4' },
   browserFooterText: { flex: 1, color: COLORS.muted, fontSize: 9, lineHeight: 13 },
   browserFooterAction: { color: COLORS.primary, fontWeight: '800', fontSize: 11 },
   resultWrap: { marginTop: 8 },
