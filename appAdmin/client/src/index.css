@@ -104,3 +104,8 @@ input, select, textarea { color: var(--pf-text) !important; background: var(--pf
 input::placeholder, textarea::placeholder { color: #8A8A8A !important; }
 button { border-radius: 999px; }
 button:disabled { cursor: not-allowed; opacity: .55; }
+
+/* Neutralize legacy colorful utility backgrounds so every admin page follows the same monochrome palette. */
+[class*="bg-emerald-"], [class*="bg-green-"], [class*="bg-blue-"], [class*="bg-sky-"], [class*="bg-red-"], [class*="bg-rose-"], [class*="bg-amber-"], [class*="bg-yellow-"], [class*="bg-pink-"], [class*="bg-fuchsia-"], [class*="bg-indigo-"], [class*="bg-cyan-"] { background-color: #F1F1F1 !important; background-image: none !important; color: #111111 !important; }
+[class*="text-emerald-"], [class*="text-green-"], [class*="text-blue-"], [class*="text-sky-"], [class*="text-red-"], [class*="text-rose-"], [class*="text-amber-"], [class*="text-yellow-"], [class*="text-pink-"], [class*="text-fuchsia-"], [class*="text-indigo-"], [class*="text-cyan-"] { color: #555555 !important; }
+[class*="border-emerald-"], [class*="border-green-"], [class*="border-blue-"], [class*="border-red-"], [class*="border-amber-"], [class*="border-violet-"] { border-color: #D8D8D8 !important; }
