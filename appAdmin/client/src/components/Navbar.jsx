@@ -3,7 +3,7 @@ import { Search, Sparkles, Heart, LogOut, LayoutDashboard, CreditCard, History, 
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 
-export default function Navbar({ onSearch }) {
+export default function Navbar({ onSearch, adminMode = false }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
@@ -22,7 +22,7 @@ export default function Navbar({ onSearch }) {
             <Sparkles size={18} className="text-white" />
           </div>
           <span className="text-xl font-bold tracking-tight hidden sm:block">
-            somyalaya
+            Prompt Foundry
           </span>
         </Link>
 
@@ -43,42 +43,42 @@ export default function Navbar({ onSearch }) {
         </form>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <Link
+          {!adminMode && <Link
             to="/challenge"
             className="hidden lg:flex items-center gap-1.5 text-sm text-gray-300 hover:text-white px-2 py-2"
           >
             <Trophy size={16} />
             Challenge
-          </Link>
-          <Link
+          </Link>}
+          {!adminMode && <Link
             to="/battle"
             className="hidden lg:flex items-center gap-1.5 text-sm text-gray-300 hover:text-white px-2 py-2"
           >
             <Swords size={16} />
             Battle
-          </Link>
-          <Link
+          </Link>}
+          {!adminMode && <Link
             to="/history"
             className="hidden lg:flex items-center gap-1.5 text-sm text-gray-300 hover:text-white px-2 py-2"
           >
             <History size={16} />
             History
-          </Link>
-          <Link
+          </Link>}
+          {!adminMode && <Link
             to="/pricing"
             className="hidden sm:flex items-center gap-1.5 text-sm text-gray-300 hover:text-white px-3 py-2"
           >
             <CreditCard size={16} />
             Pricing
-          </Link>
+          </Link>}
 
-          <Link
+          {!adminMode && <Link
             to="/generate"
             className="flex items-center gap-1.5 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white px-3 sm:px-4 py-2 rounded-full text-sm font-medium transition"
           >
             <Sparkles size={16} />
             <span className="hidden sm:inline">Generate</span>
-          </Link>
+          </Link>}
 
           {user ? (
             <div className="relative">
@@ -100,13 +100,13 @@ export default function Navbar({ onSearch }) {
                       {user.credits || 0} credits
                     </p>
                   </div>
-                  <Link
+                  {!adminMode && <Link
                     to="/pricing"
                     onClick={() => setMenuOpen(false)}
                     className="flex items-center gap-2 px-4 py-2.5 hover:bg-dark-600 text-sm"
                   >
                     <CreditCard size={16} /> Buy Credits
-                  </Link>
+                  </Link>}
                   <Link
                     to="/favorites"
                     onClick={() => setMenuOpen(false)}
