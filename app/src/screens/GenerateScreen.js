@@ -452,7 +452,14 @@ export default function GenerateScreen() {
               sharedCookiesEnabled
               thirdPartyCookiesEnabled
               allowsBackForwardNavigationGestures
-              setSupportMultipleWindows={false}
+              setSupportMultipleWindows
+              onOpenWindow={(event) => {
+                const targetUrl = event.nativeEvent?.targetUrl;
+                if (typeof targetUrl === 'string' && /^https?:\\/\\//i.test(targetUrl)) {
+                  setBrowserLoading(true);
+                  setBrowserUrl(targetUrl);
+                }
+              }}
               originWhitelist={['http://*', 'https://*']}
             />
             <View style={styles.browserFooter}>
