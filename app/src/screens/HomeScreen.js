@@ -204,7 +204,7 @@ export default function HomeScreen() {
         </View>
         {!!storyError && <TouchableOpacity onPress={fetchStories}><Text style={styles.storyError}>{storyError}</Text></TouchableOpacity>}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.storiesRow}>
-          <TouchableOpacity style={styles.homeStoryItem} onPress={() => router.push('/stories')} activeOpacity={0.85}>
+          <TouchableOpacity style={styles.homeStoryItem} onPress={() => ownStory ? router.push({ pathname: '/stories', params: { storyId: ownStory._id } }) : router.push('/stories')} activeOpacity={0.85}>
             <View style={[styles.homeStoryRing, ownStory && styles.homeStoryRingActive]}>
               {ownStory ? <Image source={{ uri: ownStory.imageUrl }} style={styles.homeStoryImage} resizeMode="cover" /> : <View style={styles.addStoryCircle}><Ionicons name="add" size={25} color="#111" /></View>}
             </View>
