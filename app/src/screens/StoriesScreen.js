@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, Image, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, TextInput, Modal, Pressable, ScrollView } from 'react-native';
+import { View, Text, Image, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, TextInput, Modal, ScrollView } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -158,7 +158,6 @@ export default function StoriesScreen() {
           </View>
           {!!viewer.caption && <Text style={[styles.viewerCaption, { bottom: insets.bottom + 24 }]}>{viewer.caption}</Text>}
           {String(viewer.owner?._id || viewer.owner) === String(user?._id) && <TouchableOpacity onPress={deleteStory} style={[styles.deleteStory, { bottom: insets.bottom + 22 }]}><Ionicons name="trash-outline" size={20} color="#fff" /><Text style={{ color: '#fff', fontWeight: '700' }}>Delete Story</Text></TouchableOpacity>}
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setViewer(null)} />
         </View>}
       </Modal>
     </View>
