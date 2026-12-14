@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   Menu, X, LayoutDashboard, Users, Images, MapPin, FolderOpen,
-  Bell, MessageSquare, Upload,
+  Bell, Upload,
 } from 'lucide-react';
 
 const ITEMS = [
