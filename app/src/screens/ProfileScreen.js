@@ -15,7 +15,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { CrossIndieBanner } from '@crossindie/react-native';
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '../context/AuthContext';
@@ -251,22 +250,12 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        <View style={styles.adSlot}>
-          <CrossIndieBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" visible />
-        </View>
-
         <TouchableOpacity style={styles.menuItem} onPress={openEdit}>
           <Ionicons name="create-outline" size={22} color={COLORS.primary} />
           <Text style={styles.menuText}>Edit Profile</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
-
-        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/gallery')}>
-          <Ionicons name="images-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>My Gallery</Text>
-          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
-        </TouchableOpacity>
 
         <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/moodboards')}>
           <Ionicons name="grid-outline" size={22} color={COLORS.primary} />
@@ -304,24 +293,9 @@ export default function ProfileScreen() {
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/profile-tools?section=stats')}>
-          <Ionicons name="stats-chart-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>Creator Statistics</Text>
-          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
-        </TouchableOpacity>
-
         <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/profile-tools?section=settings')}>
           <Ionicons name="notifications-outline" size={22} color={COLORS.primary} />
           <Text style={styles.menuText}>Notifications & Preferences</Text>
-          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.menuItem}
-          onPress={() => router.push('/favorites')}
-        >
-          <Ionicons name="heart-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>Favorites</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
@@ -351,10 +325,6 @@ export default function ProfileScreen() {
           <Text style={styles.menuText}>Help & Support</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
-
-        <View style={styles.adSlot}>
-          <CrossIndieBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" visible />
-        </View>
 
         <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
           <Ionicons name="log-out-outline" size={20} color={COLORS.danger} />
