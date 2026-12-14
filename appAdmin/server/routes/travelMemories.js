@@ -110,7 +110,7 @@ router.get('/admin/all', protect, async (req, res) => {
     const status = String(req.query.status || 'all');
     const query = status === 'all' ? {} : { status };
     if (req.query.search) query.$or = ['title', 'locationName', 'city', 'country', 'category'].map(k => ({ [k]: { $regex: escapeRegex(req.query.search), $options: 'i' } }));
-    const items = await TravelMemory.find(query).populate('creator', 'name username email avatar').sort({ createdAt: -1 }).limit(500).lean();
+    const items = await TravelMemory.find(query).select('+reports').populate('creator', 'name username email avatar').sort({ createdAt: -1 }).limit(500).lean();
     res.json({ items, total: await TravelMemory.countDocuments(query) });
   } catch (error) { res.status(500).json({ message: error.message }); }
 });

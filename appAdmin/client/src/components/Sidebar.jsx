@@ -11,6 +11,11 @@ const ITEMS = [
   { id: 'travel', label: 'Travel Memories', icon: MapPin },
   { id: 'categories', label: 'Categories', icon: FolderOpen },
   { id: 'notifications', label: 'Notifications', icon: Bell },
+  { id: 'users', label: 'Users', icon: Users },
+  { id: 'stories', label: 'Stories', icon: Images },
+  { id: 'gallery', label: 'User Galleries', icon: Images },
+  { id: 'banners', label: 'Banners', icon: Images },
+  { id: 'limits', label: 'Generation Limits', icon: LayoutDashboard },
   { id: 'wa', label: 'WhatsApp Import', icon: Upload },
 ];
 

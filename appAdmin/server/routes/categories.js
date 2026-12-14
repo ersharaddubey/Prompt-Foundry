@@ -41,12 +41,15 @@ router.post('/', adminGuard, async (req, res) => {
 // Admin: update
 router.put('/:id', adminGuard, async (req, res) => {
   try {
+    const before = await Category.findById(req.params.id);
     const category = await Category.findByIdAndUpdate(
       req.params.id,
       { name: req.body.name, isActive: req.body.isActive, order: req.body.order },
       { new: true }
     );
     if (!category) return res.status(404).json({ message: 'Not found' });
+    // Prompts store the category by name, so a rename has to move them too.
+    if (before && category.name !== before.name) await Prompt.updateMany({ category: before.name }, { category: category.name });
     res.json(category);
   } catch (error) {
     res.status(500).json({ message: error.message });

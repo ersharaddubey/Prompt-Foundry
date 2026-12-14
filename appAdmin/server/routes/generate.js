@@ -7,6 +7,7 @@ import sharp from 'sharp';
 import mongoose from 'mongoose';
 import GeneratedImage from '../models/GeneratedImage.js';
 import GenerationJob from '../models/GenerationJob.js';
+import Setting from '../models/Setting.js';
 import User from '../models/User.js';
 import CommunityPost from '../models/CommunityPost.js';
 import { removeFile } from '../lib/media.js';
@@ -60,15 +61,21 @@ function hordeHeaders() {
   return { apikey: ANONYMOUS_KEY, 'Client-Agent': CLIENT_AGENT, 'Content-Type': 'application/json' };
 }
 
+const LIMITS = { hourly: 3, daily: 10 };
+async function loadLimits() {
+  const s = await Setting.findOne({ key: 'generation' }).lean();
+  Object.assign(LIMITS, { hourly: s?.hourly ?? 3, daily: s?.daily ?? 10 });
+}
+
 function quotaSnapshot(events = [], now = Date.now()) {
   const active = events.filter((e) => e.status !== 'failed' && !(e.status === 'pending' && now - new Date(e.createdAt).getTime() > 9 * 60 * 1000));
   const hour = active.filter((e) => new Date(e.createdAt).getTime() > now - HOUR_MS);
   const day = active.filter((e) => new Date(e.createdAt).getTime() > now - DAY_MS);
-  const nextHour = hour.length >= 3 ? Math.max(0, HOUR_MS - (now - Math.min(...hour.map((e) => new Date(e.createdAt).getTime())))) : 0;
-  const nextDay = day.length >= 10 ? Math.max(0, DAY_MS - (now - Math.min(...day.map((e) => new Date(e.createdAt).getTime())))) : 0;
+  const nextHour = hour.length >= LIMITS.hourly ? Math.max(0, HOUR_MS - (now - Math.min(...hour.map((e) => new Date(e.createdAt).getTime())))) : 0;
+  const nextDay = day.length >= LIMITS.daily ? Math.max(0, DAY_MS - (now - Math.min(...day.map((e) => new Date(e.createdAt).getTime())))) : 0;
   const wait = Math.max(nextHour, nextDay);
-  return { hourlyLimit: 3, dailyLimit: 10, hourlyUsed: hour.length, dailyUsed: day.length,
-    hourlyRemaining: Math.max(0, 3 - hour.length), dailyRemaining: Math.max(0, 10 - day.length),
+  return { hourlyLimit: LIMITS.hourly, dailyLimit: LIMITS.daily, hourlyUsed: hour.length, dailyUsed: day.length,
+    hourlyRemaining: Math.max(0, LIMITS.hourly - hour.length), dailyRemaining: Math.max(0, LIMITS.daily - day.length),
     nextAvailableAt: wait ? new Date(now + wait).toISOString() : null };
 }
 
@@ -99,6 +106,8 @@ async function markUsage(userId, jobId, status) {
     $set: { 'generationUsage.$.status': status },
   });
 }
+
+router.use((_req, _res, next) => loadLimits().then(() => next(), next));
 
 router.get('/provider-status', protect, async (_req, res) => {
   res.json({ provider: 'AI Horde', billing: 'anonymous-community-workers', configured: true, storageProvider: 'ImageKit', storageConfigured: !!(process.env.IMAGEKIT_PUBLIC_KEY && process.env.IMAGEKIT_PRIVATE_KEY && process.env.IMAGEKIT_URL_ENDPOINT) });

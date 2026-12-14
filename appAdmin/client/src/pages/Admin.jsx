@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
+import ManagePanel from '../components/ManagePanel';
 import WaImportPanel from '../components/waimport/WaImportPanel';
 import AnalyticsPanel from '../components/AnalyticsPanel';
 import CommunityModerationPanel from '../components/CommunityModerationPanel';
@@ -91,7 +92,7 @@ export default function Admin() {
 
   const fetchCategories = async () => {
     try {
-      const { data } = await api.get('/categories');
+      const { data } = await api.get('/admin/categories');
       setCategories(data || []);
           } catch (e) {
       console.error(e);
@@ -416,6 +417,15 @@ export default function Admin() {
   };
 
   // —— Categories ——
+  const editCategory = async (c, changes) => {
+    try {
+      await api.put(`/categories/${c._id}`, { name: c.name, isActive: c.isActive, order: c.order, ...changes });
+      window.location.reload();
+    } catch (err) {
+      setMessage(err.response?.data?.message || 'Update failed');
+    }
+  };
+
   const addCategory = async (e) => {
     e.preventDefault();
     if (!newCat.trim()) return;
@@ -508,6 +518,7 @@ export default function Admin() {
           </div>
         )}
 
+        {['users', 'stories', 'gallery', 'banners', 'limits'].includes(tab) && <ManagePanel key={tab} type={tab} />}
         {tab === 'wa' && <WaImportPanel />}
         {tab === 'analytics' && <AnalyticsPanel />}
         {tab === 'community' && <CommunityModerationPanel />}
@@ -628,7 +639,8 @@ export default function Admin() {
                         <p>Visibility: {item.visibility || 'public'} · Submitted: {item.createdAt ? new Date(item.createdAt).toLocaleString() : '—'}</p>
                         <p>Ownership confirmed: {item.ownershipConfirmed ? 'Yes' : 'No'}</p>
                       </div>
-                      <div className="flex flex-wrap gap-2 mt-4">
+                      {item.openReports > 0 && <p className="text-xs text-red-400">Reported by {item.openReports} users: {(item.reports || []).map((r) => r.reason).join(', ')}</p>}
+                        <div className="flex flex-wrap gap-2 mt-4">
                         {item.status !== 'approved' && <button onClick={() => moderateTravelMemory(item._id, 'approve')} className="px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-xs font-medium">Approve</button>}
                         {item.status !== 'rejected' && <button onClick={() => moderateTravelMemory(item._id, 'reject')} className="px-3 py-2 rounded-lg bg-amber-700 hover:bg-amber-600 text-xs font-medium">Reject</button>}
                         {item.status === 'approved' && <button onClick={() => moderateTravelMemory(item._id, 'remove')} className="px-3 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 text-xs font-medium">Remove from feed</button>}
@@ -769,6 +781,11 @@ export default function Admin() {
                   className="flex items-center justify-between bg-dark-800 border border-dark-600 rounded-xl px-4 py-3"
                 >
                   <span className="text-white text-sm">{c.name} <span className="ml-2 text-xs text-gray-400">{categoryCounts[c.name] || 0} images</span></span>
+                  <span className="ml-auto mr-2 flex gap-2 text-xs text-gray-300">
+                    <button onClick={() => { const name = window.prompt('Category name', c.name)?.trim(); if (name) editCategory(c, { name }); }}>Rename</button>
+                    <button onClick={() => { const order = window.prompt('Display order', c.order ?? 0); if (order !== null && !Number.isNaN(Number(order))) editCategory(c, { order: Number(order) }); }}>Order</button>
+                    <button onClick={() => editCategory(c, { isActive: c.isActive === false })}>{c.isActive === false ? 'Show' : 'Hide'}</button>
+                  </span>
                   <button
                     onClick={() => deleteCategory(c._id)}
                     className="p-1.5 rounded-lg hover:bg-red-900/40 text-gray-400 hover:text-red-400"

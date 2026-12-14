@@ -68,7 +68,7 @@ router.get('/admin/all', protect, async (req, res) => {
   try {
     const status = String(req.query.status || 'pending');
     const query = ['pending', 'approved', 'rejected'].includes(status) ? { status } : {};
-    const items = await CommunityPost.find(query).populate('creator', 'name email avatar').sort({ createdAt: -1 }).limit(500).lean();
+    const items = await CommunityPost.find(query).select('+reports').populate('creator', 'name email avatar').sort({ createdAt: -1 }).limit(500).lean();
     res.json({ items: items.map((item) => ({ ...item, likeCount: item.likes?.length || 0 })) });
   } catch (error) { res.status(500).json({ message: error.message }); }
 });

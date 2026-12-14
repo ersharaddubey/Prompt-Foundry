@@ -18,6 +18,7 @@ import communityRoutes from './routes/community.js';
 import storiesRoutes, { storyCronRouter } from './routes/stories.js';
 import inviteRoutes from './routes/invite.js';
 import friendRoutes from './routes/friends.js';
+import adminRoutes from './routes/admin.js';
 import adminAnalyticsRoutes from './routes/adminAnalytics.js';
 import waImportRoutes, { cronRouter as waImportCronRoutes } from './routes/waImport.js';
 
@@ -112,6 +113,7 @@ app.use('/api/invite', inviteRoutes);
 app.use('/api/cron', storyCronRouter);
 app.use('/api/admin/analytics', adminAnalyticsRoutes);
 app.use('/api/admin/wa-import', waImportRoutes);
+app.use('/api/admin', adminRoutes);
 app.use('/api/cron', waImportCronRoutes);
 
 const __filename = fileURLToPath(import.meta.url);

@@ -24,6 +24,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    isBlocked: { type: Boolean, default: false },
     // Public, editable profile ID (like a username). Shown in Invite Friends.
     profileId: {
       type: String,
