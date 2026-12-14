@@ -7,6 +7,7 @@ import Story from '../models/Story.js';
 import GeneratedImage from '../models/GeneratedImage.js';
 import GenerationJob from '../models/GenerationJob.js';
 import CommunityPost from '../models/CommunityPost.js';
+import { resolveImageKitFileId } from '../utils/imagekitFiles.js';
 import { protect } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -166,6 +167,7 @@ router.post('/avatar', protect, upload.single('avatar'), async (req, res) => {
     const uploaded = await storeAvatar(req.file);
     user.avatar = uploaded.url;
     user.avatarFileId = uploaded.fileId || '';
+    user.avatarFilePath = uploaded.filePath || '';
     await user.save();
     res.json(publicUser(user));
   } catch (error) {
@@ -186,6 +188,19 @@ router.delete('/account', protect, async (req, res) => {
 
     // Do not remove the account or database records if an old media record cannot
     // be mapped safely to its cloud asset. This prevents silent orphaning/data loss.
+    const ik = getImageKit();
+    if ((stories.length || images.length || user.avatar) && !ik) return res.status(503).json({ message: 'ImageKit is unavailable. Your account and data were not deleted.' });
+    for (const image of images) {
+      if (!image.storageFileId) {
+        const fileId = await resolveImageKitFileId(ik, { filePath: image.storagePath, url: image.imageUrl });
+        if (fileId) await GeneratedImage.updateOne({ _id: image._id }, { $set: { storageFileId: fileId } });
+        image.storageFileId = fileId || '';
+      }
+    }
+    if (user.avatar && !user.avatarFileId) {
+      const fileId = await resolveImageKitFileId(ik, { filePath: user.avatarFilePath, url: user.avatar, fallbackFolder: '/prompt-foundry-avatars' });
+      if (fileId) { user.avatarFileId = fileId; await user.save(); }
+    }
     const missingStoryFiles = stories.filter((item) => !item.storageFileId);
     const missingImageFiles = images.filter((item) => !item.storageFileId);
     if (missingStoryFiles.length || missingImageFiles.length || (user.avatar && !user.avatarFileId)) {
@@ -197,10 +212,6 @@ router.delete('/account', protect, async (req, res) => {
       });
     }
 
-    const ik = getImageKit();
-    if ((stories.length || images.length || user.avatarFileId) && !ik) {
-      return res.status(503).json({ message: 'ImageKit is unavailable. Your account and data were not deleted.' });
-    }
     const cloudIds = [...stories.map((item) => item.storageFileId), ...images.map((item) => item.storageFileId), ...(user.avatarFileId ? [user.avatarFileId] : [])];
     for (const fileId of [...new Set(cloudIds)]) {
       try {
