@@ -3,6 +3,10 @@ import jwt from 'jsonwebtoken';
 import multer from 'multer';
 import ImageKit from 'imagekit';
 import User from '../models/User.js';
+import Story from '../models/Story.js';
+import GeneratedImage from '../models/GeneratedImage.js';
+import GenerationJob from '../models/GenerationJob.js';
+import CommunityPost from '../models/CommunityPost.js';
 import { protect } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -38,7 +42,7 @@ async function storeAvatar(file) {
     fileName: file.originalname || `avatar-${Date.now()}.jpg`,
     folder: '/prompt-foundry-avatars',
   });
-  return result.url;
+  return result;
 }
 
 function publicUser(user) {
@@ -159,8 +163,9 @@ router.post('/avatar', protect, upload.single('avatar'), async (req, res) => {
     const user = await User.findById(req.user._id);
     if (!user) return res.status(404).json({ message: 'User not found' });
 
-    const url = await storeAvatar(req.file);
-    user.avatar = url;
+    const uploaded = await storeAvatar(req.file);
+    user.avatar = uploaded.url;
+    user.avatarFileId = uploaded.fileId || '';
     await user.save();
     res.json(publicUser(user));
   } catch (error) {
@@ -174,8 +179,47 @@ router.delete('/account', protect, async (req, res) => {
     const user = await User.findById(req.user._id);
     if (!user) return res.status(404).json({ message: 'User not found' });
 
+    const [stories, images] = await Promise.all([
+      Story.find({ owner: user._id }).select('_id storageFileId').lean(),
+      GeneratedImage.find({ user: user._id, isCached: false }).select('_id storageFileId').lean(),
+    ]);
+
+    // Do not remove the account or database records if an old media record cannot
+    // be mapped safely to its cloud asset. This prevents silent orphaning/data loss.
+    const missingStoryFiles = stories.filter((item) => !item.storageFileId);
+    const missingImageFiles = images.filter((item) => !item.storageFileId);
+    if (missingStoryFiles.length || missingImageFiles.length || (user.avatar && !user.avatarFileId)) {
+      return res.status(409).json({
+        message: 'Account deletion is paused because some older cloud images are missing their file IDs. Your account and data are safe; media metadata must be repaired first.',
+        storiesMissingCloudIds: missingStoryFiles.length,
+        galleryImagesMissingCloudIds: missingImageFiles.length,
+        avatarMissingCloudId: !!(user.avatar && !user.avatarFileId),
+      });
+    }
+
+    const ik = getImageKit();
+    if ((stories.length || images.length || user.avatarFileId) && !ik) {
+      return res.status(503).json({ message: 'ImageKit is unavailable. Your account and data were not deleted.' });
+    }
+    const cloudIds = [...stories.map((item) => item.storageFileId), ...images.map((item) => item.storageFileId), ...(user.avatarFileId ? [user.avatarFileId] : [])];
+    for (const fileId of [...new Set(cloudIds)]) {
+      try {
+        await ik.deleteFile(fileId);
+      } catch (cloudError) {
+        if (cloudError?.statusCode !== 404 && cloudError?.response?.status !== 404) {
+          return res.status(503).json({ message: 'Cloud cleanup failed. Your account and database records were preserved; please retry account deletion.' });
+        }
+      }
+    }
+
+    await Promise.all([
+      Story.deleteMany({ owner: user._id }),
+      GeneratedImage.deleteMany({ user: user._id, isCached: false }),
+      GenerationJob.deleteMany({ user: user._id }),
+      CommunityPost.deleteMany({ creator: user._id }),
+    ]);
     await User.findByIdAndDelete(req.user._id);
-    res.json({ message: 'Account deleted successfully' });
+    res.json({ message: 'Account and associated Prompt Foundry data deleted successfully.' });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
