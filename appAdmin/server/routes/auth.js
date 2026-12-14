@@ -198,7 +198,7 @@ router.delete('/account', protect, async (req, res) => {
 
     const [stories, images] = await Promise.all([
       Story.find({ owner: user._id }).select('_id storageFileId').lean(),
-      GeneratedImage.find({ user: user._id, isCached: false }).select('_id storageFileId').lean(),
+      GeneratedImage.find({ user: user._id, isCached: false }).select('_id storageFileId storagePath imageUrl').lean(),
     ]);
 
     // Do not remove the account or database records if an old media record cannot
