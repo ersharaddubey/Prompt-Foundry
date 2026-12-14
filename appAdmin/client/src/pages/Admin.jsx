@@ -337,6 +337,8 @@ export default function Admin() {
   };
 
   const handleCategoryChange = async (id, newCategory) => {
+    const current = prompts.find((item) => item._id === id);
+    if (!current || (current.category || 'Uncategorized') === newCategory) return;
     try {
       const fd = new FormData();
       fd.append('category', newCategory);
@@ -363,7 +365,9 @@ export default function Admin() {
     try {
       const ids = [...selectedPrompts];
       await api.post('/prompts/bulk-category', { ids, category: bulkCategory });
-      setPrompts((items) => items.filter((p) => !ids.includes(p._id)));
+      if ((categoryFilter === '__uncategorized__' ? 'Uncategorized' : categoryFilter) !== bulkCategory) {
+        setPrompts((items) => items.filter((p) => !ids.includes(p._id)));
+      }
       setSelectedPrompts([]);
       setBulkCategory('');
       setMessage('Selected prompts moved to ' + bulkCategory);
@@ -392,6 +396,7 @@ export default function Admin() {
       setNewCat('');
       setMessage('Category added');
       fetchCategories();
+      fetchCategoryCounts();
     } catch (err) {
       setMessage(err.response?.data?.message || 'Failed');
     }
@@ -402,6 +407,7 @@ export default function Admin() {
     try {
       await api.delete(`/categories/${id}`);
       fetchCategories();
+      fetchCategoryCounts();
     } catch (e) {
       console.error(e);
     }
@@ -731,7 +737,7 @@ export default function Admin() {
                   key={c._id}
                   className="flex items-center justify-between bg-dark-800 border border-dark-600 rounded-xl px-4 py-3"
                 >
-                  <span className="text-white text-sm">{c.name}</span>
+                  <span className="text-white text-sm">{c.name} <span className="ml-2 text-xs text-gray-400">{categoryCounts[c.name] || 0} images</span></span>
                   <button
                     onClick={() => deleteCategory(c._id)}
                     className="p-1.5 rounded-lg hover:bg-red-900/40 text-gray-400 hover:text-red-400"
