@@ -16,7 +16,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { CrossIndieBanner } from '@crossindie/react-native';
 import api from '../api/client';
 import { COLORS } from '../constants/config';
@@ -60,8 +60,26 @@ export default function HomeScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const [stories, setStories] = useState([]);
 
   const bottomPad = 70 + Math.max(insets.bottom, Platform.OS === 'android' ? 12 : 0);
+
+  const fetchStories = useCallback(async () => {
+    if (!user?._id) { setStories([]); return; }
+    try {
+      const { data } = await api.get('/stories');
+      setStories(Array.isArray(data?.items) ? data.items : []);
+    } catch (_) {
+      // Keep Home usable if the Stories service is temporarily unavailable.
+    }
+  }, [user?._id]);
+
+  useFocusEffect(useCallback(() => {
+    fetchStories();
+  }, [fetchStories]));
+
+  const ownStory = stories.find((item) => String(item.owner?._id || item.owner) === String(user?._id));
+  const otherStories = stories.filter((item) => String(item.owner?._id || item.owner) !== String(user?._id));
 
   const fetchCategories = async () => {
     try {
@@ -175,11 +193,30 @@ export default function HomeScreen() {
         )}
       </View>
 
-      <TouchableOpacity style={styles.storyEntry} onPress={() => router.push("/stories")} activeOpacity={0.85}>
-        <View style={styles.storyEntryIcon}><Ionicons name="add" size={22} color="#fff" /></View>
-        <View style={{ flex: 1 }}><Text style={styles.storyEntryTitle}>Stories</Text><Text style={styles.storyEntrySub}>Share a moment · disappears in 24 hours</Text></View>
-        <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
-      </TouchableOpacity>
+      <View style={styles.storiesSection}>
+        <View style={styles.storiesHeading}>
+          <Text style={styles.storiesTitle}>Stories</Text>
+          <TouchableOpacity onPress={() => router.push('/stories')}>
+            <Text style={styles.seeAllStories}>See all</Text>
+          </TouchableOpacity>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.storiesRow}>
+          <TouchableOpacity style={styles.homeStoryItem} onPress={() => router.push('/stories')} activeOpacity={0.85}>
+            <View style={[styles.homeStoryRing, ownStory && styles.homeStoryRingActive]}>
+              {ownStory ? <Image source={{ uri: ownStory.imageUrl }} style={styles.homeStoryImage} resizeMode="cover" /> : <View style={styles.addStoryCircle}><Ionicons name="add" size={25} color="#111" /></View>}
+            </View>
+            <Text style={styles.homeStoryLabel} numberOfLines={1}>{ownStory ? 'Your story' : 'Add story'}</Text>
+          </TouchableOpacity>
+          {otherStories.map((item) => (
+            <TouchableOpacity key={String(item._id)} style={styles.homeStoryItem} onPress={() => router.push('/stories')} activeOpacity={0.85}>
+              <View style={[styles.homeStoryRing, styles.homeStoryRingActive]}>
+                <Image source={{ uri: item.imageUrl }} style={styles.homeStoryImage} resizeMode="cover" />
+              </View>
+              <Text style={styles.homeStoryLabel} numberOfLines={1}>{item.owner?.name || 'Creator'}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
 
       <View style={styles.searchBox}>
         <Ionicons name="search" size={18} color={COLORS.muted} />
@@ -332,6 +369,17 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontSize: 13,
   },
+  storiesSection: { marginHorizontal: PAD, marginBottom: 14, paddingTop: 4 },
+  storiesHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  storiesTitle: { color: '#111111', fontSize: 16, fontWeight: '800' },
+  seeAllStories: { color: '#555555', fontSize: 12, fontWeight: '700' },
+  storiesRow: { gap: 14, paddingRight: 8 },
+  homeStoryItem: { width: 68, alignItems: 'center' },
+  homeStoryRing: { width: 62, height: 62, borderRadius: 31, padding: 3, borderWidth: 1.5, borderColor: '#D6D6D6', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  homeStoryRingActive: { borderWidth: 2.5, borderColor: '#111111' },
+  homeStoryImage: { width: '100%', height: '100%', borderRadius: 28 },
+  addStoryCircle: { width: '100%', height: '100%', borderRadius: 28, backgroundColor: '#F0F0F0', alignItems: 'center', justifyContent: 'center' },
+  homeStoryLabel: { color: '#222222', fontSize: 10, fontWeight: '600', marginTop: 5, maxWidth: 66, textAlign: 'center' },
   storyEntry: { flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: PAD, marginBottom: 12, padding: 10, borderRadius: 16, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
   storyEntryIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: COLORS.primary, alignItems: "center", justifyContent: "center" },
   storyEntryTitle: { color: COLORS.text, fontSize: 13, fontWeight: "800" },
