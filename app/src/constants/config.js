@@ -1,26 +1,25 @@
-
 export const API_URL = 'https://prompt-foundry-nine.vercel.app/api';
 
 export const COLORS = {
-  bg: '#0B1117',
-  bg2: '#18232E',
-  card: 'rgba(255,255,255,0.08)',
-  cardStrong: 'rgba(255,255,255,0.14)',
-  border: 'rgba(255,255,255,0.18)',
-  primary: '#0D9488',
-  primary2: '#2DD4BF',
-  text: '#ffffff',
-  textSecondary: 'rgba(255,255,255,0.7)',
-  muted: '#9AA8B6',
-  danger: '#ef4444',
-  success: '#4ADE80',
+  bg: '#F7F7F7',
+  bg2: '#EEEEEE',
+  card: '#FFFFFF',
+  cardStrong: '#F1F1F1',
+  border: '#E7E7E7',
+  primary: '#111111',
+  primary2: '#3A3A3A',
+  text: '#111111',
+  textSecondary: '#666666',
+  muted: '#8A8A8A',
+  danger: '#D64545',
+  success: '#238653',
 };
 
 export const GLASS = {
-  backgroundColor: 'rgba(255,255,255,0.12)',
-  borderColor: 'rgba(255,255,255,0.18)',
+  backgroundColor: '#FFFFFF',
+  borderColor: '#E7E7E7',
   borderWidth: 1,
-  borderRadius: 24,
+  borderRadius: 20,
 };
 
-export const GRADIENT_BG = ['#0B1117', '#18232E'];
+export const GRADIENT_BG = ['#FFFFFF', '#F5F5F5'];
