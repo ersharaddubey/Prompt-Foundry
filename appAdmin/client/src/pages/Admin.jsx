@@ -48,7 +48,8 @@ export default function Admin() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('__uncategorized__');
+  const [categoryFilter, setCategoryFilter] = useState('All');
+  const promptsRequestRef = useRef(0);
   const [categoryCounts, setCategoryCounts] = useState({});
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -98,6 +99,7 @@ export default function Admin() {
   };
 
   const fetchPrompts = async () => {
+    const requestId = ++promptsRequestRef.current;
     try {
       setLoading(true);
       const { data } = await api.get('/prompts', {
@@ -108,20 +110,21 @@ export default function Admin() {
           limit: PAGE_SIZE,
         },
       });
+      if (requestId !== promptsRequestRef.current) return;
       setPrompts((current) => page === 1 ? (data.prompts || []) : [...current, ...(data.prompts || [])]);
       setPages(data.pages || 1);
       setTotalPrompts(data.total || 0);
     } catch (e) {
-      console.error(e);
+      if (requestId === promptsRequestRef.current) console.error(e);
     } finally {
-      setLoading(false);
+      if (requestId === promptsRequestRef.current) setLoading(false);
     }
   };
 
   const fetchCategoryCounts = async () => {
     try {
       const { data } = await api.get('/prompts/category-counts');
-      setCategoryCounts({ ...(data.counts || {}), Uncategorized: data.uncategorized || 0 });
+      setCategoryCounts({ ...(data.counts || {}), All: Number(data.total ?? 0), Uncategorized: Number(data.uncategorized ?? 0) });
     } catch (e) { console.error('Could not load category counts', e); }
   };
 
@@ -340,10 +343,14 @@ export default function Admin() {
       const fd = new FormData();
       fd.append('category', newCategory);
       await api.put(`/prompts/${id}`, fd);
-      setPrompts((prev) => prev.filter((p) => p._id !== id));
-      fetchCategoryCounts();
+      if (categoryFilter === 'All') {
+        setPrompts((items) => items.map((item) => item._id === id ? { ...item, category: newCategory } : item));
+      } else {
+        setPrompts((items) => items.filter((item) => item._id !== id));
+      }
+      await fetchCategoryCounts();
     } catch (e) {
-      console.error(e);
+      setMessage(e.response?.data?.message || 'Could not update category');
     }
   };
 
@@ -614,8 +621,11 @@ export default function Admin() {
         {tab === 'prompts' && (
           <>
             <div className="flex flex-wrap gap-2 mb-4 rounded-xl border border-dark-600 bg-dark-800 p-3">
+              <button onClick={() => { setCategoryFilter('All'); setPage(1); setSelectedPrompts([]); }} className={`px-3 py-2 rounded-lg text-sm ${categoryFilter === 'All' ? 'bg-violet-600 text-white' : 'text-gray-300 hover:bg-dark-700'}`}>
+                All Categories <span className="ml-1 text-xs opacity-75">({categoryCounts.All || 0})</span>
+              </button>
               <button onClick={() => { setCategoryFilter('__uncategorized__'); setPage(1); setSelectedPrompts([]); }} className={`px-3 py-2 rounded-lg text-sm ${categoryFilter === '__uncategorized__' ? 'bg-violet-600 text-white' : 'text-gray-300 hover:bg-dark-700'}`}>
-                All Categories <span className="ml-1 text-xs opacity-75">({categoryCounts.Uncategorized || 0})</span>
+                Uncategorized <span className="ml-1 text-xs opacity-75">({categoryCounts.Uncategorized || 0})</span>
               </button>
               {categories.map((c) => (
                 <button key={c._id} onClick={() => { setCategoryFilter(c.name); setPage(1); setSelectedPrompts([]); }} className={`px-3 py-2 rounded-lg text-sm ${categoryFilter === c.name ? 'bg-violet-600 text-white' : 'text-gray-300 hover:bg-dark-700'}`}>
