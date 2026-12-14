@@ -137,7 +137,8 @@ router.post('/:id/view', protect, async (req, res) => {
     if (!story) return res.status(404).json({ message: 'Story is no longer available.' });
     if (String(story.owner) !== String(req.user._id)) {
       await Story.updateOne({ _id: story._id, viewedBy: { $ne: req.user._id } }, { $addToSet: { viewedBy: req.user._id } });
-      await story.reload();
+      const refreshed = await Story.findById(story._id);
+      story.viewedBy = refreshed?.viewedBy || story.viewedBy;
     }
     const allViewed = story.audience === 'selected' && story.eligibleViewerIds.length > 0 &&
       story.eligibleViewerIds.every((id) => story.viewedBy.some((viewerId) => String(viewerId) === String(id)));
