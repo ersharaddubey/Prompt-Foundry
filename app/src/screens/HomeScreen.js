@@ -20,6 +20,7 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { CrossIndieBanner } from '@crossindie/react-native';
 import api from '../api/client';
 import { groupStoriesForViewer, ownerIdOf } from '../utils/storyGroups';
+import Avatar from '../components/Avatar';
 import StoryViewer from '../components/StoryViewer';
 import { COLORS } from '../constants/config';
 import { useAuth } from '../context/AuthContext';
@@ -192,13 +193,8 @@ export default function HomeScreen() {
       <View style={styles.header}>
         <Text style={styles.logo}>Prompt Foundry</Text>
         {user ? (
-          <TouchableOpacity
-            style={styles.avatar}
-            onPress={() => router.push('/profile')}
-          >
-            <Text style={styles.avatarText}>
-              {(user.name || 'U').charAt(0).toUpperCase()}
-            </Text>
+          <TouchableOpacity onPress={() => router.push('/profile')}>
+            <Avatar avatar={user.avatar} name={user.name} size={36} />
           </TouchableOpacity>
         ) : (
           <TouchableOpacity

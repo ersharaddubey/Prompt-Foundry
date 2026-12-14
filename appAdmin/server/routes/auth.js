@@ -1,46 +1,11 @@
 import express from 'express';
 import jwt from 'jsonwebtoken';
-import multer from 'multer';
-import ImageKit from 'imagekit';
 import User from '../models/User.js';
 import { deleteAccountData } from '../lib/deleteAccount.js';
 import { protect } from '../middleware/auth.js';
+import { isValidAvatar } from '../lib/avatars.js';
 
 const router = express.Router();
-
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: (_req, file, cb) =>
-    file.mimetype?.startsWith('image/')
-      ? cb(null, true)
-      : cb(new Error('Only image files are allowed')),
-});
-
-let imagekit;
-function getImageKit() {
-  if (!imagekit) {
-    const { IMAGEKIT_PUBLIC_KEY, IMAGEKIT_PRIVATE_KEY, IMAGEKIT_URL_ENDPOINT } = process.env;
-    if (!IMAGEKIT_PUBLIC_KEY || !IMAGEKIT_PRIVATE_KEY || !IMAGEKIT_URL_ENDPOINT) return null;
-    imagekit = new ImageKit({
-      publicKey: IMAGEKIT_PUBLIC_KEY,
-      privateKey: IMAGEKIT_PRIVATE_KEY,
-      urlEndpoint: IMAGEKIT_URL_ENDPOINT,
-    });
-  }
-  return imagekit;
-}
-
-async function storeAvatar(file) {
-  const ik = getImageKit();
-  if (!ik) throw new Error('ImageKit is not configured on the server.');
-  const result = await ik.upload({
-    file: file.buffer.toString('base64'),
-    fileName: file.originalname || `avatar-${Date.now()}.jpg`,
-    folder: '/prompt-foundry-avatars',
-  });
-  return result.url;
-}
 
 const PROFILE_ID_RE = /^[a-z0-9_.]{3,24}$/;
 
@@ -167,6 +132,12 @@ router.patch('/profile', protect, async (req, res) => {
     }
     user.name = name;
 
+    if (req.body.avatar !== undefined) {
+      // Only built-in cartoon avatars are accepted; photos are never uploaded or stored.
+      if (!isValidAvatar(req.body.avatar)) return res.status(400).json({ message: 'Choose one of the built-in avatars.' });
+      user.avatar = req.body.avatar;
+    }
+
     if (req.body.profileId !== undefined) {
       const pid = String(req.body.profileId || '').trim().toLowerCase().replace(/^@/, '');
       if (!PROFILE_ID_RE.test(pid)) {
@@ -178,23 +149,6 @@ router.patch('/profile', protect, async (req, res) => {
       user.profileId = pid;
     }
     await ensureProfileId(user);
-    await user.save();
-    res.json(publicUser(user));
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-});
-
-// Upload avatar
-router.post('/avatar', protect, upload.single('avatar'), async (req, res) => {
-  try {
-    if (!req.file) return res.status(400).json({ message: 'Avatar image is required' });
-
-    const user = await User.findById(req.user._id);
-    if (!user) return res.status(404).json({ message: 'User not found' });
-
-    const url = await storeAvatar(req.file);
-    user.avatar = url;
     await user.save();
     res.json(publicUser(user));
   } catch (error) {
