@@ -293,6 +293,18 @@ router.post('/edit-image', protect, upload.single('image'), async (req, res) => 
 // ---------- Gallery: user's generated images ----------
 router.get('/gallery', protect, async (req, res) => {
   try {
+    // Retry cloud deletions that failed during a previous Gallery delete attempt.
+    const pendingCleanup = await GeneratedImage.find({ user: req.user._id, isCached: false, cleanupPending: true, storageFileId: { $ne: '' } }).limit(10);
+    for (const pending of pendingCleanup) {
+      try {
+        await imagekit.deleteFile(pending.storageFileId);
+        await GeneratedImage.deleteOne({ _id: pending._id });
+      } catch (cleanupError) {
+        if (cleanupError?.statusCode === 404 || cleanupError?.response?.status === 404) {
+          await GeneratedImage.deleteOne({ _id: pending._id });
+        }
+      }
+    }
     const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
     const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 30, 1), 60);
     const filter = { user: req.user._id, isCached: false };
