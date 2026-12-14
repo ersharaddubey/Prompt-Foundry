@@ -124,12 +124,17 @@ export default function Admin() {
   const fetchCategoryCounts = async () => {
     try {
       const { data } = await api.get('/prompts/category-counts');
-      const counts = data.counts || {};
-      const uncategorized = Number(data.uncategorized ?? 0);
-      // Older deployments may omit total; derive it from every stored category
-      // so All Categories never incorrectly displays zero.
-      const countedTotal = Object.values(counts).reduce((sum, value) => sum + Number(value || 0), 0) + uncategorized;
-      const total = Math.max(Number(data.total ?? 0), countedTotal);
+      const counts = { ...(data.counts || {}) };
+      // Support older API responses that include Uncategorized inside counts,
+      // as well as responses that omit the dedicated uncategorized field.
+      const embeddedUncategorized = Number(counts.Uncategorized ?? counts.uncategorized ?? 0);
+      delete counts.Uncategorized;
+      delete counts.uncategorized;
+      const categoryTotal = Object.values(counts).reduce((sum, value) => sum + Number(value || 0), 0);
+      const total = Math.max(Number(data.total ?? 0), categoryTotal + embeddedUncategorized);
+      const uncategorized = data.uncategorized !== undefined && data.uncategorized !== null
+        ? Number(data.uncategorized)
+        : Math.max(embeddedUncategorized, total - categoryTotal);
       setCategoryCounts({ ...counts, All: total, Uncategorized: uncategorized });
     } catch (e) { console.error('Could not load category counts', e); }
   };
