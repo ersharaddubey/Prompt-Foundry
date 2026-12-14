@@ -45,17 +45,27 @@ async function uploadToImageKit(buffer, fileName) {
   return result.url;
 }
 
-// Admin category counts, including prompts that have not been assigned yet.
+// Admin category counts. Normalize legacy blank, missing and whitespace-only values.
 router.get('/category-counts', async (req, res) => {
   try {
-    const [groups, uncategorized] = await Promise.all([
+    const [groups, total] = await Promise.all([
       Prompt.aggregate([
-        { $match: { category: { $nin: ['', null, 'Uncategorized'] } } },
-        { $group: { _id: '$category', count: { $sum: 1 } } },
+        { $set: { normalizedCategory: { $trim: { input: { $ifNull: ['$category', ''] } } } } },
+        { $group: { _id: '$normalizedCategory', count: { $sum: 1 } } },
       ]),
-      Prompt.countDocuments({ $or: [{ category: 'Uncategorized' }, { category: '' }, { category: null }, { category: { $exists: false } }] }),
+      Prompt.countDocuments({}),
     ]);
-    res.json({ counts: Object.fromEntries(groups.map((item) => [item._id, item.count])), uncategorized });
+    const counts = {};
+    let uncategorized = 0;
+    for (const item of groups) {
+      const name = String(item._id || '').trim();
+      if (!name || name.toLowerCase() === 'uncategorized') {
+        uncategorized += item.count;
+      } else {
+        counts[name] = (counts[name] || 0) + item.count;
+      }
+    }
+    res.json({ counts, uncategorized, total });
   } catch (error) { res.status(500).json({ message: error.message }); }
 });
 
@@ -71,9 +81,100 @@ router.get('/', async (req, res) => {
         : { createdAt: -1 };
 
     if (category === '__uncategorized__') {
+      query.$expr = {
+        $in: [
+          { $toLower: { $trim: { input: { $ifNull: ['$category', ''] } } } },
+          ['', 'uncategorized'],
+        ],
+      };
+    } else if (category && category !== 'All' && category !== 'All Prompts') {
+      query.category = { $regex: `^${String(category).replace(/[.*+?^${}()|[\]\\]/g, '\\    if (category === '__uncategorized__') {
       query.$or = [{ category: 'Uncategorized' }, { category: '' }, { category: null }, { category: { $exists: false } }];
     } else if (category && category !== 'All' && category !== 'All Prompts') {
       query.category = category;
+    }')}import express from 'express';
+import mongoose from 'mongoose';
+import multer from 'multer';
+import ImageKit from 'imagekit';
+import Prompt from '../models/Prompt.js';
+import { protect } from '../middleware/auth.js';
+
+const router = express.Router();
+
+const storage = multer.memoryStorage();
+const upload = multer({
+  storage,
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype.startsWith('image/')) cb(null, true);
+    else cb(new Error('Only image files allowed'), false);
+  },
+});
+
+let imagekit = null;
+function getImageKit() {
+  if (imagekit) return imagekit;
+  const publicKey = process.env.IMAGEKIT_PUBLIC_KEY;
+  const privateKey = process.env.IMAGEKIT_PRIVATE_KEY;
+  const urlEndpoint = process.env.IMAGEKIT_URL_ENDPOINT;
+  if (!publicKey || !privateKey || !urlEndpoint) {
+    return null;
+  }
+  imagekit = new ImageKit({ publicKey, privateKey, urlEndpoint });
+  return imagekit;
+}
+
+async function uploadToImageKit(buffer, fileName) {
+  const ik = getImageKit();
+  if (!ik) {
+    throw new Error(
+      'ImageKit not configured. Set IMAGEKIT_PUBLIC_KEY, IMAGEKIT_PRIVATE_KEY, IMAGEKIT_URL_ENDPOINT in .env'
+    );
+  }
+  const result = await ik.upload({
+    file: buffer.toString('base64'),
+    fileName: fileName || `prompt-${Date.now()}.jpg`,
+    folder: '/somyalaya-prompts',
+  });
+  return result.url;
+}
+
+// Admin category counts. Normalize legacy blank, missing and whitespace-only values.
+router.get('/category-counts', async (req, res) => {
+  try {
+    const [groups, total] = await Promise.all([
+      Prompt.aggregate([
+        { $set: { normalizedCategory: { $trim: { input: { $ifNull: ['$category', ''] } } } } },
+        { $group: { _id: '$normalizedCategory', count: { $sum: 1 } } },
+      ]),
+      Prompt.countDocuments({}),
+    ]);
+    const counts = {};
+    let uncategorized = 0;
+    for (const item of groups) {
+      const name = String(item._id || '').trim();
+      if (!name || name.toLowerCase() === 'uncategorized') {
+        uncategorized += item.count;
+      } else {
+        counts[name] = (counts[name] || 0) + item.count;
+      }
+    }
+    res.json({ counts, uncategorized, total });
+  } catch (error) { res.status(500).json({ message: error.message }); }
+});
+
+// Get all prompts
+router.get('/', async (req, res) => {
+  try {
+    const { category, search, page = 1, limit = 24, sort = 'latest' } = req.query;
+    const query = {};
+    const sortOrder = sort === 'popular'
+      ? { uses: -1, likes: -1, createdAt: -1 }
+      : sort === 'featured'
+        ? { isFeatured: -1, createdAt: -1 }
+        : { createdAt: -1 };
+
+, $options: 'i' };
     }
 
     if (search) {
