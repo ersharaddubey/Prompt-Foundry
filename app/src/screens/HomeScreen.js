@@ -92,7 +92,7 @@ export default function HomeScreen() {
   };
 
   const fetchPrompts = useCallback(
-    async (p = 1, reset = false) => {
+    async (p = 1, reset = false, term = search) => {
       try {
         if (reset) {
           setLoading(true);
@@ -103,7 +103,7 @@ export default function HomeScreen() {
         const { data } = await api.get('/prompts', {
           params: {
             category: category === 'All' ? undefined : category,
-            search: search.trim() || undefined,
+            search: term.trim() || undefined,
             page: p,
             limit: 20,
           },
@@ -233,7 +233,7 @@ export default function HomeScreen() {
           <TouchableOpacity
             onPress={() => {
               setSearch('');
-              setTimeout(() => fetchPrompts(1, true), 50);
+              fetchPrompts(1, true, '');
             }}
           >
             <Ionicons name="close-circle" size={18} color={COLORS.muted} />

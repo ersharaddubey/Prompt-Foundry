@@ -16,6 +16,7 @@ import * as Clipboard from 'expo-clipboard';
 import * as SecureStore from 'expo-secure-store';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import api from '../api/client';
+import OptionSheet from '../components/OptionSheet';
 import { COLORS } from '../constants/config';
 import { useAuth } from '../context/AuthContext';
 
@@ -30,6 +31,7 @@ export default function DetailScreen() {
   const [related, setRelated] = useState([]);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [folders, setFolders] = useState(null);
 
   const favIds = new Set(
     (user?.favorites || []).map((f) => (typeof f === 'string' ? f : f?._id)).filter(Boolean)
@@ -77,6 +79,19 @@ export default function DetailScreen() {
     });
   };
 
+  const saveToCollection = async (collectionId, collectionName) => {
+    try {
+      const key = `pf_collections_${user._id}`;
+      const next = folders.map((item) => item.id === collectionId
+        ? { ...item, items: [{ _id: String(prompt._id), title: prompt.title || 'Prompt', imageUrl: prompt.imageUrl || '', category: prompt.category || '' }, ...(item.items || []).filter((saved) => String(saved._id) !== String(prompt._id))] }
+        : item);
+      await SecureStore.setItemAsync(key, JSON.stringify(next));
+      Alert.alert('Saved', `Added to ${collectionName}.`);
+    } catch (error) {
+      Alert.alert('Could not save', error.message || 'Please try again.');
+    }
+  };
+
   const handleAddToCollection = async () => {
     if (!user?._id) { router.push('/login'); return; }
     try {
@@ -90,19 +105,7 @@ export default function DetailScreen() {
         ]);
         return;
       }
-      Alert.alert('Add to Collection', 'Choose a folder', [
-        ...collections.slice(0, 8).map((collection) => ({
-          text: collection.name,
-          onPress: async () => {
-            const next = collections.map((item) => item.id === collection.id
-              ? { ...item, items: [{ _id: String(prompt._id), title: prompt.title || 'Prompt', imageUrl: prompt.imageUrl || '', category: prompt.category || '' }, ...(item.items || []).filter((saved) => String(saved._id) !== String(prompt._id))] }
-              : item);
-            await SecureStore.setItemAsync(key, JSON.stringify(next));
-            Alert.alert('Saved', `Added to ${collection.name}.`);
-          },
-        })),
-        { text: 'Cancel', style: 'cancel' },
-      ]);
+      setFolders(collections);
     } catch (error) {
       Alert.alert('Could not save', error.message || 'Please try again.');
     }
@@ -144,6 +147,12 @@ export default function DetailScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
+      <OptionSheet
+        visible={!!folders}
+        title="Add to Collection"
+        options={(folders || []).map((c) => ({ key: c.id, label: c.name, onPress: () => saveToCollection(c.id, c.name) }))}
+        onClose={() => setFolders(null)}
+      />
       <View style={styles.topBar}>
         <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
           <Ionicons name="arrow-back" size={22} color={COLORS.text} />
