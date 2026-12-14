@@ -102,7 +102,8 @@ body, #root { background: var(--pf-bg); color: var(--pf-text); }
 [class*="border-violet-"] { border-color: #111111 !important; }
 input, select, textarea { color: var(--pf-text) !important; background: var(--pf-surface) !important; border-color: var(--pf-border) !important; }
 input::placeholder, textarea::placeholder { color: #8A8A8A !important; }
-button { border-radius: 999px; }
+button { border-radius: 999px !important; }
+input, select, textarea { border-radius: 12px !important; }
 button:disabled { cursor: not-allowed; opacity: .55; }
 
 /* Neutralize legacy colorful utility backgrounds so every admin page follows the same monochrome palette. */
