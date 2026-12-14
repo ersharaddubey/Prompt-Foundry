@@ -646,7 +646,7 @@ export default function Admin() {
               <button onClick={() => { setCategoryFilter('__uncategorized__'); setPage(1); setSelectedPrompts([]); }} className={`px-3 py-2 rounded-lg text-sm ${categoryFilter === '__uncategorized__' ? 'bg-violet-600 text-white' : 'text-gray-300 hover:bg-dark-700'}`}>
                 Uncategorized <span className="ml-1 text-xs opacity-75">({categoryCounts.Uncategorized || 0})</span>
               </button>
-              {categories.map((c) => (
+              {visibleCategories.map((c) => (
                 <button key={c._id} onClick={() => { setCategoryFilter(c.name); setPage(1); setSelectedPrompts([]); }} className={`px-3 py-2 rounded-lg text-sm ${categoryFilter === c.name ? 'bg-violet-600 text-white' : 'text-gray-300 hover:bg-dark-700'}`}>
                   {c.name} <span className="ml-1 text-xs opacity-75">({categoryCounts[c.name] || 0})</span>
                 </button>
