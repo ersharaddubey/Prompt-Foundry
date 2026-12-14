@@ -1,6 +1,6 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, Image, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, TextInput, Modal, ScrollView } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
@@ -10,6 +10,8 @@ import { COLORS } from '../constants/config';
 
 export default function StoriesScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams();
+  const openedRouteStory = useRef('');
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const [stories, setStories] = useState([]);
@@ -107,6 +109,16 @@ export default function StoriesScreen() {
       }
     } catch (_) {}
   };
+
+  useEffect(() => {
+    const requestedId = String(params.storyId || '');
+    if (!requestedId || openedRouteStory.current === requestedId) return;
+    const requestedStory = stories.find((item) => String(item._id) === requestedId);
+    if (requestedStory) {
+      openedRouteStory.current = requestedId;
+      openStory(requestedStory);
+    }
+  }, [params.storyId, stories]);
 
   const deleteStory = async () => {
     if (!viewer || String(viewer.owner?._id || viewer.owner) !== String(user?._id)) return;
