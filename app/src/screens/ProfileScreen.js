@@ -289,7 +289,7 @@ export default function ProfileScreen() {
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.menuItem} onPress={() => Alert.alert('Help & Support', 'Please use the support option on the Prompt Foundry website or contact the app team.')}>
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/help')}>
           <Ionicons name="help-circle-outline" size={22} color={COLORS.primary} />
           <Text style={styles.menuText}>Help & Support</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
