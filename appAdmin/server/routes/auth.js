@@ -204,7 +204,7 @@ router.delete('/account', protect, async (req, res) => {
     // Do not remove the account or database records if an old media record cannot
     // be mapped safely to its cloud asset. This prevents silent orphaning/data loss.
     const ik = getImageKit();
-    if ((stories.length || images.length || user.avatar) && !ik) return res.status(503).json({ message: 'ImageKit is unavailable. Your account and data were not deleted.' });
+    if ((stories.length || images.length || user.avatar || user.avatarCleanupFileIds?.length) && !ik) return res.status(503).json({ message: 'ImageKit is unavailable. Your account and data were not deleted.' });
     for (const image of images) {
       if (!image.storageFileId) {
         const fileId = await resolveImageKitFileId(ik, { filePath: image.storagePath, url: image.imageUrl });
