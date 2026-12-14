@@ -455,7 +455,7 @@ export default function GenerateScreen() {
               setSupportMultipleWindows
               onOpenWindow={(event) => {
                 const targetUrl = event.nativeEvent?.targetUrl;
-                if (typeof targetUrl === 'string' && /^https?:\\/\\//i.test(targetUrl)) {
+                if (typeof targetUrl === 'string' && (targetUrl.startsWith('https://') || targetUrl.startsWith('http://'))) {
                   setBrowserLoading(true);
                   setBrowserUrl(targetUrl);
                 }
