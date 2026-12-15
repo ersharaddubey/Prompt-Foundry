@@ -4,14 +4,14 @@
     "slug": "prompt-foundry",
     "version": "1.1.2",
     "orientation": "portrait",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "scheme": "somyalaya",
     "android": {
       "package": "com.promptfoundry.app",
       "versionCode": 43,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#F7F7F7"
+        "backgroundColor": "#0E1114"
       },
       "permissions": [
         "INTERNET"
@@ -27,7 +27,7 @@
         {
           "image": "./assets/splash.png",
           "resizeMode": "contain",
-          "backgroundColor": "#F7F7F7"
+          "backgroundColor": "#0E1114"
         }
       ],
       "expo-router",
@@ -37,7 +37,7 @@
         "expo-notifications",
         {
           "icon": "./assets/icon.png",
-          "color": "#0D9488"
+          "color": "#C9CED4"
         }
       ],
       [

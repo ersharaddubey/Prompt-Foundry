@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
   statCard: { alignItems: 'center', backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 14, padding: 22, gap: 8 },
   statNumber: { color: COLORS.text, fontSize: 30, fontWeight: '800' },
   primaryBtn: { backgroundColor: COLORS.primary, padding: 14, borderRadius: 12, alignItems: 'center' },
-  primaryText: { color: '#fff', fontWeight: '700' },
+  primaryText: { color: COLORS.onPrimary, fontWeight: '700' },
   secondaryBtn: { padding: 14, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, alignItems: 'center' },
   info: { color: COLORS.muted, fontSize: 13, lineHeight: 20, marginBottom: 16 },
   createRow: { flexDirection: 'row', gap: 8 },

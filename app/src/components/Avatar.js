@@ -15,7 +15,7 @@ export default function Avatar({ avatar, name = 'U', size = 40, style }) {
   }
   return (
     <View style={[base, { backgroundColor: COLORS.primary }, style]}>
-      <Text style={{ color: '#fff', fontWeight: '800', fontSize: size * 0.42 }}>{(name || 'U').charAt(0).toUpperCase()}</Text>
+      <Text style={{ color: COLORS.onPrimary, fontWeight: '800', fontSize: size * 0.42 }}>{(name || 'U').charAt(0).toUpperCase()}</Text>
     </View>
   );
 }

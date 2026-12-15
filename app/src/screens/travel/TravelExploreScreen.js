@@ -191,7 +191,7 @@ export default function TravelExploreScreen() {
           style={styles.uploadBtn}
           onPress={() => router.push('/travel/upload')}
         >
-          <Ionicons name="cloud-upload-outline" size={20} color="#fff" />
+          <Ionicons name="cloud-upload-outline" size={20} color={COLORS.onPrimary} />
           <Text style={styles.uploadBtnText}>Upload</Text>
         </TouchableOpacity>
       </View>
@@ -289,7 +289,7 @@ export default function TravelExploreScreen() {
                 style={[styles.uploadBtn, { marginTop: 16 }]}
                 onPress={() => router.push('/travel/upload')}
               >
-                <Ionicons name="cloud-upload-outline" size={20} color="#fff" />
+                <Ionicons name="cloud-upload-outline" size={20} color={COLORS.onPrimary} />
                 <Text style={styles.uploadBtnText}>Upload Travel Memory</Text>
               </TouchableOpacity>
             </View>
@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 20,
   },
-  uploadBtnText: { color: '#fff', fontWeight: '600', fontSize: 13 },
+  uploadBtnText: { color: COLORS.onPrimary, fontWeight: '600', fontSize: 13 },
   searchRow: {
     flexDirection: 'row',
     alignItems: 'center',

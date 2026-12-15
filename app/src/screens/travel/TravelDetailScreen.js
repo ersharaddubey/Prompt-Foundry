@@ -210,7 +210,7 @@ export default function TravelDetailScreen() {
         </View>
 
         <TouchableOpacity style={styles.aiBtn} onPress={createWithAI}>
-          <Ionicons name="sparkles" size={20} color="#fff" />
+          <Ionicons name="sparkles" size={20} color={COLORS.onPrimary} />
           <Text style={styles.aiBtnText}>Create with AI</Text>
         </TouchableOpacity>
 
@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { color: '#fff', fontWeight: '700', fontSize: 18 },
+  avatarText: { color: COLORS.onPrimary, fontWeight: '700', fontSize: 18 },
   creatorName: { color: COLORS.text, fontWeight: '600' },
   creatorMeta: { color: COLORS.muted, fontSize: 12, marginTop: 2 },
   actions: { flexDirection: 'row', gap: 16, marginTop: 16 },
@@ -303,7 +303,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  aiBtnText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  aiBtnText: { color: COLORS.onPrimary, fontWeight: '700', fontSize: 16 },
   supportTitle: { color: COLORS.text, fontWeight: '700', marginTop: 28, marginBottom: 10 },
   supportRow: { flexDirection: 'row', gap: 10 },
   supportBtn: {

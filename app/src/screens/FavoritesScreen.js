@@ -174,5 +174,5 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 12,
   },
-  btnText: { color: '#fff', fontWeight: '700' },
+  btnText: { color: COLORS.onPrimary, fontWeight: '700' },
 });
