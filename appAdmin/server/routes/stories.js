@@ -8,7 +8,7 @@ import GeneratedImage from '../models/GeneratedImage.js';
 import Story from '../models/Story.js';
 import User from '../models/User.js';
 import { protect } from '../middleware/auth.js';
-import { friendIds } from '../lib/friends.js';
+import { followingIds, followerIds } from '../lib/follow.js';
 import { escapeRegex } from '../lib/regex.js';
 import { cronOrAdmin } from '../middleware/adminOnly.js';
 
@@ -76,7 +76,8 @@ async function removeStorySafely(story) {
 router.get('/people', protect, async (req, res) => {
   try {
     const search = String(req.query.search || '').trim().slice(0, 60);
-    const filter = { _id: { $in: await friendIds(req.user._id) } };
+    // Only my followers can be picked as viewers of my Story.
+    const filter = { _id: { $in: await followerIds(req.user._id) } };
     if (search) filter.name = { $regex: escapeRegex(search), $options: 'i' };
     const users = await User.find(filter).select('_id name avatar profileId').sort({ name: 1 }).limit(100).lean();
     res.json({ items: users });
@@ -100,9 +101,9 @@ router.post('/', protect, phoneImageUpload.single('image'), async (req, res) => 
       if (!Array.isArray(viewerIds) || viewerIds.length < 1 || viewerIds.length > 100) return res.status(400).json({ message: 'Select between 1 and 100 viewers.' });
       const ids = [...new Set(viewerIds.map(String))];
       if (!ids.every(validId) || ids.includes(String(req.user._id))) return res.status(400).json({ message: 'Invalid selected viewers.' });
-      const friends = new Set((await friendIds(req.user._id)).map(String));
-      eligible = ids.filter((id) => friends.has(id));
-      if (eligible.length !== ids.length) return res.status(400).json({ message: 'You can share only with your friends.' });
+      const followers = new Set((await followerIds(req.user._id)).map(String));
+      eligible = ids.filter((id) => followers.has(id));
+      if (eligible.length !== ids.length) return res.status(400).json({ message: 'You can share only with your followers.' });
     }
     let sourceUrl = '';
     if (req.file) {
@@ -150,14 +151,15 @@ router.get('/', protect, async (req, res) => {
   try {
     await cleanupDueStories(10);
     const now = new Date();
-    const friends = await friendIds(req.user._id);
+    // Stories of the people I follow.
+    const following = await followingIds(req.user._id);
     const filter = {
       expiresAt: { $gt: now },
       cleanupPending: { $ne: true },
       $or: [
         { owner: req.user._id },
-        { audience: 'public', owner: { $in: friends } },
-        { audience: 'selected', eligibleViewerIds: req.user._id, owner: { $in: friends } },
+        { audience: 'public', owner: { $in: following } },
+        { audience: 'selected', eligibleViewerIds: req.user._id, owner: { $in: following } },
       ],
     };
     const items = await Story.find(filter).populate('owner', 'name avatar profileId').sort({ createdAt: -1 }).limit(300).lean();
@@ -169,12 +171,12 @@ router.get('/', protect, async (req, res) => {
 router.post('/:id/view', protect, async (req, res) => {
   try {
     if (!validId(req.params.id)) return res.status(400).json({ message: 'Invalid Story.' });
-    const friends = await friendIds(req.user._id);
+    const following = await followingIds(req.user._id);
     const story = await Story.findOne({
       _id: req.params.id,
       expiresAt: { $gt: new Date() },
       cleanupPending: { $ne: true },
-      $or: [{ owner: req.user._id }, { audience: 'public', owner: { $in: friends } }, { audience: 'selected', eligibleViewerIds: req.user._id, owner: { $in: friends } }],
+      $or: [{ owner: req.user._id }, { audience: 'public', owner: { $in: following } }, { audience: 'selected', eligibleViewerIds: req.user._id, owner: { $in: following } }],
     });
     if (!story) return res.status(404).json({ message: 'Story is no longer available.' });
     if (String(story.owner) !== String(req.user._id)) {

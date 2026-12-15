@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, useFocusEffect } from 'expo-router';
 import Avatar from '../components/Avatar';
 import { AVATARS, AVATAR_PREFIX, parseAvatar } from '../constants/avatars';
@@ -54,10 +55,13 @@ export default function ProfileScreen() {
     api.get('/auth/me').then(({ data }) => { if (data?.profileId) updateUser({ profileId: data.profileId }); }).catch(() => {});
   }, [user?._id, user?.profileId]);
 
-  const [requestCount, setRequestCount] = useState(0);
+  // Followers / Following counts, refreshed every time the Profile tab is focused.
+  const [followStats, setFollowStats] = useState({ followers: 0, following: 0 });
   useFocusEffect(React.useCallback(() => {
-    setRequestCount(0);
-    if (user?._id) api.get('/friends').then((r) => setRequestCount(r.data.incoming.length)).catch(() => {});
+    if (!user?._id) return;
+    api.get('/follow/summary')
+      .then((r) => setFollowStats({ followers: Number(r.data?.followers) || 0, following: Number(r.data?.following) || 0 }))
+      .catch(() => {});
   }, [user?._id]));
 
   if (!user) {
@@ -193,56 +197,78 @@ export default function ProfileScreen() {
       </View>
 
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottomPad }]}>
-        <TouchableOpacity
-          style={styles.avatarWrap}
-          onPress={() => setAvatarOpen(true)}
-          disabled={uploadingAvatar}
-          activeOpacity={0.85}
-        >
-          <Avatar avatar={user.avatar} name={user.name} size={88} />
-          <View style={styles.avatarBadge}>
-            <Ionicons name="happy-outline" size={16} color="#fff" />
-          </View>
-        </TouchableOpacity>
-        <Text style={styles.avatarHint}>Tap to choose a cartoon avatar</Text>
+        <View style={styles.heroCard}>
+          <LinearGradient colors={['#111111', '#3A3A3A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cover}>
+            <View style={styles.coverCircleA} />
+            <View style={styles.coverCircleB} />
+          </LinearGradient>
 
-        <Text style={styles.name}>{user.name || 'User'}</Text>
-        {!!user.profileId && <Text style={styles.email}>@{user.profileId}</Text>}
-        <Text style={styles.email}>{user.email}</Text>
+          <View style={styles.heroBody}>
+            <TouchableOpacity
+              style={styles.avatarRing}
+              onPress={() => setAvatarOpen(true)}
+              disabled={uploadingAvatar}
+              activeOpacity={0.85}
+              accessibilityLabel="Change avatar"
+            >
+              <Avatar avatar={user.avatar} name={user.name} size={92} />
+              <View style={styles.avatarBadge}>
+                <Ionicons name="happy-outline" size={15} color="#fff" />
+              </View>
+            </TouchableOpacity>
+
+            <Text style={styles.name} numberOfLines={1}>{user.name || 'User'}</Text>
+            {!!user.profileId && (
+              <View style={styles.handlePill}>
+                <Text style={styles.handleText}>@{user.profileId}</Text>
+              </View>
+            )}
+            <Text style={styles.email} numberOfLines={1}>{user.email}</Text>
+
+            <View style={styles.statStrip}>
+              <TouchableOpacity style={styles.statItem} onPress={() => router.push('/gallery')} activeOpacity={0.7}>
+                <Text style={styles.statNum}>{creatorStats.loading ? '—' : creatorStats.images}</Text>
+                <Text style={styles.statCaption}>Images</Text>
+              </TouchableOpacity>
+              <View style={styles.statDivider} />
+              <TouchableOpacity style={styles.statItem} onPress={() => router.push('/follow?tab=followers')} activeOpacity={0.7}>
+                <Text style={styles.statNum}>{followStats.followers}</Text>
+                <Text style={styles.statCaption}>Followers</Text>
+              </TouchableOpacity>
+              <View style={styles.statDivider} />
+              <TouchableOpacity style={styles.statItem} onPress={() => router.push('/follow?tab=following')} activeOpacity={0.7}>
+                <Text style={styles.statNum}>{followStats.following}</Text>
+                <Text style={styles.statCaption}>Following</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.actionRow}>
+              <TouchableOpacity style={styles.editBtn} onPress={openEdit} activeOpacity={0.85}>
+                <Ionicons name="create-outline" size={18} color="#fff" />
+                <Text style={styles.editBtnText}>Edit Profile</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.iconBtn} onPress={() => router.push('/follow?tab=find')} accessibilityLabel="Find people">
+                <Ionicons name="person-add-outline" size={20} color={COLORS.text} />
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.iconBtn} onPress={inviteFriends} accessibilityLabel="Share profile">
+                <Ionicons name="share-social-outline" size={20} color={COLORS.text} />
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
 
         <View style={styles.statsRow}>
           <TouchableOpacity style={[styles.statCard, { flex: 1 }]} onPress={() => router.push('/gallery')} activeOpacity={0.8}>
-            <Text style={styles.statValue}>My images</Text>
+            <Ionicons name="images-outline" size={22} color={COLORS.primary} />
+            <Text style={styles.tileTitle}>My Gallery</Text>
             <Text style={styles.statLabel}>Open Gallery</Text>
           </TouchableOpacity>
           <TouchableOpacity style={[styles.statCard, { flex: 1 }]} onPress={() => router.push('/favorites')} activeOpacity={0.8}>
-            <Text style={styles.statValue}>Saved</Text>
+            <Ionicons name="heart-outline" size={22} color={COLORS.primary} />
+            <Text style={styles.tileTitle}>Saved · {creatorStats.loading ? '—' : creatorStats.saved}</Text>
             <Text style={styles.statLabel}>Open Favorites</Text>
           </TouchableOpacity>
         </View>
-        <View style={styles.statsRow}>
-          <View style={[styles.statCard, { flex: 1 }]}>
-            <Text style={styles.statValue}>{creatorStats.loading ? '—' : creatorStats.images}</Text>
-            <Text style={styles.statLabel}>Images created</Text>
-          </View>
-          <View style={[styles.statCard, { flex: 1 }]}>
-            <Text style={styles.statValue}>{creatorStats.loading ? '—' : creatorStats.saved}</Text>
-            <Text style={styles.statLabel}>Saved prompts</Text>
-          </View>
-        </View>
-
-        <TouchableOpacity style={styles.menuItem} onPress={openEdit}>
-          <Ionicons name="create-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>Edit Profile</Text>
-          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
-        </TouchableOpacity>
-
-
-        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/friends')}>
-          <Ionicons name="person-add-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>{requestCount ? `Friends (${requestCount} new)` : 'Friends'}</Text>
-          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
-        </TouchableOpacity>
 
         <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/community')}>
           <Ionicons name="people-outline" size={22} color={COLORS.primary} />
@@ -423,58 +449,157 @@ const styles = StyleSheet.create({
     padding: 24,
     alignItems: 'center',
   },
-  avatarWrap: {
-    position: 'relative',
-    marginBottom: 8,
+  heroCard: {
+    width: '100%',
+    backgroundColor: COLORS.card,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    overflow: 'hidden',
+    marginBottom: 16,
   },
-  avatarLarge: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    backgroundColor: COLORS.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
+  cover: {
+    height: 110,
     overflow: 'hidden',
   },
-  avatarLargeText: {
-    color: '#fff',
-    fontSize: 36,
-    fontWeight: '700',
+  coverCircleA: {
+    position: 'absolute',
+    right: -30,
+    top: -50,
+    width: 160,
+    height: 160,
+    borderRadius: 80,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+  },
+  coverCircleB: {
+    position: 'absolute',
+    left: -40,
+    bottom: -70,
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+  },
+  heroBody: {
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingBottom: 18,
+  },
+  avatarRing: {
+    marginTop: -48,
+    padding: 4,
+    borderRadius: 60,
+    backgroundColor: COLORS.card,
+    position: 'relative',
   },
   avatarBadge: {
     position: 'absolute',
-    right: 0,
-    bottom: 0,
+    right: 2,
+    bottom: 2,
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: COLORS.primary2 || '#c026d3',
+    backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: COLORS.bg,
-  },
-  avatarHint: {
-    color: COLORS.muted,
-    fontSize: 12,
-    marginBottom: 12,
+    borderColor: COLORS.card,
   },
   name: {
     color: COLORS.text,
     fontSize: 22,
     fontWeight: '700',
+    marginTop: 10,
+    maxWidth: '100%',
+  },
+  handlePill: {
+    marginTop: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: COLORS.cardStrong,
+  },
+  handleText: {
+    color: COLORS.textSecondary,
+    fontSize: 13,
+    fontWeight: '600',
   },
   email: {
     color: COLORS.muted,
-    fontSize: 14,
-    marginTop: 4,
-    marginBottom: 24,
+    fontSize: 13,
+    marginTop: 8,
+    maxWidth: '100%',
+  },
+  statStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '100%',
+    marginTop: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: COLORS.border,
+  },
+  statItem: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  statNum: {
+    color: COLORS.text,
+    fontSize: 20,
+    fontWeight: '800',
+  },
+  statCaption: {
+    color: COLORS.muted,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  statDivider: {
+    width: 1,
+    height: 28,
+    backgroundColor: COLORS.border,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    gap: 10,
+    width: '100%',
+    marginTop: 16,
+  },
+  editBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: COLORS.primary,
+    borderRadius: 12,
+    paddingVertical: 13,
+  },
+  editBtnText: {
+    color: '#fff',
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  iconBtn: {
+    width: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.cardStrong,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  tileTitle: {
+    color: COLORS.text,
+    fontSize: 15,
+    fontWeight: '700',
+    marginTop: 8,
   },
   adSlot: { width: '100%', alignItems: 'center', marginBottom: 18, minHeight: 50 },
   statsRow: {
     flexDirection: 'row',
     gap: 12,
-    marginBottom: 28,
+    marginBottom: 20,
     width: '100%',
   },
   statCard: {

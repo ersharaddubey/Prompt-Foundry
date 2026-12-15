@@ -1,0 +1,139 @@
+import express from 'express';
+import mongoose from 'mongoose';
+import User from '../models/User.js';
+import Follow from '../models/Follow.js';
+import FriendRequest from '../models/FriendRequest.js';
+import { protect } from '../middleware/auth.js';
+import { sendExpoPush } from '../lib/push.js';
+import { blockedIds } from '../lib/follow.js';
+
+const router = express.Router();
+router.use(protect);
+
+const FIELDS = 'name profileId avatar'; // never expose email or push tokens
+const LIST_LIMIT = 500;
+const pairOf = (a, b) => [String(a), String(b)].sort().join(':');
+const wrap = (fn) => (req, res) => fn(req, res).catch((e) => {
+  console.error('Follow error:', e.message);
+  res.status(500).json({ message: 'Something went wrong. Please try again.' });
+});
+
+async function notify(userId, title, body) {
+  try {
+    const user = await User.findById(userId).select('pushTokens');
+    await sendExpoPush(user?.pushTokens || [], { title, body, data: { screen: 'follow' } });
+  } catch (e) {
+    console.error('Follow push failed:', e.message);
+  }
+}
+
+// Valid, existing, different user that is not blocked either way. Same answer for every
+// failure so a blocked person cannot tell they were blocked.
+async function targetUser(req) {
+  const me = req.user._id;
+  const to = req.params.userId;
+  if (!mongoose.isValidObjectId(to) || String(me) === to) return null;
+  if (!(await User.exists({ _id: to }))) return null;
+  const blocked = (await blockedIds(me)).map(String);
+  return blocked.includes(to) ? null : to;
+}
+
+// Counts for the profile header
+router.get('/summary', wrap(async (req, res) => {
+  const me = req.user._id;
+  const [followers, following] = await Promise.all([
+    Follow.countDocuments({ following: me }),
+    Follow.countDocuments({ follower: me }),
+  ]);
+  res.json({ followers, following });
+}));
+
+// Followers, following and blocked lists for the Follow screen
+router.get('/', wrap(async (req, res) => {
+  const me = req.user._id;
+  const [followerRows, followingRows, blockRows, followerCount, followingCount] = await Promise.all([
+    Follow.find({ following: me }).sort({ createdAt: -1 }).limit(LIST_LIMIT).populate('follower', FIELDS).lean(),
+    Follow.find({ follower: me }).sort({ createdAt: -1 }).limit(LIST_LIMIT).populate('following', FIELDS).lean(),
+    FriendRequest.find({ status: 'blocked', from: me }).sort({ updatedAt: -1 }).populate('to', FIELDS).lean(),
+    Follow.countDocuments({ following: me }),
+    Follow.countDocuments({ follower: me }),
+  ]);
+  const iFollow = new Set(followingRows.map((r) => String(r.following?._id)));
+  res.json({
+    counts: { followers: followerCount, following: followingCount },
+    followers: followerRows.filter((r) => r.follower).map((r) => ({ user: r.follower, iFollow: iFollow.has(String(r.follower._id)) })),
+    following: followingRows.filter((r) => r.following).map((r) => ({ user: r.following })),
+    blocked: blockRows.filter((r) => r.to).map((r) => ({ requestId: r._id, user: r.to })),
+  });
+}));
+
+// Search by Profile ID (prefix, min 3 characters)
+router.get('/search', wrap(async (req, res) => {
+  const q = String(req.query.q || '').toLowerCase().replace(/[^a-z0-9_.]/g, '').slice(0, 24);
+  if (q.length < 3) return res.json([]);
+  const users = await User.find({
+    profileId: { $regex: `^${q.replace(/\./g, '\\.')}` },
+    _id: { $ne: req.user._id, $nin: await blockedIds(req.user._id) },
+  }).select(FIELDS).limit(15).lean();
+  const mine = await Follow.find({ follower: req.user._id, following: { $in: users.map((u) => u._id) } }).select('following').lean();
+  const iFollow = new Set(mine.map((r) => String(r.following)));
+  res.json(users.map((u) => ({ ...u, isFollowing: iFollow.has(String(u._id)) })));
+}));
+
+router.post('/block/:userId', wrap(async (req, res) => {
+  const me = req.user._id;
+  const to = req.params.userId;
+  if (!mongoose.isValidObjectId(to) || String(me) === to || !(await User.exists({ _id: to }))) {
+    return res.status(400).json({ message: 'User not found' });
+  }
+  try {
+    await FriendRequest.findOneAndUpdate(
+      { pair: pairOf(me, to), status: { $ne: 'blocked' } },
+      { from: me, to, status: 'blocked' },
+      { upsert: true }
+    );
+  } catch (e) {
+    if (e.code !== 11000) throw e; // already blocked
+  }
+  // Blocking cuts the follow in both directions.
+  await Follow.deleteMany({ $or: [{ follower: me, following: to }, { follower: to, following: me }] });
+  res.json({ status: 'blocked' });
+}));
+
+// Unblock (only the person who blocked can unblock)
+router.delete('/block/:requestId', wrap(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.requestId)) return res.status(404).json({ message: 'Not found' });
+  const row = await FriendRequest.findOneAndDelete({ _id: req.params.requestId, from: req.user._id, status: 'blocked' });
+  if (!row) return res.status(404).json({ message: 'Not found' });
+  res.json({ success: true });
+}));
+
+// Remove someone from my followers
+router.delete('/followers/:userId', wrap(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.userId)) return res.status(404).json({ message: 'Not found' });
+  await Follow.deleteOne({ follower: req.params.userId, following: req.user._id });
+  res.json({ success: true });
+}));
+
+// Follow
+router.post('/:userId', wrap(async (req, res) => {
+  const to = await targetUser(req);
+  if (!to) return res.status(400).json({ message: 'User not found' });
+  try {
+    await Follow.create({ follower: req.user._id, following: to });
+  } catch (e) {
+    if (e.code === 11000) return res.json({ status: 'following' }); // already following
+    throw e;
+  }
+  await notify(to, 'New follower', `${req.user.name} started following you`);
+  res.status(201).json({ status: 'following' });
+}));
+
+// Unfollow
+router.delete('/:userId', wrap(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.userId)) return res.status(404).json({ message: 'Not found' });
+  await Follow.deleteOne({ follower: req.user._id, following: req.params.userId });
+  res.json({ success: true });
+}));
+
+export default router;

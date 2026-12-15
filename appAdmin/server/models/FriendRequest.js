@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 
+// Legacy friend requests. The app now uses the Follow model; only `blocked` rows are still used.
 const schema = new mongoose.Schema(
   {
     from: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
