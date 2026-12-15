@@ -99,8 +99,7 @@ export default function ProfileScreen() {
 
   const inviteFriends = () => {
     const link = `${API_URL}/invite/${user.profileId || 'app'}`;
-    const idLine = user.profileId ? `\nMy Profile ID: @${user.profileId}` : '';
-    Share.share({ message: `Create and explore AI images with Prompt Foundry!${idLine}\nDownload: ${link}` });
+    Share.share({ message: `Prompt Foundry:🎨 ${link}` });
   };
 
   const openEdit = () => {
