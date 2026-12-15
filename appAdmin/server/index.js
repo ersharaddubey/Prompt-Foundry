@@ -22,6 +22,7 @@ import followRoutes from './routes/follow.js';
 import adminRoutes from './routes/admin.js';
 import adminAnalyticsRoutes from './routes/adminAnalytics.js';
 import waImportRoutes, { cronRouter as waImportCronRoutes } from './routes/waImport.js';
+import { seedCronRouter } from './routes/seedCommunity.js';
 
 const app = express();
 const PORT = process.env.PORT || 5001;
@@ -117,6 +118,7 @@ app.use('/api/admin/analytics', adminAnalyticsRoutes);
 app.use('/api/admin/wa-import', waImportRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/cron', waImportCronRoutes);
+app.use('/api/cron', seedCronRouter);
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -132,6 +134,13 @@ if (process.env.VERCEL !== '1') {
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`🚀 Server running on http://localhost:${PORT}`);
     });
+
+    // Optional local community seeding (Vercel uses the cron in vercel.json instead).
+    if (process.env.SEED_COMMUNITY_AUTO === '1') {
+      const runSeed = () => import('./lib/seedCommunity.js').then((m) => m.runSeedCycle()).then((r) => console.log('Community seed:', JSON.stringify(r))).catch((e) => console.error('Community seed failed:', e.message));
+      runSeed();
+      setInterval(runSeed, 6 * 60 * 60 * 1000);
+    }
 
     // On Vercel, scheduled notifications are triggered by Vercel Cron hitting
     // /api/notifications/run-scheduled (see vercel.json). Locally there's no
