@@ -82,16 +82,23 @@ async function ensureGeneratedImage(prompt) {
 async function samplePrompts(total) {
   const since = new Date(Date.now() - NO_REPEAT_DAYS * DAY);
   const recent = await CommunityPost.distinct('seedPrompt', { isSeed: true, createdAt: { $gte: since } });
+  // Mongo's $strLenCP counts code points, but Mongoose maxlength counts UTF-16 units (fancy Unicode
+  // letters count double), so the DB filter is only a first pass; the exact check runs in JS.
   const valid = {
     imageUrl: { $type: 'string', $ne: '' },
     promptText: { $type: 'string', $ne: '' },
     $expr: { $lte: [{ $strLenCP: '$promptText' }, MAX_PROMPT_LEN] },
   };
-  let picked = await Prompt.aggregate([{ $match: { ...valid, _id: { $nin: recent } } }, { $sample: { size: total } }]);
+  const fits = (p) => p.promptText.length <= MAX_PROMPT_LEN;
+  const draw = async (exclude, size) =>
+    (await Promise.all([Prompt.aggregate([{ $match: { ...valid, _id: { $nin: exclude } } }, { $sample: { size: size * 3 } }])]))[0]
+      .filter(fits)
+      .slice(0, size);
+
+  let picked = await draw(recent, total);
   if (picked.length < total) {
     const have = picked.map((p) => p._id);
-    const extra = await Prompt.aggregate([{ $match: { ...valid, _id: { $nin: have } } }, { $sample: { size: total - picked.length } }]);
-    picked = picked.concat(extra);
+    picked = picked.concat(await draw([...have], total - picked.length));
   }
   if (picked.length && picked.length < total) {
     const base = [...picked];
