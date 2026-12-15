@@ -82,7 +82,7 @@ export default function StoryViewer({ viewer, setViewer, myId, onClose, onSlideD
           </View>
           <View style={styles.viewerHeader}>
             <Text style={styles.viewerName} numberOfLines={1}>{isAd ? 'Sponsored' : `${viewer.name || 'Story'} · ${timeLeft(slide.expiresAt)}`}{viewer.slides.length > 1 ? ` · ${viewer.index + 1}/${viewer.slides.length}` : ''}</Text>
-            <TouchableOpacity onPress={close} style={styles.viewerClose}><Ionicons name="close" size={28} color="#111111" /></TouchableOpacity>
+            <TouchableOpacity onPress={close} style={styles.viewerClose}><Ionicons name="close" size={28} color={COLORS.text} /></TouchableOpacity>
           </View>
         </View>
         {!!slide.caption && <View style={[styles.captionWrap, { bottom: insets.bottom + (isMine ? 82 : 24) }]} pointerEvents="none"><Text style={styles.viewerCaption}>{slide.caption}</Text></View>}
@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
   tapNext: { flex: 2 },
   viewerTop: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 14 },
   progressRow: { flexDirection: 'row', gap: 4 },
-  progress: { flex: 1, height: 3, backgroundColor: 'rgba(17,17,17,0.22)', borderRadius: 4, overflow: 'hidden' },
+  progress: { flex: 1, height: 3, backgroundColor: 'rgba(242,244,245,0.25)', borderRadius: 4, overflow: 'hidden' },
   progressFill: { height: 3, width: '100%', backgroundColor: COLORS.primary, borderRadius: 4 },
   viewerHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 12 },
   viewerName: { flex: 1, color: COLORS.text, fontSize: 14, fontWeight: '800' },

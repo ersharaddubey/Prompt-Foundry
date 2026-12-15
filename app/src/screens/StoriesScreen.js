@@ -191,7 +191,7 @@ export default function StoriesScreen() {
                   {count > 1 && <View style={styles.tileSegments}>
                     {group.slides.slice(0, MAX_STORY_IMAGES).map((s) => <View key={String(s._id)} style={styles.tileSegment} />)}
                   </View>}
-                  {count > 1 && <View style={styles.countBadge}><Ionicons name="layers" size={12} color="#111111" /><Text style={styles.countBadgeText}>{count}</Text></View>}
+                  {count > 1 && <View style={styles.countBadge}><Ionicons name="layers" size={12} color={COLORS.text} /><Text style={styles.countBadgeText}>{count}</Text></View>}
                   <View style={styles.storyTileMeta}>
                     <Text style={styles.storyTileName} numberOfLines={1}>{group.ownerId === myId ? 'Your story' : group.owner?.name || 'Creator'}</Text>
                     <Text style={styles.storyTileTime}>{count > 1 ? `${count} photos · ` : ''}{timeLeft(group.expiresAt)}</Text>
@@ -199,7 +199,7 @@ export default function StoriesScreen() {
                 </TouchableOpacity>
               );
             })}
-          </View> : <View style={styles.emptyBento}><Ionicons name="albums-outline" size={25} color="#444444" /><Text style={styles.emptyBentoText}>No active Stories yet. Create the first one below.</Text></View>}
+          </View> : <View style={styles.emptyBento}><Ionicons name="albums-outline" size={25} color={COLORS.muted} /><Text style={styles.emptyBentoText}>No active Stories yet. Create the first one below.</Text></View>}
 
           <View style={styles.sectionHeading}>
             <Text style={styles.sectionTitle}>Create a Story</Text>
@@ -207,12 +207,12 @@ export default function StoriesScreen() {
           </View>
           <View style={styles.createBento}>
             <TouchableOpacity onPress={choosePhoneImages} disabled={preparing || creating} style={[styles.phonePicker, preparing && { opacity: 0.6 }]}>
-              <View style={styles.phoneIcon}><Ionicons name="images-outline" size={25} color="#222222" /></View>
+              <View style={styles.phoneIcon}><Ionicons name="images-outline" size={25} color={COLORS.primary} /></View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.phonePickerText}>Choose from phone</Text>
                 <Text style={styles.tileSubtext}>{preparing ? 'Making photos smaller…' : `Select up to ${MAX_STORY_IMAGES} photos at once · auto-resized`}</Text>
               </View>
-              {preparing ? <ActivityIndicator color="#111111" /> : <Ionicons name="add-circle" size={27} color="#111111" />}
+              {preparing ? <ActivityIndicator color={COLORS.primary} /> : <Ionicons name="add-circle" size={27} color={COLORS.primary} />}
             </TouchableOpacity>
 
             {picked.length > 0 && <View style={styles.pickedWrap}>
@@ -249,8 +249,8 @@ export default function StoriesScreen() {
             <TextInput value={caption} onChangeText={setCaption} placeholder="Add a caption (optional)" placeholderTextColor={COLORS.placeholder} maxLength={240} style={styles.input} />
             <Text style={styles.formTitle}>Who can view?</Text>
             <View style={styles.audienceRow}>
-              <TouchableOpacity onPress={() => setAudience('public')} style={[styles.audience, audience === 'public' && styles.audienceActive]}><Ionicons name="people-outline" size={17} color={audience === 'public' ? '#fff' : COLORS.text} /><Text style={[styles.audienceText, audience === 'public' && styles.audienceTextActive]}>All followers · 24h</Text></TouchableOpacity>
-              <TouchableOpacity onPress={() => { setAudience('selected'); if (!people.length) loadPeople(); }} style={[styles.audience, audience === 'selected' && styles.audienceActive]}><Ionicons name="people-outline" size={17} color={audience === 'selected' ? '#fff' : COLORS.text} /><Text style={[styles.audienceText, audience === 'selected' && styles.audienceTextActive]}>Selected followers</Text></TouchableOpacity>
+              <TouchableOpacity onPress={() => setAudience('public')} style={[styles.audience, audience === 'public' && styles.audienceActive]}><Ionicons name="people-outline" size={17} color={audience === 'public' ? COLORS.onPrimary : COLORS.text} /><Text style={[styles.audienceText, audience === 'public' && styles.audienceTextActive]}>All followers · 24h</Text></TouchableOpacity>
+              <TouchableOpacity onPress={() => { setAudience('selected'); if (!people.length) loadPeople(); }} style={[styles.audience, audience === 'selected' && styles.audienceActive]}><Ionicons name="people-outline" size={17} color={audience === 'selected' ? COLORS.onPrimary : COLORS.text} /><Text style={[styles.audienceText, audience === 'selected' && styles.audienceTextActive]}>Selected followers</Text></TouchableOpacity>
             </View>
             {audience === 'selected' && <>
               <Text style={styles.help}>Each photo disappears as soon as every person you select has viewed it, or after 24 hours.</Text>
@@ -276,7 +276,7 @@ export default function StoriesScreen() {
       <Modal visible={creating} transparent animationType="fade" statusBarTranslucent onRequestClose={() => {}}>
         <View style={styles.uploadBackdrop}>
           <View style={styles.uploadCard}>
-            <ActivityIndicator size="large" color="#111111" />
+            <ActivityIndicator size="large" color={COLORS.primary} />
             <Text style={styles.uploadTitle}>{progressText || 'Preparing…'}</Text>
             <Text style={styles.uploadHint}>Please keep the app open</Text>
           </View>

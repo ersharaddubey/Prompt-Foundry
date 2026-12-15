@@ -171,7 +171,7 @@ export default function GenerateScreen() {
     function addImportButton(){
       if(!document.body || document.getElementById('pf-import-image')) return;
       var btn=document.createElement('button');btn.id='pf-import-image';btn.textContent='Use generated image in Prompt Foundry';
-      btn.style='position:fixed;z-index:2147483647;bottom:18px;left:5%;width:90%;padding:15px;border:0;border-radius:14px;background:#111111;color:white;font-weight:700;font-size:14px;box-shadow:0 4px 18px #0008';
+      btn.style='position:fixed;z-index:2147483647;bottom:18px;left:5%;width:90%;padding:15px;border:0;border-radius:14px;background:#C9CED4;color:#0E1114;font-weight:700;font-size:14px;box-shadow:0 4px 18px #0008';
       btn.onclick=function(){
         var imgs=Array.from(document.images).filter(function(im){var r=im.getBoundingClientRect();return im.src && r.width>180 && r.height>180 && r.bottom>0 && r.top<innerHeight;});
         imgs.sort(function(a,b){return (b.naturalWidth*b.naturalHeight)-(a.naturalWidth*a.naturalHeight);});

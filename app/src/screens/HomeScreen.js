@@ -216,7 +216,7 @@ export default function HomeScreen() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.storiesRow}>
           <TouchableOpacity style={styles.homeStoryItem} onPress={() => router.push('/stories')} activeOpacity={0.85}>
             <View style={styles.homeStoryRing}>
-              <View style={styles.addStoryCircle}><Ionicons name="add" size={25} color="#111" /></View>
+              <View style={styles.addStoryCircle}><Ionicons name="add" size={25} color={COLORS.primary} /></View>
             </View>
             <Text style={styles.homeStoryLabel} numberOfLines={1}>Add story</Text>
           </TouchableOpacity>
@@ -499,7 +499,7 @@ const styles = StyleSheet.create({
   cardImg: {
     width: '100%',
     height: CARD_W * 1.3,
-    backgroundColor: '#222',
+    backgroundColor: COLORS.cardStrong,
   },
   cardInfo: {
     position: 'absolute',

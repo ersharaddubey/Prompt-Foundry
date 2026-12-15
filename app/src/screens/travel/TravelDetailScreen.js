@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  hero: { width: '100%', height: 360, backgroundColor: '#222' },
+  hero: { width: '100%', height: 360, backgroundColor: COLORS.cardStrong },
   body: { padding: 16 },
   title: { color: COLORS.text, fontSize: 22, fontWeight: '700' },
   loc: { color: COLORS.muted, marginTop: 6, fontSize: 14 },

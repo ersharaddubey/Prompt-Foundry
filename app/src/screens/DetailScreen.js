@@ -182,7 +182,7 @@ export default function DetailScreen() {
 
           <View style={styles.ctaRow}>
             <TouchableOpacity style={styles.ctaPrimary} onPress={goGenerate}>
-              <Ionicons name="sparkles" size={18} color="#000" />
+              <Ionicons name="sparkles" size={18} color={COLORS.onPrimary} />
               <Text style={styles.ctaPrimaryText}>Use prompt → Generate</Text>
             </TouchableOpacity>
           </View>
@@ -318,11 +318,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.primary,
     paddingVertical: 14,
     borderRadius: 14,
   },
-  ctaPrimaryText: { color: '#000', fontWeight: '700', fontSize: 14 },
+  ctaPrimaryText: { color: COLORS.onPrimary, fontWeight: '700', fontSize: 14 },
   ctaSecondary: {
     flex: 1,
     flexDirection: 'row',
