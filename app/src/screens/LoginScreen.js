@@ -178,7 +178,7 @@ export default function LoginScreen() {
               <View style={styles.btnArrow}>
                 {loading
                   ? <ActivityIndicator color={COLORS.onPrimary} />
-                  : <Ionicons name="arrow-forward" size={20} color={COLORS.onPrimary} />}
+                  : <Ionicons name="arrow-forward" size={20} color={COLORS.text} />}
               </View>
             </TouchableOpacity>
 
@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
   input: { color: COLORS.text, fontSize: 14, paddingHorizontal: 15, paddingVertical: 13, borderRadius: 13, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.cardStrong },
   btn: { backgroundColor: COLORS.primary, borderRadius: 28, paddingVertical: 7, paddingLeft: 22, paddingRight: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 5 },
   btnText: { color: COLORS.onPrimary, fontWeight: '700', fontSize: 15 },
-  btnArrow: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#333333', alignItems: 'center', justifyContent: 'center' },
+  btnArrow: { width: 42, height: 42, borderRadius: 21, backgroundColor: COLORS.bg, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.6 },
   forgot: { alignSelf: 'flex-end', marginBottom: 12, marginTop: -2 },
   forgotText: { color: COLORS.text, fontSize: 13, fontWeight: '600' },

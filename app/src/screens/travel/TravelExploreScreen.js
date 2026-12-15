@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
   },
-  cardImg: { width: '100%', height: CARD_W * 1.25, backgroundColor: '#222' },
+  cardImg: { width: '100%', height: CARD_W * 1.25, backgroundColor: COLORS.cardStrong },
   cardImgPlaceholder: { alignItems: 'center', justifyContent: 'center' },
   cardBody: { padding: 10 },
   cardTitle: { color: COLORS.text, fontWeight: '600', fontSize: 13 },
