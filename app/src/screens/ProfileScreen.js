@@ -595,7 +595,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginTop: 8,
   },
-  adSlot: { width: '100%', alignItems: 'center', marginBottom: 18, minHeight: 50 },
   statsRow: {
     flexDirection: 'row',
     gap: 12,
@@ -610,11 +609,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: COLORS.border,
-  },
-  statValue: {
-    color: COLORS.text,
-    fontSize: 22,
-    fontWeight: '700',
   },
   statLabel: {
     color: COLORS.muted,
@@ -719,12 +713,6 @@ const styles = StyleSheet.create({
   modalAvatarWrap: {
     alignItems: 'center',
     marginBottom: 20,
-  },
-  modalAvatar: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    overflow: 'hidden',
   },
   changePhotoText: {
     color: COLORS.primary,

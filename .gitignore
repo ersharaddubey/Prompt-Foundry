@@ -1,16 +1,26 @@
+# dependencies
 node_modules/
+
+# environment and secrets
 .env
 .env.*
 !.env.example
-.DS_Store
-.expo/
+credentials.json
+*.jks
+*.p8
+*.p12
+*.keystore
+!debug.keystore
+
+# build output and caches
 dist/
 build/
-.vercel/
-.vercel
-.env*
-
 .gradle/
+.expo/
+.vercel/
 app/backups/
+
+# OS / temp
+.DS_Store
 *.tmp
 *-backup
