@@ -8,6 +8,11 @@ const communityPostSchema = new mongoose.Schema({
   caption: { type: String, default: '', maxlength: 240 },
   status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending', index: true },
   likes: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  saves: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  commentCount: { type: Number, default: 0 },
+  remixCount: { type: Number, default: 0 },
+  remixers: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], select: false }, // one remix counts once per person
+  remixOf: { type: mongoose.Schema.Types.ObjectId, ref: 'CommunityPost', default: null },
   moderatedAt: Date,
   reports: {
     type: [{ user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, reason: String, createdAt: { type: Date, default: Date.now } }],
