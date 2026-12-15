@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
   emptyTitle: { color: COLORS.text, fontSize: 16, fontWeight: '700', marginTop: 12 },
   sub: { color: COLORS.muted, fontSize: 12, textAlign: 'center', lineHeight: 18, marginTop: 8 },
   primary: { backgroundColor: COLORS.primary, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 12, marginTop: 18 },
-  primaryText: { color: '#fff', fontWeight: '700' },
+  primaryText: { color: COLORS.onPrimary, fontWeight: '700' },
   card: { width: '48%', marginBottom: 12, borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card },
   image: { width: '100%', aspectRatio: 0.8, backgroundColor: COLORS.card },
   prompt: { color: COLORS.text, fontSize: 11, lineHeight: 16, paddingHorizontal: 9, paddingTop: 8 },

@@ -22,10 +22,10 @@ export default function TabsLayout() {
         headerShown: false,
         sceneStyle: { backgroundColor: 'transparent' },
         tabBarBackground: () => (
-          <BlurView intensity={50} tint="light" style={StyleSheet.absoluteFill} />
+          <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />
         ),
         tabBarStyle: {
-          backgroundColor: '#FFFFFF',
+          backgroundColor: COLORS.card,
           borderTopColor: COLORS.border,
           borderTopWidth: 1,
           height: 56 + bottom,
@@ -34,8 +34,8 @@ export default function TabsLayout() {
           elevation: 0,
           zIndex: 100,
         },
-        tabBarActiveTintColor: '#111111',
-        tabBarInactiveTintColor: '#444444',
+        tabBarActiveTintColor: COLORS.primary,
+        tabBarInactiveTintColor: COLORS.muted,
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
         tabBarIcon: ({ color, size }) => (
           <Ionicons name={ICONS[route.name] || 'ellipse'} size={size} color={color} />

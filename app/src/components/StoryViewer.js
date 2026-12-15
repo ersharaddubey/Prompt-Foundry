@@ -1,3 +1,4 @@
+import { COLORS } from '../constants/config';
 import React, { useEffect, useRef } from 'react';
 import { View, Text, Image, TouchableOpacity, Pressable, StyleSheet, Modal, Animated, Alert, Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -85,15 +86,15 @@ export default function StoryViewer({ viewer, setViewer, myId, onClose, onSlideD
           </View>
         </View>
         {!!slide.caption && <View style={[styles.captionWrap, { bottom: insets.bottom + (isMine ? 82 : 24) }]} pointerEvents="none"><Text style={styles.viewerCaption}>{slide.caption}</Text></View>}
-        {isAd && !!slide.linkUrl && <TouchableOpacity onPress={() => Linking.openURL(slide.linkUrl).catch(() => Alert.alert('Could not open link'))} style={[styles.deleteStory, { bottom: insets.bottom + 22, alignSelf: 'center', right: undefined }]}><Ionicons name="open-outline" size={20} color="#fff" /><Text style={styles.deleteText}>Learn more</Text></TouchableOpacity>}
-        {isMine && <TouchableOpacity onPress={deleteSlide} style={[styles.deleteStory, { bottom: insets.bottom + 22 }]}><Ionicons name="trash-outline" size={20} color="#fff" /><Text style={styles.deleteText}>{viewer.slides.length > 1 ? 'Delete this photo' : 'Delete Story'}</Text></TouchableOpacity>}
+        {isAd && !!slide.linkUrl && <TouchableOpacity onPress={() => Linking.openURL(slide.linkUrl).catch(() => Alert.alert('Could not open link'))} style={[styles.deleteStory, { bottom: insets.bottom + 22, alignSelf: 'center', right: undefined }]}><Ionicons name="open-outline" size={20} color={COLORS.onPrimary} /><Text style={styles.deleteText}>Learn more</Text></TouchableOpacity>}
+        {isMine && <TouchableOpacity onPress={deleteSlide} style={[styles.deleteStory, { bottom: insets.bottom + 22 }]}><Ionicons name="trash-outline" size={20} color={COLORS.onPrimary} /><Text style={styles.deleteText}>{viewer.slides.length > 1 ? 'Delete this photo' : 'Delete Story'}</Text></TouchableOpacity>}
       </View>}
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  viewer: { flex: 1, backgroundColor: '#F7F7F7', justifyContent: 'center' },
+  viewer: { flex: 1, backgroundColor: COLORS.cardStrong, justifyContent: 'center' },
   viewerImage: { width: '100%', height: '100%' },
   tapZones: { ...StyleSheet.absoluteFillObject, flexDirection: 'row' },
   tapPrev: { flex: 1 },
@@ -101,12 +102,12 @@ const styles = StyleSheet.create({
   viewerTop: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 14 },
   progressRow: { flexDirection: 'row', gap: 4 },
   progress: { flex: 1, height: 3, backgroundColor: 'rgba(17,17,17,0.22)', borderRadius: 4, overflow: 'hidden' },
-  progressFill: { height: 3, width: '100%', backgroundColor: '#111111', borderRadius: 4 },
+  progressFill: { height: 3, width: '100%', backgroundColor: COLORS.primary, borderRadius: 4 },
   viewerHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 12 },
-  viewerName: { flex: 1, color: '#111111', fontSize: 14, fontWeight: '800' },
+  viewerName: { flex: 1, color: COLORS.text, fontSize: 14, fontWeight: '800' },
   viewerClose: { padding: 4 },
-  captionWrap: { position: 'absolute', left: 18, right: 18, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 },
-  viewerCaption: { color: '#111111', fontSize: 15, fontWeight: '600' },
-  deleteStory: { position: 'absolute', right: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#111111', paddingVertical: 12, paddingHorizontal: 16, borderRadius: 24 },
-  deleteText: { color: '#fff', fontWeight: '700' },
+  captionWrap: { position: 'absolute', left: 18, right: 18, backgroundColor: 'rgba(26,31,36,0.92)', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 },
+  viewerCaption: { color: COLORS.text, fontSize: 15, fontWeight: '600' },
+  deleteStory: { position: 'absolute', right: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: COLORS.primary, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 24 },
+  deleteText: { color: COLORS.onPrimary, fontWeight: '700' },
 });

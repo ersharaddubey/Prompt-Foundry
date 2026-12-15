@@ -367,7 +367,7 @@ export default function GenerateScreen() {
         {!!error && <View style={styles.errorBox}><Text style={styles.errorText}>{error}</Text></View>}
         {!!queueMessage && <Text style={styles.queueMessage}>{queueMessage}</Text>}
         <TouchableOpacity style={[styles.genBtn, generating && { opacity: 0.7 }]} onPress={handleGenerate} disabled={generating}>
-          {generating ? <ActivityIndicator color="#fff" /> : <Ionicons name="sparkles" size={18} color="#fff" />}
+          {generating ? <ActivityIndicator color={COLORS.onPrimary} /> : <Ionicons name="sparkles" size={18} color={COLORS.onPrimary} />}
           <Text style={styles.genBtnText}>{generating ? 'Generating…' : 'Generate image'}</Text>
         </TouchableOpacity>
         {!user && <TouchableOpacity onPress={() => router.push('/login')}><Text style={styles.loginHint}>Login required to generate</Text></TouchableOpacity>}
@@ -380,7 +380,7 @@ export default function GenerateScreen() {
               <Text style={styles.shareBtnText}>Share image</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.gallerySaveBtn} onPress={() => router.replace('/gallery')}>
-              <Ionicons name="checkmark-circle-outline" size={18} color="#fff" />
+              <Ionicons name="checkmark-circle-outline" size={18} color={COLORS.onPrimary} />
               <Text style={styles.genBtnText}>Saved · Open Gallery</Text>
             </TouchableOpacity>
           </View>
@@ -435,7 +435,7 @@ export default function GenerateScreen() {
                 <Text style={styles.browserSubtitle}>In-app generator browser</Text>
               </View>
               <TouchableOpacity onPress={() => Clipboard.setStringAsync(prompt)} style={styles.copyPromptButton}>
-                <Ionicons name="copy-outline" size={16} color="#fff" />
+                <Ionicons name="copy-outline" size={16} color={COLORS.onPrimary} />
                 <Text style={styles.copyPromptText}>Copy prompt</Text>
               </TouchableOpacity>
             </View>
@@ -491,48 +491,48 @@ const styles = StyleSheet.create({
   ratioChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
   ratioActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
   ratioText: { color: COLORS.text, fontSize: 13, fontWeight: '600' },
-  ratioTextActive: { color: '#fff' },
+  ratioTextActive: { color: COLORS.onPrimary },
   errorBox: { backgroundColor: 'rgba(239,68,68,0.12)', borderColor: 'rgba(239,68,68,0.35)', borderWidth: 1, borderRadius: 10, padding: 12, marginBottom: 12 },
   errorText: { color: COLORS.danger, fontSize: 13 },
   queueMessage: { color: COLORS.text, fontSize: 12, lineHeight: 18, marginBottom: 12, textAlign: 'center' },
-  genBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#111111', borderRadius: 28, paddingVertical: 16, marginBottom: 12 },
-  genBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  genBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: COLORS.primary, borderRadius: 28, paddingVertical: 16, marginBottom: 12 },
+  genBtnText: { color: COLORS.onPrimary, fontWeight: '700', fontSize: 15 },
   loginHint: { textAlign: 'center', color: COLORS.primary, marginBottom: 16, fontSize: 13 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.48)', justifyContent: 'flex-end' },
-  providerSheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 28, borderWidth: 1, borderColor: COLORS.border },
+  providerSheet: { backgroundColor: COLORS.card, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 28, borderWidth: 1, borderColor: COLORS.border },
   modalHandle: { alignSelf: 'center', width: 46, height: 4, borderRadius: 3, backgroundColor: COLORS.muted, opacity: 0.6, marginBottom: 18 },
   modalHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
   modalTitle: { color: COLORS.text, fontSize: 20, fontWeight: '800' },
   modalSubtitle: { color: COLORS.muted, fontSize: 12, marginTop: 4 },
   modalClose: { padding: 7, borderRadius: 20, backgroundColor: COLORS.card },
-  providerOptionActive: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: COLORS.primary, backgroundColor: 'rgba(17,17,17,0.06)', marginBottom: 9 },
-  optionIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(17,17,17,0.06)' },
+  providerOptionActive: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: COLORS.primary, backgroundColor: 'rgba(201,206,212,0.10)', marginBottom: 9 },
+  optionIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(201,206,212,0.10)' },
   providerOptionAvailable: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card, marginBottom: 9 },
   optionIconAvailable: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.cardStrong },
   optionTitleAvailable: { color: COLORS.text, fontSize: 14, fontWeight: '700' },
   optionTitle: { color: COLORS.text, fontSize: 14, fontWeight: '700' },
   optionSub: { color: COLORS.muted, fontSize: 11, marginTop: 3 },
   optionStatus: { color: COLORS.success, fontSize: 9, fontWeight: '800', marginTop: 5 },
-  confirmProviderBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#111111', borderRadius: 28, paddingVertical: 15, marginTop: 12 },
+  confirmProviderBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: COLORS.primary, borderRadius: 28, paddingVertical: 15, marginTop: 12 },
   providerFootnote: { color: COLORS.muted, fontSize: 10, lineHeight: 15, textAlign: 'center', marginTop: 10 },
   connectButton: { paddingHorizontal: 10, paddingVertical: 9, borderRadius: 10, backgroundColor: COLORS.primary },
-  connectButtonText: { color: '#fff', fontSize: 10, fontWeight: '800' },
-  browserContainer: { flex: 1, backgroundColor: '#FFFFFF' },
+  connectButtonText: { color: COLORS.onPrimary, fontSize: 10, fontWeight: '800' },
+  browserContainer: { flex: 1, backgroundColor: COLORS.card },
   browserHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   browserIconButton: { padding: 8, borderRadius: 10, backgroundColor: COLORS.card },
   browserTitle: { color: COLORS.text, fontSize: 15, fontWeight: '800' },
   browserSubtitle: { color: COLORS.muted, fontSize: 10, marginTop: 2 },
   copyPromptButton: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: COLORS.primary, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 9 },
-  copyPromptText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+  copyPromptText: { color: COLORS.onPrimary, fontSize: 11, fontWeight: '700' },
   browserLoading: { position: 'absolute', zIndex: 2, top: 90, alignSelf: 'center', alignItems: 'center', gap: 8 },
-  webView: { flex: 1, backgroundColor: '#fff' },
-  browserFooter: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 9, backgroundColor: '#F4F4F4' },
+  webView: { flex: 1, backgroundColor: COLORS.card },
+  browserFooter: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 9, backgroundColor: COLORS.cardStrong },
   browserFooterText: { flex: 1, color: COLORS.muted, fontSize: 9, lineHeight: 13 },
   browserFooterAction: { color: COLORS.primary, fontWeight: '800', fontSize: 11 },
   resultWrap: { marginTop: 8 },
   resultTitle: { color: COLORS.text, fontWeight: '700', fontSize: 16, marginBottom: 8 },
   shareBtn: { marginTop: 10, backgroundColor: COLORS.primary, borderRadius: 12, padding: 12, alignItems: 'center' },
-  shareBtnText: { color: '#fff', fontWeight: '800' },
+  shareBtnText: { color: COLORS.onPrimary, fontWeight: '800' },
   resultImg: { width: '100%', height: 360, borderRadius: 14, backgroundColor: COLORS.card },
   gallerySaveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 14, marginTop: 12 },
 });

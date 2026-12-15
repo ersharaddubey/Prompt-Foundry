@@ -197,7 +197,7 @@ export default function ProfileScreen() {
 
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottomPad }]}>
         <View style={styles.heroCard}>
-          <LinearGradient colors={['#111111', '#3A3A3A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cover}>
+          <LinearGradient colors={['#3A424B', '#14181C']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cover}>
             <View style={styles.coverCircleA} />
             <View style={styles.coverCircleB} />
           </LinearGradient>
@@ -212,7 +212,7 @@ export default function ProfileScreen() {
             >
               <Avatar avatar={user.avatar} name={user.name} size={92} />
               <View style={styles.avatarBadge}>
-                <Ionicons name="happy-outline" size={15} color="#fff" />
+                <Ionicons name="happy-outline" size={15} color={COLORS.onPrimary} />
               </View>
             </TouchableOpacity>
 
@@ -243,7 +243,7 @@ export default function ProfileScreen() {
 
             <View style={styles.actionRow}>
               <TouchableOpacity style={styles.editBtn} onPress={openEdit} activeOpacity={0.85}>
-                <Ionicons name="create-outline" size={18} color="#fff" />
+                <Ionicons name="create-outline" size={18} color={COLORS.onPrimary} />
                 <Text style={styles.editBtnText}>Edit Profile</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.iconBtn} onPress={() => router.push('/follow?tab=find')} accessibilityLabel="Find people">
@@ -413,7 +413,7 @@ export default function ProfileScreen() {
               disabled={saving}
             >
               {saving ? (
-                <ActivityIndicator color="#fff" />
+                <ActivityIndicator color={COLORS.onPrimary} />
               ) : (
                 <Text style={styles.saveBtnText}>Save</Text>
               )}
@@ -575,7 +575,7 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
   },
   editBtnText: {
-    color: '#fff',
+    color: COLORS.onPrimary,
     fontSize: 15,
     fontWeight: '700',
   },
@@ -681,7 +681,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   primaryBtnText: {
-    color: '#fff',
+    color: COLORS.onPrimary,
     fontWeight: '600',
     fontSize: 16,
   },
@@ -747,7 +747,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   saveBtnText: {
-    color: '#fff',
+    color: COLORS.onPrimary,
     fontWeight: '700',
     fontSize: 16,
   },

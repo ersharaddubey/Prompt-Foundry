@@ -249,10 +249,10 @@ export default function TravelUploadScreen() {
         disabled={uploading}
       >
         {uploading ? (
-          <ActivityIndicator color="#fff" />
+          <ActivityIndicator color={COLORS.onPrimary} />
         ) : (
           <>
-            <Ionicons name="cloud-upload" size={20} color="#fff" />
+            <Ionicons name="cloud-upload" size={20} color={COLORS.onPrimary} />
             <Text style={styles.submitText}>Publish</Text>
           </>
         )}
@@ -306,7 +306,7 @@ const styles = StyleSheet.create({
   },
   catActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
   catText: { color: COLORS.muted, fontSize: 12 },
-  catTextActive: { color: '#fff', fontWeight: '600' },
+  catTextActive: { color: COLORS.onPrimary, fontWeight: '600' },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -325,5 +325,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  submitText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  submitText: { color: COLORS.onPrimary, fontWeight: '700', fontSize: 16 },
 });

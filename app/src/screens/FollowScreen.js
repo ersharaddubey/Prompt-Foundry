@@ -173,7 +173,7 @@ const s = StyleSheet.create({
   tab: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 999, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
   tabOn: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
   tabText: { color: COLORS.text, fontWeight: '600', fontSize: 13 },
-  tabTextOn: { color: '#fff' },
+  tabTextOn: { color: COLORS.onPrimary },
   input: { backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, padding: 12, color: COLORS.text, marginBottom: 12 },
   head: { fontSize: 15, fontWeight: '700', color: COLORS.text, marginTop: 14, marginBottom: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, padding: 10, marginBottom: 8 },
@@ -182,6 +182,6 @@ const s = StyleSheet.create({
   empty: { color: COLORS.muted, fontSize: 14, textAlign: 'center', marginTop: 40, paddingHorizontal: 24 },
   btn: { backgroundColor: COLORS.primary, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 10 },
   plain: { backgroundColor: COLORS.cardStrong },
-  btnText: { color: '#fff', fontWeight: '600', fontSize: 13 },
+  btnText: { color: COLORS.onPrimary, fontWeight: '600', fontSize: 13 },
   more: { padding: 6 },
 });

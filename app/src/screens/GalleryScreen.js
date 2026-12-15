@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
   emptyTitle: { color: COLORS.text, fontSize: 16, fontWeight: '700', marginTop: 14, textAlign: 'center' },
   emptySub: { color: COLORS.muted, fontSize: 13, textAlign: 'center', marginTop: 8, marginBottom: 18 },
   primaryBtn: { backgroundColor: COLORS.primary, borderRadius: 12, paddingHorizontal: 20, paddingVertical: 12, marginTop: 18 },
-  primaryText: { color: '#fff', fontWeight: '700' },
+  primaryText: { color: COLORS.onPrimary, fontWeight: '700' },
   card: { width: '48%', backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 14, overflow: 'hidden', marginBottom: 12 },
   image: { width: '100%', aspectRatio: 0.8, backgroundColor: COLORS.card },
   prompt: { color: COLORS.text, fontSize: 11, lineHeight: 16, padding: 9, minHeight: 48 },

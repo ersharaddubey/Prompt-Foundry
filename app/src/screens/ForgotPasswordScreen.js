@@ -91,7 +91,7 @@ export default function ForgotPasswordScreen() {
         </TouchableOpacity>
 
         <View style={styles.hero}>
-          <View style={styles.logo}><Ionicons name="lock-closed-outline" size={30} color="#fff" /></View>
+          <View style={styles.logo}><Ionicons name="lock-closed-outline" size={30} color={COLORS.onPrimary} /></View>
           <Text style={styles.brand}>Forgot password</Text>
           <Text style={styles.tagline}>Reset it with a code sent to your email</Text>
         </View>
@@ -184,8 +184,8 @@ export default function ForgotPasswordScreen() {
               </Text>
               <View style={styles.btnArrow}>
                 {loading
-                  ? <ActivityIndicator color="#fff" />
-                  : <Ionicons name="arrow-forward" size={20} color="#fff" />}
+                  ? <ActivityIndicator color={COLORS.onPrimary} />
+                  : <Ionicons name="arrow-forward" size={20} color={COLORS.onPrimary} />}
               </View>
             </TouchableOpacity>
 
@@ -209,20 +209,20 @@ const styles = StyleSheet.create({
   back: { marginBottom: 4, alignSelf: 'flex-start' },
   backText: { color: COLORS.textSecondary, fontSize: 15 },
   hero: { alignItems: 'center', justifyContent: 'center', paddingVertical: 22 },
-  logo: { width: 72, height: 72, borderRadius: 23, backgroundColor: '#111111', alignItems: 'center', justifyContent: 'center', marginBottom: 12, shadowColor: COLORS.primary, shadowOpacity: 0.5, shadowRadius: 20, shadowOffset: { width: 0, height: 8 }, elevation: 10 },
+  logo: { width: 72, height: 72, borderRadius: 23, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center', marginBottom: 12, shadowColor: COLORS.primary, shadowOpacity: 0.5, shadowRadius: 20, shadowOffset: { width: 0, height: 8 }, elevation: 10 },
   brand: { color: COLORS.text, fontSize: 22, fontWeight: '700', letterSpacing: 0.5 },
   tagline: { color: COLORS.textSecondary, fontSize: 12, marginTop: 5 },
   sheet: { alignSelf: 'stretch' },
   sheetInner: { padding: 22 },
-  handle: { alignSelf: 'center', width: 56, height: 4, borderRadius: 2, backgroundColor: '#D8D8D8', marginBottom: 20 },
+  handle: { alignSelf: 'center', width: 56, height: 4, borderRadius: 2, backgroundColor: COLORS.border, marginBottom: 20 },
   title: { color: COLORS.text, fontSize: 25, fontWeight: '700', marginBottom: 8 },
   sub: { color: COLORS.textSecondary, fontSize: 13, lineHeight: 20, marginBottom: 18 },
   fieldGroup: { marginBottom: 14 },
   label: { color: COLORS.text, fontSize: 12, fontWeight: '600', marginBottom: 7 },
-  input: { color: COLORS.text, fontSize: 14, paddingHorizontal: 15, paddingVertical: 13, borderRadius: 13, borderWidth: 1, borderColor: '#E4E4E4', backgroundColor: '#F6F6F6' },
+  input: { color: COLORS.text, fontSize: 14, paddingHorizontal: 15, paddingVertical: 13, borderRadius: 13, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.cardStrong },
   otpInput: { fontSize: 22, fontWeight: '700', letterSpacing: 8, textAlign: 'center' },
-  btn: { backgroundColor: '#111111', borderRadius: 28, paddingVertical: 7, paddingLeft: 22, paddingRight: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 5 },
-  btnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  btn: { backgroundColor: COLORS.primary, borderRadius: 28, paddingVertical: 7, paddingLeft: 22, paddingRight: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 5 },
+  btnText: { color: COLORS.onPrimary, fontWeight: '700', fontSize: 15 },
   btnArrow: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#333333', alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.6 },
   resend: { alignSelf: 'center', paddingVertical: 14 },
