@@ -10,6 +10,7 @@ import Battle from '../models/Battle.js';
 import Challenge from '../models/Challenge.js';
 import PromoCode from '../models/PromoCode.js';
 import FriendRequest from '../models/FriendRequest.js';
+import Follow from '../models/Follow.js';
 
 function pathFromUrl(url) {
   try {
@@ -55,6 +56,7 @@ export async function deleteAccountData(userId) {
     TravelMemory.updateMany({ 'reports.user': userId }, { $pull: { reports: { user: userId } } }),
     DevicePushToken.deleteMany({ userId }),
     FriendRequest.deleteMany({ $or: [{ from: userId }, { to: userId }] }),
+    Follow.deleteMany({ $or: [{ follower: userId }, { following: userId }] }),
     Battle.deleteMany({ createdBy: userId }),
     Battle.updateMany({ voters: userId }, { $pull: { voters: userId } }),
     Challenge.updateMany({ 'entries.user': userId }, { $pull: { entries: { user: userId } } }),

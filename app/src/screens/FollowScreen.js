@@ -1,0 +1,187 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text, TextInput, TouchableOpacity, FlatList, RefreshControl, Alert, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import Avatar from '../components/Avatar';
+import api from '../api/client';
+import { COLORS } from '../constants/config';
+
+const EMPTY = { counts: { followers: 0, following: 0 }, followers: [], following: [], blocked: [] };
+const TAB_KEYS = ['followers', 'following', 'find'];
+
+export default function FollowScreen() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams();
+  const [tab, setTab] = useState(TAB_KEYS.includes(params.tab) ? params.tab : 'followers');
+  const [data, setData] = useState(EMPTY);
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState([]);
+  const [busy, setBusy] = useState(false);
+
+  const fail = (e) => Alert.alert('Error', e.response?.data?.message || e.message);
+  const load = useCallback(() => api.get('/follow').then((r) => setData({ ...EMPTY, ...r.data })).catch(fail), []);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  useEffect(() => {
+    let active = true;
+    setResults([]);
+    if (query.length < 3) return undefined;
+    const t = setTimeout(() => {
+      api.get('/follow/search', { params: { q: query } })
+        .then((r) => { if (active) setResults(r.data); })
+        .catch(() => {});
+    }, 350);
+    return () => { active = false; clearTimeout(t); };
+  }, [query]);
+
+  const run = async (request) => {
+    setBusy(true);
+    try { await request(); } catch (e) { fail(e); }
+    await load();
+    setBusy(false);
+  };
+  const follow = (u) => run(() => api.post(`/follow/${u._id}`));
+  const unfollow = (u) => run(() => api.delete(`/follow/${u._id}`));
+  const removeFollower = (u) => run(() => api.delete(`/follow/followers/${u._id}`));
+  const block = (u) => run(() => api.post(`/follow/block/${u._id}`));
+  const unblock = (requestId) => run(() => api.delete(`/follow/block/${requestId}`));
+
+  const confirmUnfollow = (u) => Alert.alert(`Unfollow ${u.name}?`, 'Their Stories will no longer show up for you.', [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Unfollow', style: 'destructive', onPress: () => unfollow(u) },
+  ]);
+  const manage = (u, extra) => Alert.alert(u.name, 'Blocked people cannot find or follow you.', [
+    { text: 'Cancel', style: 'cancel' },
+    ...(extra ? [extra] : []),
+    { text: 'Block', style: 'destructive', onPress: () => block(u) },
+  ]);
+
+  const followingSet = new Set(data.following.map((f) => String(f.user._id)));
+
+  const button = (label, onPress, plain) => (
+    <TouchableOpacity disabled={busy} onPress={onPress} style={[s.btn, plain && s.plain, busy && { opacity: 0.5 }]}>
+      <Text style={[s.btnText, plain && { color: COLORS.text }]}>{label}</Text>
+    </TouchableOpacity>
+  );
+  const more = (onPress) => (
+    <TouchableOpacity disabled={busy} onPress={onPress} hitSlop={8} style={s.more} accessibilityLabel="More options">
+      <Ionicons name="ellipsis-horizontal" size={18} color={COLORS.muted} />
+    </TouchableOpacity>
+  );
+
+  const row = (key, user, actions) => (
+    <View key={key} style={s.row}>
+      <Avatar avatar={user.avatar} name={user.name} size={44} />
+      <View style={{ flex: 1 }}>
+        <Text style={s.name} numberOfLines={1}>{user.name}</Text>
+        <Text style={s.id} numberOfLines={1}>@{user.profileId}</Text>
+      </View>
+      {actions}
+    </View>
+  );
+
+  const tabs = [
+    { key: 'followers', label: `Followers ${data.counts.followers}` },
+    { key: 'following', label: `Following ${data.counts.following}` },
+    { key: 'find', label: 'Find' },
+  ];
+
+  let items = [];
+  if (tab === 'followers') {
+    items = data.followers.map((f) => row(f.user._id, f.user, (
+      <>
+        {f.iFollow ? button('Following', () => confirmUnfollow(f.user), true) : button('Follow back', () => follow(f.user))}
+        {more(() => manage(f.user, { text: 'Remove follower', onPress: () => removeFollower(f.user) }))}
+      </>
+    )));
+  } else if (tab === 'following') {
+    items = data.following.map((f) => row(f.user._id, f.user, (
+      <>
+        {button('Following', () => confirmUnfollow(f.user), true)}
+        {more(() => manage(f.user))}
+      </>
+    )));
+  } else {
+    items = results.map((u) => row(u._id, u, followingSet.has(String(u._id))
+      ? button('Following', () => confirmUnfollow(u), true)
+      : button('Follow', () => follow(u))));
+  }
+
+  const emptyText = {
+    followers: 'Abhi koi follower nahi hai. Apna Profile ID share karo.',
+    following: 'Aap abhi kisi ko follow nahi karte. Find tab me Profile ID search karo.',
+    find: query.length >= 3 ? 'Koi user nahi mila.' : 'Search a Profile ID (min 3 characters).',
+  }[tab];
+
+  const header = tab === 'find' ? (
+    <TextInput
+      style={s.input}
+      value={query}
+      onChangeText={(v) => setQuery(v.toLowerCase().replace(/[^a-z0-9_.]/g, ''))}
+      placeholder="Search by Profile ID"
+      placeholderTextColor={COLORS.placeholder}
+      autoCapitalize="none"
+      autoCorrect={false}
+    />
+  ) : null;
+
+  const footer = tab === 'find' && data.blocked.length > 0 ? (
+    <View>
+      <Text style={s.head}>Blocked</Text>
+      {data.blocked.map((r) => row(r.requestId, r.user, button('Unblock', () => unblock(r.requestId), true)))}
+    </View>
+  ) : null;
+
+  return (
+    <View style={{ flex: 1, paddingTop: insets.top }}>
+      <View style={s.top}>
+        <TouchableOpacity onPress={() => router.back()} hitSlop={12} accessibilityLabel="Back">
+          <Ionicons name="arrow-back" size={24} color={COLORS.text} />
+        </TouchableOpacity>
+        <Text style={s.title}>Followers & Following</Text>
+      </View>
+
+      <View style={s.tabs}>
+        {tabs.map((t) => (
+          <TouchableOpacity key={t.key} onPress={() => setTab(t.key)} style={[s.tab, tab === t.key && s.tabOn]} activeOpacity={0.8}>
+            <Text style={[s.tabText, tab === t.key && s.tabTextOn]}>{t.label}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <FlatList
+        data={items}
+        renderItem={({ item }) => item}
+        keyExtractor={(item) => String(item.key)}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24 }}
+        refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}
+        ListHeaderComponent={header}
+        ListEmptyComponent={<Text style={s.empty}>{emptyText}</Text>}
+        ListFooterComponent={footer}
+      />
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  top: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  title: { fontSize: 18, fontWeight: '700', color: COLORS.text },
+  tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 12 },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 999, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
+  tabOn: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  tabText: { color: COLORS.text, fontWeight: '600', fontSize: 13 },
+  tabTextOn: { color: '#fff' },
+  input: { backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, padding: 12, color: COLORS.text, marginBottom: 12 },
+  head: { fontSize: 15, fontWeight: '700', color: COLORS.text, marginTop: 14, marginBottom: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, padding: 10, marginBottom: 8 },
+  name: { color: COLORS.text, fontWeight: '600' },
+  id: { color: COLORS.muted, fontSize: 13 },
+  empty: { color: COLORS.muted, fontSize: 14, textAlign: 'center', marginTop: 40, paddingHorizontal: 24 },
+  btn: { backgroundColor: COLORS.primary, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 10 },
+  plain: { backgroundColor: COLORS.cardStrong },
+  btnText: { color: '#fff', fontWeight: '600', fontSize: 13 },
+  more: { padding: 6 },
+});

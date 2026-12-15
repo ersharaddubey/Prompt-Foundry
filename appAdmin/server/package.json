@@ -6,7 +6,8 @@
     "dev": "nodemon index.js",
     "start": "node index.js",
     "seed": "node seed.js",
-    "qa:billing-removal": "node scripts/verify-billing-removal.mjs"
+    "qa:billing-removal": "node scripts/verify-billing-removal.mjs",
+    "migrate:follows": "node scripts/migrate-friends-to-follows.mjs"
   },
   "dependencies": {
     "axios": "^1.7.7",

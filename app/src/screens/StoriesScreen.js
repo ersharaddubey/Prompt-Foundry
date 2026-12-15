@@ -249,14 +249,14 @@ export default function StoriesScreen() {
             <TextInput value={caption} onChangeText={setCaption} placeholder="Add a caption (optional)" placeholderTextColor={COLORS.placeholder} maxLength={240} style={styles.input} />
             <Text style={styles.formTitle}>Who can view?</Text>
             <View style={styles.audienceRow}>
-              <TouchableOpacity onPress={() => setAudience('public')} style={[styles.audience, audience === 'public' && styles.audienceActive]}><Ionicons name="people-outline" size={17} color={audience === 'public' ? '#fff' : COLORS.text} /><Text style={[styles.audienceText, audience === 'public' && styles.audienceTextActive]}>All friends · 24h</Text></TouchableOpacity>
-              <TouchableOpacity onPress={() => { setAudience('selected'); if (!people.length) loadPeople(); }} style={[styles.audience, audience === 'selected' && styles.audienceActive]}><Ionicons name="people-outline" size={17} color={audience === 'selected' ? '#fff' : COLORS.text} /><Text style={[styles.audienceText, audience === 'selected' && styles.audienceTextActive]}>Selected friends</Text></TouchableOpacity>
+              <TouchableOpacity onPress={() => setAudience('public')} style={[styles.audience, audience === 'public' && styles.audienceActive]}><Ionicons name="people-outline" size={17} color={audience === 'public' ? '#fff' : COLORS.text} /><Text style={[styles.audienceText, audience === 'public' && styles.audienceTextActive]}>All followers · 24h</Text></TouchableOpacity>
+              <TouchableOpacity onPress={() => { setAudience('selected'); if (!people.length) loadPeople(); }} style={[styles.audience, audience === 'selected' && styles.audienceActive]}><Ionicons name="people-outline" size={17} color={audience === 'selected' ? '#fff' : COLORS.text} /><Text style={[styles.audienceText, audience === 'selected' && styles.audienceTextActive]}>Selected followers</Text></TouchableOpacity>
             </View>
             {audience === 'selected' && <>
               <Text style={styles.help}>Each photo disappears as soon as every person you select has viewed it, or after 24 hours.</Text>
-              <TextInput value={search} onChangeText={(v) => { setSearch(v); loadPeople(v); }} placeholder="Search friends by name" placeholderTextColor={COLORS.placeholder} style={styles.input} />
+              <TextInput value={search} onChangeText={(v) => { setSearch(v); loadPeople(v); }} placeholder="Search followers by name" placeholderTextColor={COLORS.placeholder} style={styles.input} />
               <View style={styles.selectedCount}><Text style={styles.muted}>{selectedPeople.length} selected · choose up to 100</Text></View>
-              <View style={styles.peopleList}>{people.length === 0 && <Text style={[styles.muted, { padding: 12 }]}>No friends found. Add friends from your Profile first.</Text>}{people.map((person) => {
+              <View style={styles.peopleList}>{people.length === 0 && <Text style={[styles.muted, { padding: 12 }]}>No followers found. Share your Profile ID so people can follow you.</Text>}{people.map((person) => {
                 const active = selectedPeople.includes(String(person._id));
                 return <TouchableOpacity key={String(person._id)} style={styles.person} onPress={() => togglePerson(String(person._id))}>
                   <Avatar avatar={person.avatar} name={person.name} size={34} />
