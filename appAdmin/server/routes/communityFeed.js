@@ -8,6 +8,7 @@ import User from '../models/User.js';
 import { protect } from '../middleware/auth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 import { blockedIds } from '../lib/follow.js';
+import { visibleMatch } from '../lib/seedCommunity.js';
 
 // Instagram-style community feed: five sections, comments, saves and remixes.
 // Mounted on /api/community before the original community router, which keeps
@@ -95,7 +96,7 @@ const creatorStages = () => [
 ];
 
 async function creatorRows({ type, blocked, limit }) {
-  const match = { status: 'approved' };
+  const match = { status: 'approved', $and: [visibleMatch(null)] };
   if (blocked.length) match.creator = { $nin: blocked };
   const pipeline = [
     { $match: match },
@@ -173,15 +174,18 @@ router.get('/feed', optionalAuth, wrap(async (req, res) => {
   const viewer = req.viewer || null;
   const { blocked } = await viewerContext(viewer);
   const blockedSet = new Set(blocked.map(String));
-  const match = { status: 'approved' };
+  const match = { status: 'approved', $and: [] };
   let sort = { createdAt: -1 };
   let rank = null;
 
   if (req.query.creator) {
     if (!isId(req.query.creator) || blockedSet.has(String(req.query.creator))) return res.json({ items: [], page, hasMore: false, section });
     match.creator = new ObjectId(String(req.query.creator));
+    match.$and.push(visibleMatch(null));
   } else {
     if (blocked.length) match.creator = { $nin: blocked };
+    // Seed posts only show in the tab they were planned for, and only inside their time window.
+    match.$and.push(visibleMatch(section));
     if (section === 'trending') {
       match.createdAt = { $gte: new Date(Date.now() - TRENDING_WINDOW_DAYS * DAY) };
       rank = trendingStage();
@@ -193,7 +197,7 @@ router.get('/feed', optionalAuth, wrap(async (req, res) => {
       sort = { engagement: -1, createdAt: -1 };
     } else if (section === 'new' || section === 'featured') {
       const rows = await creatorRows({ type: section, blocked, limit: section === 'new' ? 30 : FEATURED_LIMIT });
-      match.creator = { $in: rows.map((r) => r._id) };
+      match.$and.push({ $or: [{ creator: { $in: rows.map((r) => r._id) } }, { isSeed: true }] });
       if (section === 'featured') sort = { engagement: -1, createdAt: -1 };
     }
   }

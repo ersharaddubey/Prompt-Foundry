@@ -19,9 +19,19 @@ const communityPostSchema = new mongoose.Schema({
     select: false,
   },
   openReports: { type: Number, default: 0 }, // reset when an admin approves
+  // Community seeding (lib/seedCommunity.js). Seed posts are visible only in `seedSection`,
+  // from publishAt until expiresAt. Real user posts never set these fields.
+  isSeed: { type: Boolean, default: false },
+  seedSection: { type: String, enum: ['trending', 'liked', 'new', 'today', 'featured'] },
+  seedBatch: { type: String }, // YYYY-MM-DD (IST) the post was planned on
+  seedPrompt: { type: mongoose.Schema.Types.ObjectId, ref: 'Prompt' },
+  publishAt: { type: Date },
+  expiresAt: { type: Date },
 }, { timestamps: true });
 
 communityPostSchema.index({ status: 1, createdAt: -1 });
 communityPostSchema.index({ creator: 1, createdAt: -1 });
+communityPostSchema.index({ isSeed: 1, seedSection: 1, seedBatch: 1 });
+communityPostSchema.index({ isSeed: 1, seedPrompt: 1, createdAt: -1 });
 
 export default mongoose.model('CommunityPost', communityPostSchema);

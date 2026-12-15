@@ -4,6 +4,7 @@ import CommunityPost from '../models/CommunityPost.js';
 import GeneratedImage from '../models/GeneratedImage.js';
 import { protect } from '../middleware/auth.js';
 import { reportPost } from '../lib/report.js';
+import { visibleMatch } from '../lib/seedCommunity.js';
 
 const router = express.Router();
 const adminOnly = (req, res) => {
@@ -19,7 +20,7 @@ router.get('/', async (req, res) => {
   try {
     const page = Math.max(1, Number(req.query.page) || 1);
     const limit = Math.min(60, Math.max(1, Number(req.query.limit) || 24));
-    const items = await CommunityPost.find({ status: 'approved' })
+    const items = await CommunityPost.find({ status: 'approved', ...visibleMatch(null) })
       .populate('creator', 'name avatar')
       .sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean();
     res.json({ items: items.map((item) => ({ ...item, likeCount: item.likes?.length || 0 })), page });
@@ -68,6 +69,7 @@ router.get('/admin/all', protect, async (req, res) => {
   try {
     const status = String(req.query.status || 'pending');
     const query = ['pending', 'approved', 'rejected'].includes(status) ? { status } : {};
+    if (req.query.seed !== '1') query.isSeed = { $ne: true }; // automation posts stay out of moderation unless ?seed=1
     const items = await CommunityPost.find(query).select('+reports').populate('creator', 'name email avatar').sort({ createdAt: -1 }).limit(500).lean();
     res.json({ items: items.map((item) => ({ ...item, likeCount: item.likes?.length || 0 })) });
   } catch (error) { res.status(500).json({ message: error.message }); }

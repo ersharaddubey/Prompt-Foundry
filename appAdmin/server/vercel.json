@@ -11,6 +11,10 @@
     {
       "path": "/api/cron/stories-cleanup",
       "schedule": "0 1 * * *"
+    },
+    {
+      "path": "/api/cron/seed-community",
+      "schedule": "35 18 * * *"
     }
   ],
   "functions": {
