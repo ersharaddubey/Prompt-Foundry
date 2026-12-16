@@ -71,9 +71,16 @@ export default function DetailScreen() {
   };
 
   const goGenerate = () => {
+    if (prompt?._id) {
+      api.post(`/prompts/${prompt._id}/use`).catch(() => {});
+    }
     router.push({
       pathname: '/(tabs)/generate',
-      params: { prompt: prompt?.promptText || '' },
+      params: {
+        prompt: prompt?.promptText || '',
+        promptId: prompt?._id ? String(prompt._id) : '',
+        promptTitle: prompt?.title || '',
+      },
     });
   };
 

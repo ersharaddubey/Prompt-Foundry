@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import multer from 'multer';
 import ImageKit from 'imagekit';
 import Prompt from '../models/Prompt.js';
+import GeneratedImage from '../models/GeneratedImage.js';
 import { escapeRegex } from '../lib/regex.js';
 import { protect } from '../middleware/auth.js';
 import { adminGuard } from '../middleware/adminOnly.js';
@@ -243,6 +244,30 @@ router.post('/bulk-delete', adminGuard, async (req, res) => {
     const result = await Prompt.deleteMany({ _id: { $in: ids } });
     res.json({ ok: true, deleted: result.deletedCount || 0 });
   } catch (error) { res.status(500).json({ message: error.message }); }
+});
+
+
+// Community face: any logged-in user can refresh the main prompt image (e.g. after sharing a public Story).
+router.post('/:id/community-face', protect, async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid prompt id' });
+    const imageUrl = String(req.body?.imageUrl || '').trim();
+    if (!imageUrl.startsWith('https://')) return res.status(400).json({ message: 'A valid https image URL is required.' });
+    // Only allow images the user already has in their Prompt Foundry gallery.
+    const owned = await GeneratedImage.findOne({ user: req.user._id, imageUrl }).select('_id').lean();
+    if (!owned) {
+      return res.status(400).json({ message: 'Image must come from your Prompt Foundry Gallery.' });
+    }
+    const prompt = await Prompt.findByIdAndUpdate(
+      req.params.id,
+      { $set: { imageUrl } },
+      { new: true }
+    );
+    if (!prompt) return res.status(404).json({ message: 'Prompt not found' });
+    res.json({ ok: true, prompt: { _id: prompt._id, imageUrl: prompt.imageUrl, title: prompt.title } });
+  } catch (error) {
+    res.status(500).json({ message: error.message || 'Could not update prompt image.' });
+  }
 });
 
 // Increment uses

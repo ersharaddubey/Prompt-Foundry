@@ -36,6 +36,13 @@ const generatedImageSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
     },
+    // Catalog prompt this generation was inspired from (home gallery face rotation)
+    sourcePromptId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Prompt',
+      default: null,
+      index: true,
+    },
     isCached: {
       type: Boolean,
       default: true,
