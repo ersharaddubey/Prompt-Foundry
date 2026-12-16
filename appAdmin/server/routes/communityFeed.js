@@ -5,6 +5,7 @@ import CommunityPost from '../models/CommunityPost.js';
 import CommunityComment from '../models/CommunityComment.js';
 import Follow from '../models/Follow.js';
 import User from '../models/User.js';
+import DoorProgress from '../models/DoorProgress.js';
 import { protect } from '../middleware/auth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 import { blockedIds } from '../lib/follow.js';
@@ -18,7 +19,7 @@ const { ObjectId } = mongoose.Types;
 
 const DAY = 24 * 60 * 60 * 1000;
 const SECTIONS = ['trending', 'liked', 'new', 'today', 'featured'];
-const TRENDING_WINDOW_DAYS = 30; // older posts never trend
+const TRENDING_WINDOW_DAYS = 1; // daily leaderboard resets to the latest 24 hours
 const NEW_CREATOR_DAYS = 14;
 const FEATURED_LIMIT = 12;
 
@@ -69,20 +70,37 @@ const countStages = (viewer) => {
 };
 
 // Fresh posts with engagement rise; the score decays with age (hot-ranking).
-const trendingStage = () => ({
-  $addFields: {
-    trendScore: {
-      $divide: [
-        '$engagement',
-        { $pow: [{ $add: [{ $divide: [{ $subtract: [new Date(), '$createdAt'] }, 3600000] }, 2] }, 1.3] },
-      ],
+const trendingStage = () => [
+  {
+    $lookup: {
+      from: DoorProgress.collection.name,
+      localField: 'creator',
+      foreignField: 'user',
+      pipeline: [{ $project: { totalCompleted: 1 } }],
+      as: 'creatorChallenge',
     },
   },
-});
+  {
+    $addFields: {
+      challengeCompletions: { $ifNull: [{ $arrayElemAt: ['$creatorChallenge.totalCompleted', 0] }, 0] },
+    },
+  },
+  {
+    $addFields: {
+      // Recent genuine engagement leads; completed Blue Tick doors provide a capped creator-quality boost.
+      trendScore: {
+        $divide: [
+          { $add: ['$engagement', { $multiply: [{ $min: ['$challengeCompletions', 1000] }, 0.1] }] },
+          { $pow: [{ $add: [{ $divide: [{ $subtract: [new Date(), '$createdAt'] }, 3600000] }, 2] }, 1.3] },
+        ],
+      },
+    },
+  },
+];
 
 // Only what the app needs. Never sends the like / save / report / remix lists (they hold user ids).
 const creatorStages = () => [
-  { $project: { likes: 0, saves: 0, reports: 0, remixers: 0, openReports: 0, generatedImage: 0, moderatedAt: 0, trendScore: 0 } },
+  { $project: { likes: 0, saves: 0, reports: 0, remixers: 0, openReports: 0, generatedImage: 0, moderatedAt: 0, trendScore: 0, creatorChallenge: 0, challengeCompletions: 0 } },
   {
     $lookup: {
       from: User.collection.name,
@@ -136,7 +154,7 @@ async function listPosts({ match, sort, viewer, page, limit, rank }) {
   const pipeline = [
     { $match: match },
     ...countStages(viewer),
-    ...(rank ? [rank] : []),
+    ...(rank || []),
     { $sort: sort },
     { $skip: (page - 1) * limit },
     { $limit: limit + 1 },
