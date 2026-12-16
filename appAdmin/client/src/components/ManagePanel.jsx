@@ -9,13 +9,13 @@ const empty = { title: '', imageUrl: '', linkUrl: '', order: 0 };
 
 export default function ManagePanel({ type }) {
   const [items, setItems] = useState([]);
-  const [form, setForm] = useState(type === 'limits' ? { hourly: 3, daily: 10 } : empty);
+  const [form, setForm] = useState(empty);
   const [editing, setEditing] = useState(null);
   const [q, setQ] = useState('');
   const [message, setMessage] = useState('');
   const fail = (e) => setMessage(e.response?.data?.message || e.message);
   const load = () => api.get('/admin/' + type, { params: { q } })
-    .then(({ data }) => (type === 'limits' ? setForm(data) : setItems(data))).catch(fail);
+    .then(({ data }) => setItems(data)).catch(fail);
   useEffect(() => { load(); }, [q]);
   const run = async (request, confirmText) => {
     if (confirmText && !window.confirm(confirmText)) return;
@@ -34,13 +34,9 @@ export default function ManagePanel({ type }) {
 
   return (
     <section className="space-y-4 text-white">
-      <h2 className="text-xl font-semibold capitalize">{type === 'limits' ? 'Generation limits' : type}</h2>
+      <h2 className="text-xl font-semibold capitalize">{type}</h2>
       {message && <p className="text-sm text-amber-300">{message}</p>}
       {type === 'users' && <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email or profile ID" className={input + ' w-full'} />}
-      {type === 'limits' && <div className={card + ' max-w-sm'}>
-        {field('hourly', 'Images per hour', 'number')}{field('daily', 'Images per day', 'number')}
-        <button className={btn} onClick={() => run(() => api.put('/admin/limits', { hourly: +form.hourly, daily: +form.daily }))}>Save</button>
-      </div>}
       {type === 'banners' && <div className={card + ' max-w-lg'}>
         {field('title', 'Title')}{field('imageUrl', 'Image URL')}{field('linkUrl', 'Link URL')}{field('order', 'Order', 'number')}
         <button className={btn} onClick={saveBanner}>{editing ? 'Update banner' : 'Add banner'}</button>

@@ -63,7 +63,7 @@ export default function GalleryScreen() {
           columnWrapperStyle={{ justifyContent: 'space-between', paddingHorizontal: 14 }}
           contentContainerStyle={{ paddingBottom: 36, flexGrow: 1 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={COLORS.primary} />}
-          ListEmptyComponent={<View style={styles.empty}><Ionicons name="image-outline" size={46} color={COLORS.muted} /><Text style={styles.emptyTitle}>No generated images yet</Text><Text style={styles.emptySub}>Create an image and it will appear here automatically.</Text><TouchableOpacity style={styles.primaryBtn} onPress={() => router.push('/(tabs)/generate')}><Text style={styles.primaryText}>Start generating</Text></TouchableOpacity></View>}
+          ListEmptyComponent={<View style={styles.empty}><Ionicons name="image-outline" size={46} color={COLORS.muted} /><Text style={styles.emptyTitle}>No generated images yet</Text><Text style={styles.emptySub}>Images saved by the Image editor appear here. Generator imports are in History.</Text><TouchableOpacity style={styles.primaryBtn} onPress={() => router.push('/(tabs)/generate')}><Text style={styles.primaryText}>Start generating</Text></TouchableOpacity></View>}
           renderItem={({ item }) => (
             <View style={styles.card}>
               <Image source={{ uri: item.imageUrl }} style={styles.image} />
