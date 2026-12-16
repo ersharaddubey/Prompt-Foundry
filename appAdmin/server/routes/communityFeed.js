@@ -21,6 +21,9 @@ const SECTIONS = ['trending', 'liked', 'new', 'today', 'featured'];
 const TRENDING_WINDOW_DAYS = 30; // older posts never trend
 const NEW_CREATOR_DAYS = 14;
 const FEATURED_LIMIT = 12;
+// Mild boost so higher Blue Tick levels surface slightly more when engagement is close.
+// Level 1 = 1.0x, Level 2 = 1.05x, Level 5 = 1.20x (capped).
+const blueTickMultiplier = (level) => 1 + Math.min(0.25, Math.max(0, ((level || 1) - 1) * 0.05));
 
 const wrap = (fn) => (req, res) => fn(req, res).catch((e) => {
   console.error('Community feed error:', e.message);
@@ -68,13 +71,62 @@ const countStages = (viewer) => {
   ];
 };
 
+// Lookup creator blueTickLevel so Trending of the Day can weight genuine engagers who finished challenges.
+const withCreatorLevelStage = () => ({
+  $lookup: {
+    from: User.collection.name,
+    localField: 'creator',
+    foreignField: '_id',
+    pipeline: [{ $project: { blueTickLevel: 1 } }],
+    as: '_bt',
+  },
+});
+
 // Fresh posts with engagement rise; the score decays with age (hot-ranking).
+// Multiplied lightly by Blue Tick level so Challenge completers surface when engagement is close.
 const trendingStage = () => ({
   $addFields: {
     trendScore: {
-      $divide: [
+      $multiply: [
+        {
+          $divide: [
+            '$engagement',
+            { $pow: [{ $add: [{ $divide: [{ $subtract: [new Date(), '$createdAt'] }, 3600000] }, 2] }, 1.3] },
+          ],
+        },
+        {
+          $add: [
+            1,
+            {
+              $min: [
+                0.25,
+                { $multiply: [{ $subtract: [{ $ifNull: [{ $arrayElemAt: ['$_bt.blueTickLevel', 0] }, 1] }, 1] }, 0.05] },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  },
+});
+
+// Today ranking: pure engagement x mild blue-tick multiplier (Trending of the Day).
+const todayRankStage = () => ({
+  $addFields: {
+    dayScore: {
+      $multiply: [
         '$engagement',
-        { $pow: [{ $add: [{ $divide: [{ $subtract: [new Date(), '$createdAt'] }, 3600000] }, 2] }, 1.3] },
+        {
+          $add: [
+            1,
+            {
+              $min: [
+                0.25,
+                { $multiply: [{ $subtract: [{ $ifNull: [{ $arrayElemAt: ['$_bt.blueTickLevel', 0] }, 1] }, 1] }, 0.05] },
+              ],
+            },
+          ],
+        },
       ],
     },
   },
@@ -82,13 +134,13 @@ const trendingStage = () => ({
 
 // Only what the app needs. Never sends the like / save / report / remix lists (they hold user ids).
 const creatorStages = () => [
-  { $project: { likes: 0, saves: 0, reports: 0, remixers: 0, openReports: 0, generatedImage: 0, moderatedAt: 0, trendScore: 0 } },
+  { $project: { likes: 0, saves: 0, reports: 0, remixers: 0, openReports: 0, generatedImage: 0, moderatedAt: 0, trendScore: 0, dayScore: 0, _bt: 0 } },
   {
     $lookup: {
       from: User.collection.name,
       localField: 'creator',
       foreignField: '_id',
-      pipeline: [{ $project: { name: 1, avatar: 1, profileId: 1 } }],
+      pipeline: [{ $project: { name: 1, avatar: 1, profileId: 1, blueTickLevel: 1, themeColor: 1 } }],
       as: 'creator',
     },
   },
@@ -113,8 +165,32 @@ async function creatorRows({ type, blocked, limit }) {
       },
     },
     {
+      $lookup: {
+        from: User.collection.name,
+        localField: '_id',
+        foreignField: '_id',
+        pipeline: [{ $project: { blueTickLevel: 1 } }],
+        as: '_bt',
+      },
+    },
+    {
       $addFields: {
-        score: { $add: ['$likeCount', { $multiply: ['$commentCount', 2] }, { $multiply: ['$remixCount', 3] }, { $multiply: ['$postCount', 2] }] },
+        score: {
+          $multiply: [
+            { $add: ['$likeCount', { $multiply: ['$commentCount', 2] }, { $multiply: ['$remixCount', 3] }, { $multiply: ['$postCount', 2] }] },
+            {
+              $add: [
+                1,
+                {
+                  $min: [
+                    0.25,
+                    { $multiply: [{ $subtract: [{ $ifNull: [{ $arrayElemAt: ['$_bt.blueTickLevel', 0] }, 1] }, 1] }, 0.05] },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
       },
     },
   ];
@@ -122,7 +198,7 @@ async function creatorRows({ type, blocked, limit }) {
   else pipeline.push({ $sort: { score: -1, firstAt: 1 } });
   pipeline.push({ $limit: limit });
   const rows = await CommunityPost.aggregate(pipeline);
-  const users = await User.find({ _id: { $in: rows.map((r) => r._id) } }).select('name avatar profileId').lean();
+  const users = await User.find({ _id: { $in: rows.map((r) => r._id) } }).select('name avatar profileId blueTickLevel themeColor').lean();
   const byId = new Map(users.map((u) => [String(u._id), u]));
   return rows.filter((r) => byId.has(String(r._id))).map((r) => ({ ...r, ...byId.get(String(r._id)), _id: r._id }));
 }
@@ -132,10 +208,11 @@ async function viewerContext(viewer) {
   return { blocked: await blockedIds(viewer) };
 }
 
-async function listPosts({ match, sort, viewer, page, limit, rank }) {
+async function listPosts({ match, sort, viewer, page, limit, rank, needLevel }) {
   const pipeline = [
     { $match: match },
     ...countStages(viewer),
+    ...(needLevel ? [withCreatorLevelStage()] : []),
     ...(rank ? [rank] : []),
     { $sort: sort },
     { $skip: (page - 1) * limit },
@@ -161,12 +238,14 @@ router.get('/creators', optionalAuth, wrap(async (req, res) => {
     items: rows.map((r) => ({
       _id: r._id, name: r.name, avatar: r.avatar, profileId: r.profileId,
       postCount: r.postCount, likeCount: r.likeCount, remixCount: r.remixCount, cover: r.cover,
+      blueTickLevel: r.blueTickLevel || 1,
       isFollowing: following.has(String(r._id)), isSelf: !!req.viewer && String(req.viewer) === String(r._id),
     })),
   });
 }));
 
 // section = trending | liked | new | today | featured. creator=<id> shows one creator's posts, newest first.
+// "today" is Trending of the Day: highest genuine engagement in the last 24h, mildly weighted by Blue Tick level.
 router.get('/feed', optionalAuth, wrap(async (req, res) => {
   const section = SECTIONS.includes(req.query.section) ? req.query.section : 'trending';
   const page = toInt(req.query.page, 1, 1, 100);
@@ -177,6 +256,7 @@ router.get('/feed', optionalAuth, wrap(async (req, res) => {
   const match = { status: 'approved', $and: [] };
   let sort = { createdAt: -1 };
   let rank = null;
+  let needLevel = false;
 
   if (req.query.creator) {
     if (!isId(req.query.creator) || blockedSet.has(String(req.query.creator))) return res.json({ items: [], page, hasMore: false, section });
@@ -190,11 +270,14 @@ router.get('/feed', optionalAuth, wrap(async (req, res) => {
       match.createdAt = { $gte: new Date(Date.now() - TRENDING_WINDOW_DAYS * DAY) };
       rank = trendingStage();
       sort = { trendScore: -1, createdAt: -1 };
+      needLevel = true;
     } else if (section === 'liked') {
       sort = { likeCount: -1, createdAt: -1 };
     } else if (section === 'today') {
       match.createdAt = { $gte: new Date(Date.now() - DAY) };
-      sort = { engagement: -1, createdAt: -1 };
+      rank = todayRankStage();
+      sort = { dayScore: -1, createdAt: -1 };
+      needLevel = true;
     } else if (section === 'new' || section === 'featured') {
       const rows = await creatorRows({ type: section, blocked, limit: section === 'new' ? 30 : FEATURED_LIMIT });
       match.$and.push({ $or: [{ creator: { $in: rows.map((r) => r._id) } }, { isSeed: true }] });
@@ -202,7 +285,7 @@ router.get('/feed', optionalAuth, wrap(async (req, res) => {
     }
   }
 
-  const { items, hasMore } = await listPosts({ match, sort, viewer, page, limit, rank });
+  const { items, hasMore } = await listPosts({ match, sort, viewer, page, limit, rank, needLevel });
   res.json({ items, page, hasMore, section });
 }));
 
