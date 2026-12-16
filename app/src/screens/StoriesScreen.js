@@ -87,7 +87,7 @@ export default function StoriesScreen() {
         Alert.alert('Limit reached', `A Story can have up to ${MAX_STORY_IMAGES} images.`);
         return current;
       }
-      return [...current, { key, source: 'gallery', uri: item.imageUrl, imageId: item._id }];
+      return [...current, { key, source: 'gallery', uri: item.imageUrl, imageId: item._id, sourcePromptId: item.sourcePromptId ? String(item.sourcePromptId) : null }];
     });
   };
 
@@ -146,11 +146,38 @@ export default function StoriesScreen() {
         temp.forEach((uri) => FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {}));
         if (res.data?.item?._id) created.push(res.data.item._id);
       }
+      const wasPublic = audience === 'public';
+      const faceCandidates = picked
+        .filter((p) => p.source === 'gallery' && p.sourcePromptId && p.uri)
+        .map((p) => ({ promptId: p.sourcePromptId, imageUrl: p.uri }));
       setPicked([]); setCaption(''); setSelectedPeople([]); setAudience('public');
       await load();
-      Alert.alert('Story shared', picked.length > 1
+      const finishMsg = picked.length > 1
         ? `${picked.length} images are now live as one Story.`
-        : 'Your Story is now live and will disappear according to its audience rules.');
+        : 'Your Story is now live and will disappear according to its audience rules.';
+      if (wasPublic && faceCandidates.length) {
+        const face = faceCandidates[0];
+        Alert.alert(
+          'Update main gallery image?',
+          'Do you want to use this image as the new face for the prompt in the main gallery? Fresh faces keep the feed interesting for everyone.',
+          [
+            { text: 'No, thanks', style: 'cancel' },
+            {
+              text: 'Yes, update',
+              onPress: async () => {
+                try {
+                  await api.post(`/prompts/${face.promptId}/community-face`, { imageUrl: face.imageUrl });
+                  Alert.alert('Updated', 'The main prompt image in the gallery was updated with your photo.');
+                } catch (err) {
+                  Alert.alert('Could not update', err.response?.data?.message || err.message || 'Try again later.');
+                }
+              },
+            },
+          ]
+        );
+      } else {
+        Alert.alert('Story shared', finishMsg);
+      }
     } catch (e) {
       // Keep it all-or-nothing: remove slides that were already posted in this attempt.
       await Promise.all(created.map((id) => api.delete('/stories/' + id).catch(() => {})));
