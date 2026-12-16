@@ -21,7 +21,8 @@ import { COLORS } from '../constants/config';
 import { showInterstitial } from '../utils/appaloo';
 
 const RATIOS = ['1:1', '3:4', '4:3', '9:16', '16:9'];
-const EXTERNAL_PROVIDERS = ['Grok', 'Gemini', 'ChatGPT Images', 'Bing Image Creator', 'Adobe Firefly', 'Leonardo AI', 'Ideogram', 'Krea', 'Canva AI', 'Playground'];
+const EXTERNAL_PROVIDERS = ['Grok', 'Gemini', 'ChatGPT Images', 'Bing Image Creator', 'Adobe Firefly', 'Leonardo AI', 'Ideogram', 'Krea', 'Canva AI', 'Playground'];import { completeDoor } from '../utils/doorProgress';
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export default function GenerateScreen() {
@@ -260,6 +261,10 @@ export default function GenerateScreen() {
           await saveGenerationHistory(SecureStore, user?._id, { imageUrl: status.data.imageUrl, prompt: prompt.trim(), ratio, provider: 'AI Horde' });
           setQueueMessage('Image generated and saved to your Prompt Foundry Gallery.');
           completed = true;
+          if (params?.door && params?.task && user?._id && prompt.includes(String(params.task))) {
+            const done = await completeDoor(user._id, Number(params.door)).catch(() => null);
+            if (done) setQueueMessage(`Image saved. Door ${params.door} task complete!`);
+          }
           if (inspiration?.id) {
             api.post(`/travel-memories/${inspiration.id}/inspire`, {
               generatedImageUrl: status.data.imageUrl, prompt: prompt.trim(), ratio,

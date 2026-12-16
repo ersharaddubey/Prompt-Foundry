@@ -31,3 +31,16 @@ export function doorsFor(userId) {
   }
   return list.map((door, i) => ({ ...door, day: i + 1 }));
 }
+
+// Same order as the Riddle list above.
+const ANSWERS = 'Umbrella|Clock|Piano|Postage stamp|Bottle|Towel|Comb|Stairs|Sponge|River|Needle|Footsteps|Cloud|Clock|Breath'.split('|');
+
+// The right answer plus two wrong ones, in a fixed order per riddle.
+export function riddleChoices(title) {
+  const index = TYPES[1].list.indexOf(title);
+  const answer = ANSWERS[index];
+  const others = [...new Set(ANSWERS)].filter((a) => a !== answer);
+  const choices = [others[index % others.length], others[(index + 5) % others.length]];
+  choices.splice(index % 3, 0, answer);
+  return { answer, choices };
+}
