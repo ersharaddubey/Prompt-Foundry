@@ -1,9 +1,9 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS } from '../constants/config';
 
-// Full-screen launch loader: pulsing silver logo, orbiting ring and a sweeping progress bar.
+// Full-screen launch loader: pulsing logo + orbiting ring (no text).
 export default function AppLoader({ visible, onHidden }) {
   const spin = useRef(new Animated.Value(0)).current;
   const pulse = useRef(new Animated.Value(0)).current;
@@ -42,7 +42,6 @@ export default function AppLoader({ visible, onHidden }) {
         <Animated.View style={[styles.halo, { opacity: glow }]} />
         <Animated.Image source={require('../../assets/logo.png')} style={[styles.logo, { transform: [{ scale }] }]} resizeMode="contain" />
       </View>
-      <Text style={styles.title}>Prompt Foundry</Text>
       <View style={styles.track}>
         <Animated.View style={[styles.bar, { transform: [{ translateX: barX }] }]}>
           <LinearGradient colors={['transparent', COLORS.primary, 'transparent']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
@@ -59,7 +58,6 @@ const styles = StyleSheet.create({
   ringDot: { position: 'absolute', top: -5, left: 85, width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.primary },
   halo: { position: 'absolute', width: 130, height: 130, borderRadius: 65, backgroundColor: 'rgba(201,206,212,0.10)' },
   logo: { width: 112, height: 112 },
-  title: { marginTop: 30, color: COLORS.text, fontSize: 22, fontWeight: '700', letterSpacing: 1.5 },
-  track: { marginTop: 22, width: 100, height: 3, borderRadius: 2, overflow: 'hidden', backgroundColor: 'rgba(201,206,212,0.12)' },
+  track: { marginTop: 28, width: 100, height: 3, borderRadius: 2, overflow: 'hidden', backgroundColor: 'rgba(201,206,212,0.12)' },
   bar: { width: 90, height: 3 },
 });
