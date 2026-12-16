@@ -11,8 +11,6 @@ import userRoutes from './routes/user.js';
 import generateRoutes from './routes/generate.js';
 import promoRoutes from './routes/promo.js';
 import categoryRoutes from './routes/categories.js';
-import notificationRoutes from './routes/notifications.js';
-import travelMemoryRoutes from './routes/travelMemories.js';
 import bannerRoutes from './routes/banners.js';
 import communityRoutes from './routes/community.js';
 import communityFeedRoutes from './routes/communityFeed.js';
@@ -28,9 +26,8 @@ import { seedCronRouter } from './routes/seedCommunity.js';
 
 const app = express();
 const PORT = process.env.PORT || 5001;
-app.set('trust proxy', 1); // real client IP behind Vercel, used by rate limits
+app.set('trust proxy', 1);
 
-// MongoDB connection cache (serverless ke liye)
 let cached = global.mongoose;
 if (!cached) {
   cached = global.mongoose = { conn: null, promise: null };
@@ -51,7 +48,6 @@ async function connectDB() {
   cached.conn = await cached.promise;
   return cached.conn;
 }
-
 
 let testUserSetupPromise;
 async function ensureTestUser() {
@@ -89,7 +85,6 @@ app.use(cors());
 app.use(express.json({ limit: '15mb' }));
 app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 
-// Har request se pehle DB connect
 app.use(async (req, res, next) => {
   try {
     await connectDB();
@@ -107,8 +102,6 @@ app.use('/api/user', userRoutes);
 app.use('/api/generate', generateRoutes);
 app.use('/api/promo', promoRoutes);
 app.use('/api/categories', categoryRoutes);
-app.use('/api/notifications', notificationRoutes);
-app.use('/api/travel-memories', travelMemoryRoutes);
 app.use('/api/banners', bannerRoutes);
 app.use('/api/community', communityFeedRoutes);
 app.use('/api/blue-tick', blueTickRoutes);
@@ -132,33 +125,17 @@ app.get('/', (req, res) => {
   res.json({ message: 'somyalaya Clone API is running 🚀' });
 });
 
-// Local only
 if (process.env.VERCEL !== '1') {
   connectDB().then(ensureTestUser).then(() => {
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`🚀 Server running on http://localhost:${PORT}`);
     });
 
-    // Optional local community seeding (Vercel uses the cron in vercel.json instead).
     if (process.env.SEED_COMMUNITY_AUTO === '1') {
       const runSeed = () => import('./lib/seedCommunity.js').then((m) => m.runSeedCycle()).then((r) => console.log('Community seed:', JSON.stringify(r))).catch((e) => console.error('Community seed failed:', e.message));
       runSeed();
       setInterval(runSeed, 6 * 60 * 60 * 1000);
     }
-
-    // On Vercel, scheduled notifications are triggered by Vercel Cron hitting
-    // /api/notifications/run-scheduled (see vercel.json). Locally there's no
-    // such cron, so we poll every minute ourselves instead.
-    setInterval(async () => {
-      try {
-        const Notification = (await import('./models/Notification.js')).default;
-        const { dispatchNotification } = await import('./routes/notifications.js');
-        const due = await Notification.find({ status: 'scheduled', scheduledAt: { $lte: new Date() } });
-        for (const notif of due) await dispatchNotification(notif);
-      } catch (err) {
-        console.error('Scheduled notification check failed:', err.message);
-      }
-    }, 60 * 1000);
   });
 }
 
