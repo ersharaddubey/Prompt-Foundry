@@ -11,7 +11,6 @@ import {
   TextInput,
   ActivityIndicator,
   Share,
-  Image,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -59,8 +58,6 @@ export default function ProfileScreen() {
 
   const [blueTick, setBlueTick] = useState(false);
   const [challengeLevel, setChallengeLevel] = useState(1);
-  const [trendingToday, setTrendingToday] = useState([]);
-  const [trendingLoading, setTrendingLoading] = useState(false);
 
   useFocusEffect(React.useCallback(() => {
     setBlueTick(false);
@@ -69,20 +66,6 @@ export default function ProfileScreen() {
       setBlueTick(!!p?.completed);
       setChallengeLevel(Number(p?.level) || 1);
     }).catch(() => {});
-  }, [user?._id]));
-
-  // Trending of the Day — top genuine-engagement posts from the last 24h
-  useFocusEffect(React.useCallback(() => {
-    let active = true;
-    setTrendingLoading(true);
-    api.get('/community/feed', { params: { section: 'today', page: 1, limit: 8 } })
-      .then(({ data }) => {
-        if (!active) return;
-        setTrendingToday(Array.isArray(data?.items) ? data.items : []);
-      })
-      .catch(() => { if (active) setTrendingToday([]); })
-      .finally(() => { if (active) setTrendingLoading(false); });
-    return () => { active = false; };
   }, [user?._id]));
 
   // Followers / Following counts, refreshed every time the Profile tab is focused.
@@ -214,7 +197,7 @@ export default function ProfileScreen() {
 
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottomPad }]}>
         <View style={styles.heroCard}>
-          <LinearGradient colors={['#3A424B', '#14181C']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cover}>
+          <LinearGradient colors={['#2A323C', '#12161A', '#0E1114']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cover}>
             <View style={styles.coverCircleA} />
             <View style={styles.coverCircleB} />
           </LinearGradient>
@@ -237,31 +220,31 @@ export default function ProfileScreen() {
               <Text style={[styles.name, { flexShrink: 1 }]} numberOfLines={1}>{user.name || 'User'}</Text>
               {blueTick && <Ionicons name="checkmark-circle" size={20} color="#1D9BF0" accessibilityLabel="Blue tick" />}
             </View>
-            {challengeLevel > 1 && (
-              <Text style={styles.levelHint}>Blue Tick Challenge {challengeLevel}</Text>
-            )}
-            {!!user.profileId && (
+            {blueTick ? (
+              <Text style={styles.levelHint}>Blue Tick · Level {challengeLevel}</Text>
+            ) : null}
+            {user.profileId ? (
               <View style={styles.handlePill}>
                 <Text style={styles.handleText}>@{user.profileId}</Text>
               </View>
-            )}
-            <Text style={styles.email} numberOfLines={1}>{user.email}</Text>
+            ) : null}
+            <Text style={styles.email}>{user.email}</Text>
 
             <View style={styles.statStrip}>
-              <TouchableOpacity style={styles.statItem} onPress={() => router.push('/gallery')} activeOpacity={0.7}>
+              <View style={styles.statItem}>
                 <Text style={styles.statNum}>{creatorStats.loading ? '—' : creatorStats.images}</Text>
                 <Text style={styles.statCaption}>Images</Text>
-              </TouchableOpacity>
+              </View>
               <View style={styles.statDivider} />
-              <TouchableOpacity style={styles.statItem} onPress={() => router.push('/follow?tab=followers')} activeOpacity={0.7}>
+              <View style={styles.statItem}>
                 <Text style={styles.statNum}>{followStats.followers}</Text>
                 <Text style={styles.statCaption}>Followers</Text>
-              </TouchableOpacity>
+              </View>
               <View style={styles.statDivider} />
-              <TouchableOpacity style={styles.statItem} onPress={() => router.push('/follow?tab=following')} activeOpacity={0.7}>
+              <View style={styles.statItem}>
                 <Text style={styles.statNum}>{followStats.following}</Text>
                 <Text style={styles.statCaption}>Following</Text>
-              </TouchableOpacity>
+              </View>
             </View>
 
             <View style={styles.actionRow}>
@@ -269,11 +252,8 @@ export default function ProfileScreen() {
                 <Ionicons name="create-outline" size={18} color={COLORS.onPrimary} />
                 <Text style={styles.editBtnText}>Edit Profile</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.iconBtn} onPress={() => router.push('/follow?tab=find')} accessibilityLabel="Find people">
-                <Ionicons name="person-add-outline" size={20} color={COLORS.text} />
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.iconBtn} onPress={inviteFriends} accessibilityLabel="Share profile">
-                <Ionicons name="share-social-outline" size={20} color={COLORS.text} />
+              <TouchableOpacity style={styles.iconBtn} onPress={inviteFriends} activeOpacity={0.85}>
+                <Ionicons name="share-social-outline" size={20} color={COLORS.primary} />
               </TouchableOpacity>
             </View>
           </View>
@@ -290,43 +270,6 @@ export default function ProfileScreen() {
             <Text style={styles.tileTitle}>Saved · {creatorStats.loading ? '—' : creatorStats.saved}</Text>
             <Text style={styles.statLabel}>Open Favorites</Text>
           </TouchableOpacity>
-        </View>
-
-        <View style={styles.trendBlock}>
-          <View style={styles.trendHead}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Ionicons name="trophy" size={18} color={COLORS.primary} />
-              <Text style={styles.trendTitle}>Trending of the Day</Text>
-            </View>
-            <TouchableOpacity onPress={() => router.push('/community')} hitSlop={8}>
-              <Text style={styles.trendSeeAll}>See all</Text>
-            </TouchableOpacity>
-          </View>
-          <Text style={styles.trendBlurb}>Highest genuine engagement in the last 24 hours (likes, comments, remixes, saves).</Text>
-          {trendingLoading ? (
-            <ActivityIndicator color={COLORS.primary} style={{ marginVertical: 16 }} />
-          ) : trendingToday.length === 0 ? (
-            <Text style={styles.trendEmpty}>No posts trending today yet. Share a creation in Community.</Text>
-          ) : (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.trendRow}>
-              {trendingToday.map((item, index) => (
-                <TouchableOpacity
-                  key={String(item._id)}
-                  style={styles.trendCard}
-                  activeOpacity={0.85}
-                  onPress={() => router.push('/community')}
-                >
-                  <Image source={{ uri: item.imageUrl }} style={styles.trendImg} />
-                  <View style={styles.trendRank}>
-                    <Text style={styles.trendRankText}>#{index + 1}</Text>
-                  </View>
-                  <Text style={styles.trendMeta} numberOfLines={1}>
-                    {(item.likeCount ?? item.likes?.length ?? 0)} likes · {item.creator?.name || 'Creator'}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          )}
         </View>
 
         <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/doors')}>
@@ -371,28 +314,12 @@ export default function ProfileScreen() {
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.menuItem} onPress={inviteFriends}>
-          <Ionicons name="people-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>Invite Friends</Text>
-          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/help')}>
-          <Ionicons name="help-circle-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>Help & Support</Text>
-          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
-        </TouchableOpacity>
-
         <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
           <Ionicons name="log-out-outline" size={20} color={COLORS.danger} />
           <Text style={styles.logoutText}>Logout</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[styles.deleteBtn, deleting && { opacity: 0.6 }]}
-          onPress={handleDeleteProfile}
-          disabled={deleting}
-        >
+        <TouchableOpacity style={styles.deleteBtn} onPress={handleDeleteProfile} disabled={deleting}>
           {deleting ? (
             <ActivityIndicator color={COLORS.danger} />
           ) : (
@@ -481,20 +408,25 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, alignItems: 'center' },
   heroCard: {
     width: '100%',
-    borderRadius: 24,
+    borderRadius: 28,
     overflow: 'hidden',
     backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    marginBottom: 16,
+    borderColor: 'rgba(201,206,212,0.12)',
+    marginBottom: 18,
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
   },
-  cover: { height: 96, width: '100%' },
-  coverCircleA: { position: 'absolute', width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(255,255,255,0.06)', top: -40, right: -20 },
-  coverCircleB: { position: 'absolute', width: 90, height: 90, borderRadius: 45, backgroundColor: 'rgba(255,255,255,0.04)', bottom: -20, left: 24 },
-  heroBody: { alignItems: 'center', paddingHorizontal: 16, paddingBottom: 18, marginTop: -46 },
+  cover: { height: 108, width: '100%' },
+  coverCircleA: { position: 'absolute', width: 160, height: 160, borderRadius: 80, backgroundColor: 'rgba(255,255,255,0.05)', top: -50, right: -30 },
+  coverCircleB: { position: 'absolute', width: 100, height: 100, borderRadius: 50, backgroundColor: 'rgba(201,206,212,0.06)', bottom: -28, left: 20 },
+  heroBody: { alignItems: 'center', paddingHorizontal: 16, paddingBottom: 20, marginTop: -50 },
   avatarRing: {
-    width: 100, height: 100, borderRadius: 50, padding: 4,
-    backgroundColor: COLORS.card, borderWidth: 3, borderColor: COLORS.primary, marginBottom: 10,
+    width: 104, height: 104, borderRadius: 52, padding: 4,
+    backgroundColor: COLORS.card, borderWidth: 3, borderColor: 'rgba(201,206,212,0.55)', marginBottom: 12,
   },
   avatarBadge: {
     position: 'absolute', right: 2, bottom: 2, width: 28, height: 28, borderRadius: 14,
@@ -534,24 +466,6 @@ const styles = StyleSheet.create({
   },
   tileTitle: { color: COLORS.text, fontSize: 14, fontWeight: '700', marginTop: 4 },
   statLabel: { color: COLORS.muted, fontSize: 12 },
-  trendBlock: {
-    width: '100%', marginBottom: 16, padding: 14, borderRadius: 16,
-    backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border,
-  },
-  trendHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
-  trendTitle: { color: COLORS.text, fontSize: 16, fontWeight: '800' },
-  trendSeeAll: { color: COLORS.primary, fontSize: 13, fontWeight: '700' },
-  trendBlurb: { color: COLORS.muted, fontSize: 12, lineHeight: 17, marginBottom: 12 },
-  trendEmpty: { color: COLORS.textSecondary, fontSize: 13, paddingVertical: 10 },
-  trendRow: { gap: 12, paddingRight: 4 },
-  trendCard: { width: 140 },
-  trendImg: { width: 140, height: 160, borderRadius: 14, backgroundColor: COLORS.cardStrong },
-  trendRank: {
-    position: 'absolute', top: 8, left: 8, backgroundColor: 'rgba(0,0,0,0.65)',
-    paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10,
-  },
-  trendRankText: { color: '#fff', fontSize: 11, fontWeight: '800' },
-  trendMeta: { color: COLORS.textSecondary, fontSize: 11, marginTop: 6, fontWeight: '600' },
   menuItem: {
     flexDirection: 'row', alignItems: 'center', gap: 12, width: '100%',
     backgroundColor: COLORS.card, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 14,
@@ -584,14 +498,16 @@ const styles = StyleSheet.create({
   modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
   modalTitle: { color: COLORS.text, fontSize: 18, fontWeight: '700' },
   modalAvatarWrap: { alignItems: 'center', marginBottom: 20 },
-  changePhotoText: { color: COLORS.primary, marginTop: 8, fontSize: 14, fontWeight: '600' },
-  inputLabel: { color: COLORS.muted, fontSize: 12, marginBottom: 6 },
+  changePhotoText: { color: COLORS.primary, fontSize: 13, fontWeight: '600', marginTop: 8 },
+  inputLabel: { color: COLORS.muted, fontSize: 12, fontWeight: '600', marginBottom: 6, marginTop: 10 },
   input: {
-    backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: COLORS.border,
-    borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, color: COLORS.text,
-    fontSize: 15, marginBottom: 14,
+    backgroundColor: COLORS.cardStrong, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12,
+    color: COLORS.text, borderWidth: 1, borderColor: COLORS.border, fontSize: 15,
   },
-  emailReadonly: { color: COLORS.text, fontSize: 15, marginBottom: 20, opacity: 0.8 },
-  saveBtn: { backgroundColor: COLORS.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
+  emailReadonly: { color: COLORS.textSecondary, fontSize: 14, marginBottom: 8 },
+  saveBtn: {
+    marginTop: 18, backgroundColor: COLORS.primary, borderRadius: 12, paddingVertical: 14,
+    alignItems: 'center',
+  },
   saveBtnText: { color: COLORS.onPrimary, fontWeight: '700', fontSize: 16 },
 });
