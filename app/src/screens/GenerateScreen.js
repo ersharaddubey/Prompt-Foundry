@@ -106,6 +106,19 @@ export default function GenerateScreen() {
       setBrowserVisible(false);
       setResult(imageUrl);
       await saveGenerationHistory(SecureStore, user?._id, { imageUrl, prompt: prompt.trim(), ratio, provider: selectedProvider });
+      // Save into server gallery so Stories can offer updating the catalog prompt face.
+      let savedGalleryId = null;
+      try {
+        const payload = {
+          imageUrl,
+          promptText: prompt.trim(),
+          ratio,
+          provider: selectedProvider || 'external',
+        };
+        if (params?.promptId) payload.sourcePromptId = String(params.promptId);
+        const saved = await api.post('/generate/save-from-url', payload);
+        savedGalleryId = saved.data?.imageId || null;
+      } catch (_) { /* gallery save is best-effort */ }
       if (inspiration?.id) {
         api.post(`/travel-memories/${inspiration.id}/inspire`, { generatedImageUrl: imageUrl, prompt: prompt.trim(), ratio }).catch(() => {});
       }
@@ -116,7 +129,7 @@ export default function GenerateScreen() {
       showInterstitial().catch(() => {});
       Alert.alert(
         'Save to mobile Gallery?',
-        'The generated image is ready. Do you want to save it to your phone Gallery?',
+        'The generated image is ready. Do you want to save it to your phone Gallery?' + (savedGalleryId ? '\n\nIt is also in your Prompt Foundry Gallery for Stories.' : ''),
         [
           { text: 'No', style: 'cancel' },
           { text: 'Yes, Save', onPress: () => saveImageToPhone(imageUrl) },
