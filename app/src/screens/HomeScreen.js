@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, memo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, memo } from 'react';
 import {
   View,
   Text,
@@ -30,16 +30,26 @@ const GAP = 10;
 const PAD = 16;
 const CARD_W = (width - PAD * 2 - GAP) / 2;
 
-// Varied aspect ratios so cards are not all the same size (short / medium / tall).
-const CARD_HEIGHT_RATIOS = [1.05, 1.35, 1.55, 1.2, 1.45, 1.15, 1.65, 1.3];
+// Left column: short → tall → medium (starts small)
+const LEFT_RATIOS = [1.08, 1.52, 1.22, 1.48, 1.12, 1.42, 1.18, 1.58];
+// Right column: tall → short → medium (starts big) — always contrasts with left
+const RIGHT_RATIOS = [1.48, 1.12, 1.55, 1.18, 1.42, 1.08, 1.52, 1.22];
 
-const getCardHeight = (index) => CARD_W * CARD_HEIGHT_RATIOS[index % CARD_HEIGHT_RATIOS.length];
+const getHeight = (colIndex, ratios) => CARD_W * ratios[colIndex % ratios.length];
 
 const PromptCard = memo(function PromptCard({ item, onPress, height }) {
   if (!item || !item._id) return null;
   return (
-    <TouchableOpacity style={[styles.card, { height: height + 0 }]} activeOpacity={0.85} onPress={onPress}>
-      <Image source={{ uri: item.imageUrl }} style={[styles.cardImg, { height }]} resizeMode="cover" />
+    <TouchableOpacity
+      style={[styles.card, { height }]}
+      activeOpacity={0.85}
+      onPress={onPress}
+    >
+      <Image
+        source={{ uri: item.imageUrl }}
+        style={styles.cardImg}
+        resizeMode="cover"
+      />
       <View style={styles.cardInfo}>
         <BlurView intensity={45} tint="dark" style={StyleSheet.absoluteFill} />
         <Text style={styles.cardTitle} numberOfLines={2}>
@@ -176,22 +186,22 @@ export default function HomeScreen() {
     }
   }, [loadingMore, hasMore, loading, page, fetchPrompts]);
 
-  const renderCard = useCallback(
-    ({ item, index }) => (
-      <PromptCard
-        item={item}
-        height={getCardHeight(index)}
-        onPress={() => {
-          if (item?._id) router.push('/detail/' + item._id);
-        }}
-      />
-    ),
-    [router]
-  );
+  // Split into independent left / right columns for true staggered masonry
+  const { leftCol, rightCol } = useMemo(() => {
+    const left = [];
+    const right = [];
+    prompts.forEach((item, i) => {
+      if (i % 2 === 0) left.push(item);
+      else right.push(item);
+    });
+    return { leftCol: left, rightCol: right };
+  }, [prompts]);
 
-  const keyExtractor = useCallback(
-    (item, index) => (item && item._id ? String(item._id) : 'idx-' + index),
-    []
+  const openDetail = useCallback(
+    (item) => {
+      if (item?._id) router.push('/detail/' + item._id);
+    },
+    [router]
   );
 
   const ListHeader = (
@@ -226,7 +236,6 @@ export default function HomeScreen() {
             </View>
             <Text style={styles.homeStoryLabel} numberOfLines={1}>Add story</Text>
           </TouchableOpacity>
-          {/* Me: one circle for every upload. Everyone else: one circle per person. Tap opens the viewer right here. */}
           {ownGroups.map((group, i) => (
             <TouchableOpacity key={group.batchKey} style={styles.homeStoryItem} onPress={() => openStory(group)} activeOpacity={0.85}>
               <View style={[styles.homeStoryRing, styles.homeStoryRingActive]}>
@@ -280,7 +289,6 @@ export default function HomeScreen() {
         )}
       </View>
 
-      {/* Categories — ScrollView (not FlatList) to avoid nested VirtualizedList warning */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -307,22 +315,41 @@ export default function HomeScreen() {
     </View>
   );
 
+  const MasonryGrid = (
+    <View style={styles.masonry}>
+      <View style={styles.column}>
+        {leftCol.map((item, i) => (
+          <PromptCard
+            key={item._id ? String(item._id) : 'L' + i}
+            item={item}
+            height={getHeight(i, LEFT_RATIOS)}
+            onPress={() => openDetail(item)}
+          />
+        ))}
+      </View>
+      <View style={styles.column}>
+        {rightCol.map((item, i) => (
+          <PromptCard
+            key={item._id ? String(item._id) : 'R' + i}
+            item={item}
+            height={getHeight(i, RIGHT_RATIOS)}
+            onPress={() => openDetail(item)}
+          />
+        ))}
+      </View>
+    </View>
+  );
+
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <FlatList
-        data={prompts}
-        keyExtractor={keyExtractor}
-        numColumns={2}
-        columnWrapperStyle={styles.row}
+        data={[{ key: 'masonry' }]}
+        keyExtractor={(item) => item.key}
         contentContainerStyle={[styles.grid, { paddingBottom: bottomPad }]}
         ListHeaderComponent={ListHeader}
-        renderItem={renderCard}
+        renderItem={() => MasonryGrid}
         onEndReached={loadMore}
-        onEndReachedThreshold={0.5}
-        removeClippedSubviews={Platform.OS === 'android'}
-        maxToRenderPerBatch={8}
-        windowSize={7}
-        initialNumToRender={6}
+        onEndReachedThreshold={0.4}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -331,24 +358,20 @@ export default function HomeScreen() {
             colors={[COLORS.primary]}
           />
         }
-        ListEmptyComponent={
-          loading ? (
-            <ActivityIndicator
-              color={COLORS.primary}
-              style={{ marginTop: 40 }}
-              size="large"
-            />
-          ) : (
-            <View style={styles.emptyWrap}>
-              <Text style={styles.empty}>{error || 'No prompts found'}</Text>
-              <TouchableOpacity style={styles.retryBtn} onPress={onRefresh}>
-                <Text style={styles.retryText}>Retry</Text>
-              </TouchableOpacity>
-            </View>
-          )
-        }
+        ListEmptyComponent={null}
         ListFooterComponent={
           <View style={{ paddingTop: 16, paddingBottom: 12, alignItems: 'center' }}>
+            {loading && prompts.length === 0 ? (
+              <ActivityIndicator color={COLORS.primary} style={{ marginTop: 40 }} size="large" />
+            ) : null}
+            {!loading && prompts.length === 0 ? (
+              <View style={styles.emptyWrap}>
+                <Text style={styles.empty}>{error || 'No prompts found'}</Text>
+                <TouchableOpacity style={styles.retryBtn} onPress={onRefresh}>
+                  <Text style={styles.retryText}>Retry</Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
             {loadingMore ? (
               <ActivityIndicator color={COLORS.primary} style={{ marginVertical: 16 }} />
             ) : null}
@@ -391,19 +414,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: COLORS.text,
   },
-  avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: COLORS.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: {
-    color: COLORS.onPrimary,
-    fontWeight: '700',
-    fontSize: 15,
-  },
   loginBtn: {
     backgroundColor: COLORS.primary,
     paddingHorizontal: 14,
@@ -431,10 +441,6 @@ const styles = StyleSheet.create({
   homeStoryImage: { width: '100%', height: '100%', borderRadius: 28 },
   addStoryCircle: { width: '100%', height: '100%', borderRadius: 28, backgroundColor: COLORS.cardStrong, alignItems: 'center', justifyContent: 'center' },
   homeStoryLabel: { color: COLORS.textSecondary, fontSize: 10, fontWeight: '600', marginTop: 5, maxWidth: 66, textAlign: 'center' },
-  storyEntry: { flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: PAD, marginBottom: 12, padding: 10, borderRadius: 16, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
-  storyEntryIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: COLORS.primary, alignItems: "center", justifyContent: "center" },
-  storyEntryTitle: { color: COLORS.text, fontSize: 13, fontWeight: "800" },
-  storyEntrySub: { color: COLORS.muted, fontSize: 10, marginTop: 2 },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -490,21 +496,27 @@ const styles = StyleSheet.create({
   grid: {
     paddingHorizontal: PAD,
   },
-  row: {
-    justifyContent: 'space-between',
+  masonry: {
+    flexDirection: 'row',
     alignItems: 'flex-start',
+    gap: GAP,
+  },
+  column: {
+    width: CARD_W,
   },
   card: {
     width: CARD_W,
     backgroundColor: COLORS.card,
-    borderRadius: 22,
+    borderRadius: 18,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: COLORS.border,
     marginBottom: GAP,
   },
   cardImg: {
+    ...StyleSheet.absoluteFillObject,
     width: '100%',
+    height: '100%',
     backgroundColor: COLORS.cardStrong,
   },
   cardInfo: {
