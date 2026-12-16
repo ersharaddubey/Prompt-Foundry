@@ -45,8 +45,6 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: 'Explore' }} />
       <Tabs.Screen name="generate" options={{ title: 'Generate' }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
-      {/* Hidden — open from Profile; stack also has /travel */}
-      <Tabs.Screen name="travel" options={{ href: null, title: 'Travel' }} />
     </Tabs>
   );
 }

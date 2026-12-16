@@ -48,7 +48,6 @@ function RootLayout() {
           >
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="detail/[id]" />
-            <Stack.Screen name="travel" />
             <Stack.Screen name="favorites" />
             <Stack.Screen name="follow" />
             <Stack.Screen name="help" />

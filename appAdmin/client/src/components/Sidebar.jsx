@@ -1,16 +1,13 @@
 import { useState } from 'react';
 import {
-  Menu, X, LayoutDashboard, Users, Images, MapPin, FolderOpen,
-  Bell, Upload,
+  Menu, X, LayoutDashboard, Users, Images, FolderOpen, Upload,
 } from 'lucide-react';
 
 const ITEMS = [
   { id: 'analytics', label: 'Analytics', icon: LayoutDashboard },
   { id: 'community', label: 'Community Review', icon: Users },
   { id: 'prompts', label: 'Prompts', icon: Images },
-  { id: 'travel', label: 'Travel Memories', icon: MapPin },
   { id: 'categories', label: 'Categories', icon: FolderOpen },
-  { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'users', label: 'Users', icon: Users },
   { id: 'stories', label: 'Stories', icon: Images },
   { id: 'gallery', label: 'User Galleries', icon: Images },

@@ -2,21 +2,9 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import api, { setUnauthorizedHandler } from '../api/client';
 import { Alert } from 'react-native';
-import { registerForPushNotificationsAsync } from '../utils/push';
 
 const AuthContext = createContext(null);
 
-async function syncPushToken() {
-  try {
-    const pushToken = await registerForPushNotificationsAsync();
-    if (pushToken) {
-      await SecureStore.setItemAsync('pushToken', pushToken);
-      await api.post('/notifications/register-token', { token: pushToken });
-    }
-  } catch (e) {
-    console.log('Push token sync failed:', e.message);
-  }
-}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -29,12 +17,10 @@ export function AuthProvider({ children }) {
         if (raw) {
           const restored = JSON.parse(raw);
           setUser(restored);
-          // Removed features (Moodboard / Collections): free their old on-device data.
           if (restored?._id) {
             SecureStore.deleteItemAsync(`pf_moodboards_${restored._id}`).catch(() => {});
             SecureStore.deleteItemAsync(`pf_collections_${restored._id}`).catch(() => {});
           }
-          syncPushToken();
         }
       } catch (e) {
         console.log('Session restore failed:', e.message);
@@ -62,7 +48,6 @@ export function AuthProvider({ children }) {
     setUser(data);
     await SecureStore.setItemAsync('user', JSON.stringify(data));
     if (data?.token) await SecureStore.setItemAsync('token', data.token);
-    syncPushToken();
   };
 
   const login = async (email, password) => {
@@ -79,13 +64,10 @@ export function AuthProvider({ children }) {
 
   const logout = async () => {
     try {
-      const pushToken = await SecureStore.getItemAsync('pushToken');
-      if (pushToken) await api.post('/notifications/unregister-token', { token: pushToken });
     } catch (e) {}
     setUser(null);
     await SecureStore.deleteItemAsync('user');
     await SecureStore.deleteItemAsync('token');
-    await SecureStore.deleteItemAsync('pushToken');
   };
 
   const updateUser = async (partial) => {
@@ -101,7 +83,6 @@ export function AuthProvider({ children }) {
     setUser(null);
     await SecureStore.deleteItemAsync('user');
     await SecureStore.deleteItemAsync('token');
-    await SecureStore.deleteItemAsync('pushToken');
   };
 
   return (
