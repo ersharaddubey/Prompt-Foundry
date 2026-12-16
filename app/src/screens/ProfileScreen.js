@@ -11,6 +11,7 @@ import {
   TextInput,
   ActivityIndicator,
   Share,
+  Image,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -57,10 +58,31 @@ export default function ProfileScreen() {
   }, [user?._id, user?.profileId]);
 
   const [blueTick, setBlueTick] = useState(false);
+  const [challengeLevel, setChallengeLevel] = useState(1);
+  const [trendingToday, setTrendingToday] = useState([]);
+  const [trendingLoading, setTrendingLoading] = useState(false);
+
   useFocusEffect(React.useCallback(() => {
     setBlueTick(false);
     if (!user?._id) return;
-    loadProgress(user._id).then((p) => setBlueTick(p.completed)).catch(() => {});
+    loadProgress().then((p) => {
+      setBlueTick(!!p?.completed);
+      setChallengeLevel(Number(p?.level) || 1);
+    }).catch(() => {});
+  }, [user?._id]));
+
+  // Trending of the Day — top genuine-engagement posts from the last 24h
+  useFocusEffect(React.useCallback(() => {
+    let active = true;
+    setTrendingLoading(true);
+    api.get('/community/feed', { params: { section: 'today', page: 1, limit: 8 } })
+      .then(({ data }) => {
+        if (!active) return;
+        setTrendingToday(Array.isArray(data?.items) ? data.items : []);
+      })
+      .catch(() => { if (active) setTrendingToday([]); })
+      .finally(() => { if (active) setTrendingLoading(false); });
+    return () => { active = false; };
   }, [user?._id]));
 
   // Followers / Following counts, refreshed every time the Profile tab is focused.
@@ -76,26 +98,16 @@ export default function ProfileScreen() {
     return (
       <View style={[styles.container, { paddingTop: insets.top + 20, paddingHorizontal: 24 }]}>
         <Text style={styles.emptyTitle}>Not logged in</Text>
-        <TouchableOpacity
-          style={styles.primaryBtn}
-          onPress={() => router.push('/login')}
-        >
+        <TouchableOpacity style={styles.primaryBtn} onPress={() => router.push('/login')}>
           <Text style={styles.primaryBtnText}>Login</Text>
         </TouchableOpacity>
-
         <View style={{ width: '100%', marginTop: 28 }}>
-                    <TouchableOpacity
-            style={styles.menuItem}
-            onPress={() => router.push('/favorites')}
-          >
+          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/favorites')}>
             <Ionicons name="heart-outline" size={22} color={COLORS.primary} />
             <Text style={styles.menuText}>Favorites</Text>
             <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
           </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.menuItem}
-            onPress={() => router.push('/travel')}
-          >
+          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/travel')}>
             <Ionicons name="airplane-outline" size={22} color={COLORS.primary} />
             <Text style={styles.menuText}>Travel</Text>
             <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
@@ -184,10 +196,7 @@ export default function ProfileScreen() {
               await deleteAccount();
               router.replace('/(tabs)');
             } catch (e) {
-              Alert.alert(
-                'Error',
-                e.response?.data?.message || e.message || 'Could not delete account'
-              );
+              Alert.alert('Error', e.response?.data?.message || e.message || 'Could not delete account');
             } finally {
               setDeleting(false);
             }
@@ -228,6 +237,9 @@ export default function ProfileScreen() {
               <Text style={[styles.name, { flexShrink: 1 }]} numberOfLines={1}>{user.name || 'User'}</Text>
               {blueTick && <Ionicons name="checkmark-circle" size={20} color="#1D9BF0" accessibilityLabel="Blue tick" />}
             </View>
+            {challengeLevel > 1 && (
+              <Text style={styles.levelHint}>Blue Tick Challenge {challengeLevel}</Text>
+            )}
             {!!user.profileId && (
               <View style={styles.handlePill}>
                 <Text style={styles.handleText}>@{user.profileId}</Text>
@@ -280,6 +292,43 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         </View>
 
+        <View style={styles.trendBlock}>
+          <View style={styles.trendHead}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Ionicons name="trophy" size={18} color={COLORS.primary} />
+              <Text style={styles.trendTitle}>Trending of the Day</Text>
+            </View>
+            <TouchableOpacity onPress={() => router.push('/community')} hitSlop={8}>
+              <Text style={styles.trendSeeAll}>See all</Text>
+            </TouchableOpacity>
+          </View>
+          <Text style={styles.trendBlurb}>Highest genuine engagement in the last 24 hours (likes, comments, remixes, saves).</Text>
+          {trendingLoading ? (
+            <ActivityIndicator color={COLORS.primary} style={{ marginVertical: 16 }} />
+          ) : trendingToday.length === 0 ? (
+            <Text style={styles.trendEmpty}>No posts trending today yet. Share a creation in Community.</Text>
+          ) : (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.trendRow}>
+              {trendingToday.map((item, index) => (
+                <TouchableOpacity
+                  key={String(item._id)}
+                  style={styles.trendCard}
+                  activeOpacity={0.85}
+                  onPress={() => router.push('/community')}
+                >
+                  <Image source={{ uri: item.imageUrl }} style={styles.trendImg} />
+                  <View style={styles.trendRank}>
+                    <Text style={styles.trendRankText}>#{index + 1}</Text>
+                  </View>
+                  <Text style={styles.trendMeta} numberOfLines={1}>
+                    {(item.likeCount ?? item.likes?.length ?? 0)} likes · {item.creator?.name || 'Creator'}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          )}
+        </View>
+
         <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/doors')}>
           <Ionicons name="calendar-outline" size={22} color={COLORS.primary} />
           <Text style={styles.menuText}>Blue Tick Challenge</Text>
@@ -316,10 +365,7 @@ export default function ProfileScreen() {
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.menuItem}
-          onPress={() => router.push('/travel')}
-        >
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/travel')}>
           <Ionicons name="airplane-outline" size={22} color={COLORS.primary} />
           <Text style={styles.menuText}>Travel</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
@@ -388,18 +434,14 @@ export default function ProfileScreen() {
                 <Ionicons name="close" size={24} color={COLORS.muted} />
               </TouchableOpacity>
             </View>
-
             <TouchableOpacity
               style={styles.modalAvatarWrap}
               onPress={() => { setEditOpen(false); setAvatarOpen(true); }}
               disabled={uploadingAvatar}
             >
               <Avatar avatar={user.avatar} name={editName || user.name} size={72} />
-              <Text style={styles.changePhotoText}>
-                Choose cartoon avatar
-              </Text>
+              <Text style={styles.changePhotoText}>Choose cartoon avatar</Text>
             </TouchableOpacity>
-
             <Text style={styles.inputLabel}>Profile ID</Text>
             <TextInput
               style={styles.input}
@@ -411,7 +453,6 @@ export default function ProfileScreen() {
               autoCorrect={false}
               maxLength={24}
             />
-
             <Text style={styles.inputLabel}>Name</Text>
             <TextInput
               style={styles.input}
@@ -421,19 +462,10 @@ export default function ProfileScreen() {
               placeholderTextColor={COLORS.placeholder}
               autoCapitalize="words"
             />
-
-            <Text style={styles.inputLabel}>Email</Text><Text style={styles.emailReadonly}>{user.email}</Text>
-
-            <TouchableOpacity
-              style={[styles.saveBtn, saving && { opacity: 0.6 }]}
-              onPress={saveProfile}
-              disabled={saving}
-            >
-              {saving ? (
-                <ActivityIndicator color={COLORS.onPrimary} />
-              ) : (
-                <Text style={styles.saveBtnText}>Save</Text>
-              )}
+            <Text style={styles.inputLabel}>Email</Text>
+            <Text style={styles.emailReadonly}>{user.email}</Text>
+            <TouchableOpacity style={[styles.saveBtn, saving && { opacity: 0.6 }]} onPress={saveProfile} disabled={saving}>
+              {saving ? <ActivityIndicator color={COLORS.onPrimary} /> : <Text style={styles.saveBtnText}>Save</Text>}
             </TouchableOpacity>
           </View>
         </View>
@@ -443,329 +475,123 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: 'transparent',
-  },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  topTitle: {
-    color: COLORS.text,
-    fontSize: 17,
-    fontWeight: '600',
-  },
-  content: {
-    padding: 24,
-    alignItems: 'center',
-  },
+  container: { flex: 1, backgroundColor: 'transparent' },
+  topBar: { paddingHorizontal: 20, paddingVertical: 12 },
+  topTitle: { color: COLORS.text, fontSize: 22, fontWeight: '800' },
+  content: { paddingHorizontal: 16, alignItems: 'center' },
   heroCard: {
     width: '100%',
+    borderRadius: 24,
+    overflow: 'hidden',
     backgroundColor: COLORS.card,
-    borderRadius: 20,
     borderWidth: 1,
     borderColor: COLORS.border,
-    overflow: 'hidden',
     marginBottom: 16,
   },
-  cover: {
-    height: 110,
-    overflow: 'hidden',
-  },
-  coverCircleA: {
-    position: 'absolute',
-    right: -30,
-    top: -50,
-    width: 160,
-    height: 160,
-    borderRadius: 80,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-  },
-  coverCircleB: {
-    position: 'absolute',
-    left: -40,
-    bottom: -70,
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-  },
-  heroBody: {
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingBottom: 18,
-  },
+  cover: { height: 96, width: '100%' },
+  coverCircleA: { position: 'absolute', width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(255,255,255,0.06)', top: -40, right: -20 },
+  coverCircleB: { position: 'absolute', width: 90, height: 90, borderRadius: 45, backgroundColor: 'rgba(255,255,255,0.04)', bottom: -20, left: 24 },
+  heroBody: { alignItems: 'center', paddingHorizontal: 16, paddingBottom: 18, marginTop: -46 },
   avatarRing: {
-    marginTop: -48,
-    padding: 4,
-    borderRadius: 60,
-    backgroundColor: COLORS.card,
-    position: 'relative',
+    width: 100, height: 100, borderRadius: 50, padding: 4,
+    backgroundColor: COLORS.card, borderWidth: 3, borderColor: COLORS.primary, marginBottom: 10,
   },
   avatarBadge: {
-    position: 'absolute',
-    right: 2,
-    bottom: 2,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: COLORS.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: COLORS.card,
+    position: 'absolute', right: 2, bottom: 2, width: 28, height: 28, borderRadius: 14,
+    backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 2, borderColor: COLORS.card,
   },
-  name: {
-    color: COLORS.text,
-    fontSize: 22,
-    fontWeight: '700',
-    marginTop: 10,
-    maxWidth: '100%',
-  },
+  name: { color: COLORS.text, fontSize: 22, fontWeight: '800', textAlign: 'center' },
+  levelHint: { color: '#1D9BF0', fontSize: 12, fontWeight: '700', marginTop: 4 },
   handlePill: {
-    marginTop: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: COLORS.cardStrong,
+    marginTop: 6, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12,
+    backgroundColor: COLORS.cardStrong, borderWidth: 1, borderColor: COLORS.border,
   },
-  handleText: {
-    color: COLORS.textSecondary,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  email: {
-    color: COLORS.muted,
-    fontSize: 13,
-    marginTop: 8,
-    maxWidth: '100%',
-  },
+  handleText: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '600' },
+  email: { color: COLORS.muted, fontSize: 13, marginTop: 6 },
   statStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    width: '100%',
-    marginTop: 16,
-    paddingVertical: 12,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: COLORS.border,
+    flexDirection: 'row', alignItems: 'center', marginTop: 16, width: '100%',
+    backgroundColor: COLORS.cardStrong, borderRadius: 16, paddingVertical: 12,
   },
-  statItem: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  statNum: {
-    color: COLORS.text,
-    fontSize: 20,
-    fontWeight: '800',
-  },
-  statCaption: {
-    color: COLORS.muted,
-    fontSize: 12,
-    marginTop: 2,
-  },
-  statDivider: {
-    width: 1,
-    height: 28,
-    backgroundColor: COLORS.border,
-  },
-  actionRow: {
-    flexDirection: 'row',
-    gap: 10,
-    width: '100%',
-    marginTop: 16,
-  },
+  statItem: { flex: 1, alignItems: 'center' },
+  statNum: { color: COLORS.text, fontSize: 18, fontWeight: '800' },
+  statCaption: { color: COLORS.muted, fontSize: 11, marginTop: 2 },
+  statDivider: { width: 1, height: 28, backgroundColor: COLORS.border },
+  actionRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 16, width: '100%' },
   editBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: COLORS.primary,
-    borderRadius: 12,
-    paddingVertical: 13,
+    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+    backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 12,
   },
-  editBtnText: {
-    color: COLORS.onPrimary,
-    fontSize: 15,
-    fontWeight: '700',
-  },
+  editBtnText: { color: COLORS.onPrimary, fontWeight: '700', fontSize: 14 },
   iconBtn: {
-    width: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.cardStrong,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: COLORS.cardStrong, borderWidth: 1, borderColor: COLORS.border,
   },
-  tileTitle: {
-    color: COLORS.text,
-    fontSize: 15,
-    fontWeight: '700',
-    marginTop: 8,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    gap: 12,
-    marginBottom: 20,
-    width: '100%',
-  },
+  statsRow: { flexDirection: 'row', gap: 12, width: '100%', marginBottom: 12 },
   statCard: {
-    flex: 1,
-    backgroundColor: COLORS.card,
-    borderRadius: 12,
-    padding: 16,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    backgroundColor: COLORS.card, borderRadius: 16, padding: 14,
+    borderWidth: 1, borderColor: COLORS.border, gap: 4,
   },
-  statLabel: {
-    color: COLORS.muted,
-    fontSize: 12,
-    marginTop: 4,
+  tileTitle: { color: COLORS.text, fontSize: 14, fontWeight: '700', marginTop: 4 },
+  statLabel: { color: COLORS.muted, fontSize: 12 },
+  trendBlock: {
+    width: '100%', marginBottom: 16, padding: 14, borderRadius: 16,
+    backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border,
   },
+  trendHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
+  trendTitle: { color: COLORS.text, fontSize: 16, fontWeight: '800' },
+  trendSeeAll: { color: COLORS.primary, fontSize: 13, fontWeight: '700' },
+  trendBlurb: { color: COLORS.muted, fontSize: 12, lineHeight: 17, marginBottom: 12 },
+  trendEmpty: { color: COLORS.textSecondary, fontSize: 13, paddingVertical: 10 },
+  trendRow: { gap: 12, paddingRight: 4 },
+  trendCard: { width: 140 },
+  trendImg: { width: 140, height: 160, borderRadius: 14, backgroundColor: COLORS.cardStrong },
+  trendRank: {
+    position: 'absolute', top: 8, left: 8, backgroundColor: 'rgba(0,0,0,0.65)',
+    paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10,
+  },
+  trendRankText: { color: '#fff', fontSize: 11, fontWeight: '800' },
+  trendMeta: { color: COLORS.textSecondary, fontSize: 11, marginTop: 6, fontWeight: '600' },
   menuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    width: '100%',
-    backgroundColor: COLORS.card,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    gap: 12,
+    flexDirection: 'row', alignItems: 'center', gap: 12, width: '100%',
+    backgroundColor: COLORS.card, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 14,
+    marginBottom: 8, borderWidth: 1, borderColor: COLORS.border,
   },
-  menuText: {
-    flex: 1,
-    color: COLORS.text,
-    fontSize: 15,
-    fontWeight: '500',
-  },
+  menuText: { flex: 1, color: COLORS.text, fontSize: 15, fontWeight: '600' },
   logoutBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginTop: 24,
-    paddingVertical: 14,
-    paddingHorizontal: 24,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.danger + '55',
-    width: '100%',
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+    marginTop: 24, paddingVertical: 14, paddingHorizontal: 24, borderRadius: 12,
+    borderWidth: 1, borderColor: COLORS.danger + '55', width: '100%',
   },
-  logoutText: {
-    color: COLORS.danger,
-    fontSize: 15,
-    fontWeight: '600',
-  },
+  logoutText: { color: COLORS.danger, fontSize: 15, fontWeight: '600' },
   deleteBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginTop: 12,
-    paddingVertical: 14,
-    paddingHorizontal: 24,
-    borderRadius: 12,
-    backgroundColor: COLORS.danger + '18',
-    width: '100%',
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+    marginTop: 12, paddingVertical: 14, paddingHorizontal: 24, borderRadius: 12,
+    backgroundColor: COLORS.danger + '18', width: '100%',
   },
-  deleteText: {
-    color: COLORS.danger,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  emptyTitle: {
-    color: COLORS.text,
-    fontSize: 18,
-    textAlign: 'center',
-    marginBottom: 20,
-  },
+  deleteText: { color: COLORS.danger, fontSize: 15, fontWeight: '600' },
+  emptyTitle: { color: COLORS.text, fontSize: 18, textAlign: 'center', marginBottom: 20 },
   primaryBtn: {
-    backgroundColor: COLORS.primary,
-    paddingVertical: 14,
-    paddingHorizontal: 32,
-    borderRadius: 12,
-    alignSelf: 'center',
+    backgroundColor: COLORS.primary, paddingVertical: 14, paddingHorizontal: 32,
+    borderRadius: 12, alignSelf: 'center',
   },
-  primaryBtnText: {
-    color: COLORS.onPrimary,
-    fontWeight: '600',
-    fontSize: 16,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.65)',
-    justifyContent: 'flex-end',
-  },
+  primaryBtnText: { color: COLORS.onPrimary, fontWeight: '600', fontSize: 16 },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'flex-end' },
   modalCard: {
-    backgroundColor: COLORS.card,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    backgroundColor: COLORS.card, borderTopLeftRadius: 20, borderTopRightRadius: 20,
+    padding: 20, borderWidth: 1, borderColor: COLORS.border,
   },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 16,
+  modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
+  modalTitle: { color: COLORS.text, fontSize: 18, fontWeight: '700' },
+  modalAvatarWrap: { alignItems: 'center', marginBottom: 20 },
+  changePhotoText: { color: COLORS.primary, marginTop: 8, fontSize: 14, fontWeight: '600' },
+  inputLabel: { color: COLORS.muted, fontSize: 12, marginBottom: 6 },
+  input: {
+    backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: COLORS.border,
+    borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, color: COLORS.text,
+    fontSize: 15, marginBottom: 14,
   },
-  modalTitle: {
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  modalAvatarWrap: {
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  changePhotoText: {
-    color: COLORS.primary,
-    marginTop: 8,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  inputLabel: {
-    color: COLORS.muted,
-    fontSize: 12,
-    marginBottom: 6,
-  },
-  input: { backgroundColor: 'rgba(255,255,255,0.08)',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    color: COLORS.text,
-    fontSize: 15,
-    marginBottom: 14,
-  },
-  emailReadonly: {
-    color: COLORS.text,
-    fontSize: 15,
-    marginBottom: 20,
-    opacity: 0.8,
-  },
-  saveBtn: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  saveBtnText: {
-    color: COLORS.onPrimary,
-    fontWeight: '700',
-    fontSize: 16,
-  },
+  emailReadonly: { color: COLORS.text, fontSize: 15, marginBottom: 20, opacity: 0.8 },
+  saveBtn: { backgroundColor: COLORS.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
+  saveBtnText: { color: COLORS.onPrimary, fontWeight: '700', fontSize: 16 },
 });
