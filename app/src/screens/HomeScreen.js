@@ -30,11 +30,16 @@ const GAP = 10;
 const PAD = 16;
 const CARD_W = (width - PAD * 2 - GAP) / 2;
 
-const PromptCard = memo(function PromptCard({ item, onPress }) {
+// Varied aspect ratios so cards are not all the same size (short / medium / tall).
+const CARD_HEIGHT_RATIOS = [1.05, 1.35, 1.55, 1.2, 1.45, 1.15, 1.65, 1.3];
+
+const getCardHeight = (index) => CARD_W * CARD_HEIGHT_RATIOS[index % CARD_HEIGHT_RATIOS.length];
+
+const PromptCard = memo(function PromptCard({ item, onPress, height }) {
   if (!item || !item._id) return null;
   return (
-    <TouchableOpacity style={styles.card} activeOpacity={0.85} onPress={onPress}>
-      <Image source={{ uri: item.imageUrl }} style={styles.cardImg} resizeMode="cover" />
+    <TouchableOpacity style={[styles.card, { height: height + 0 }]} activeOpacity={0.85} onPress={onPress}>
+      <Image source={{ uri: item.imageUrl }} style={[styles.cardImg, { height }]} resizeMode="cover" />
       <View style={styles.cardInfo}>
         <BlurView intensity={45} tint="dark" style={StyleSheet.absoluteFill} />
         <Text style={styles.cardTitle} numberOfLines={2}>
@@ -172,9 +177,10 @@ export default function HomeScreen() {
   }, [loadingMore, hasMore, loading, page, fetchPrompts]);
 
   const renderCard = useCallback(
-    ({ item }) => (
+    ({ item, index }) => (
       <PromptCard
         item={item}
+        height={getCardHeight(index)}
         onPress={() => {
           if (item?._id) router.push('/detail/' + item._id);
         }}
@@ -486,6 +492,7 @@ const styles = StyleSheet.create({
   },
   row: {
     justifyContent: 'space-between',
+    alignItems: 'flex-start',
   },
   card: {
     width: CARD_W,
@@ -498,7 +505,6 @@ const styles = StyleSheet.create({
   },
   cardImg: {
     width: '100%',
-    height: CARD_W * 1.3,
     backgroundColor: COLORS.cardStrong,
   },
   cardInfo: {
