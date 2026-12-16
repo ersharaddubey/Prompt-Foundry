@@ -181,7 +181,7 @@ export default function DoorsScreen() {
 
               {current && isImage && !writeInstead && (
                 <>
-                  <Text style={styles.help}>Prompt pehle se bhara milega. Bas Generate dabayein aur AI Horde chunein.</Text>
+                  <Text style={styles.help}>Prompt pehle se bhara milega. Generate dabakar koi generator chunein, phir page ke neeche wala import button dabayein.</Text>
                   <TouchableOpacity style={styles.button} onPress={start}>
                     <Text style={styles.buttonText}>Start challenge</Text>
                   </TouchableOpacity>

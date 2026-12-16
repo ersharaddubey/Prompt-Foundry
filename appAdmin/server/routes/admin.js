@@ -66,15 +66,5 @@ router.get('/banners', wrap(async (_req, res) => res.json(await Banner.find().so
 // Includes hidden categories, so they can be shown again.
 router.get('/categories', wrap(async (_req, res) => res.json(await Category.find().sort({ order: 1, name: 1 }))));
 
-router.get('/limits', wrap(async (_req, res) => {
-  const s = await Setting.findOne({ key: 'generation' }).lean();
-  res.json({ hourly: s?.hourly ?? 3, daily: s?.daily ?? 10 });
-}));
-router.put('/limits', wrap(async (req, res) => {
-  const hourly = Number(req.body.hourly), daily = Number(req.body.daily);
-  if (![hourly, daily].every((n) => Number.isInteger(n) && n > 0 && n <= 1000)) return res.status(400).json({ message: 'Enter whole numbers from 1 to 1000.' });
-  await Setting.updateOne({ key: 'generation' }, { hourly, daily }, { upsert: true });
-  res.json({ hourly, daily });
-}));
 
 export default router;

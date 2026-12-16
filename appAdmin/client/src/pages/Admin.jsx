@@ -518,7 +518,7 @@ export default function Admin() {
           </div>
         )}
 
-        {['users', 'stories', 'gallery', 'banners', 'limits'].includes(tab) && <ManagePanel key={tab} type={tab} />}
+        {['users', 'stories', 'gallery', 'banners'].includes(tab) && <ManagePanel key={tab} type={tab} />}
         {tab === 'wa' && <WaImportPanel />}
         {tab === 'analytics' && <AnalyticsPanel />}
         {tab === 'community' && <CommunityModerationPanel />}

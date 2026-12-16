@@ -23,8 +23,6 @@ import { showInterstitial } from '../utils/appaloo';
 const RATIOS = ['1:1', '3:4', '4:3', '9:16', '16:9'];
 const EXTERNAL_PROVIDERS = ['Grok', 'Gemini', 'ChatGPT Images', 'Bing Image Creator', 'Adobe Firefly', 'Leonardo AI', 'Ideogram', 'Krea', 'Canva AI', 'Playground'];import { completeDoor } from '../utils/doorProgress';
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
 export default function GenerateScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -33,14 +31,13 @@ export default function GenerateScreen() {
   const [prompt, setPrompt] = useState('');
   const [selectedStyle, setSelectedStyle] = useState('');
   const [ratio, setRatio] = useState('3:4');
-  const [generating, setGenerating] = useState(false);
   const [queueMessage, setQueueMessage] = useState('');
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [localImage, setLocalImage] = useState(null);
   const [inspiration, setInspiration] = useState(null);
   const [providerPickerVisible, setProviderPickerVisible] = useState(false);
-  const [selectedProvider, setSelectedProvider] = useState('AI Horde');
+  const [selectedProvider, setSelectedProvider] = useState('');
   const [browserVisible, setBrowserVisible] = useState(false);
   const [browserUrl, setBrowserUrl] = useState('');
   const [browserLoading, setBrowserLoading] = useState(true);
@@ -92,7 +89,6 @@ export default function GenerateScreen() {
     setError('');
     setSelectedProvider(provider);
     setProviderPickerVisible(false);
-    if (provider === 'AI Horde') return runGeneration();
     setBrowserLoading(true);
     setBrowserUrl(providerUrls[provider]);
     setTimeout(() => setBrowserVisible(true), 350);
@@ -110,6 +106,14 @@ export default function GenerateScreen() {
       setBrowserVisible(false);
       setResult(imageUrl);
       await saveGenerationHistory(SecureStore, user?._id, { imageUrl, prompt: prompt.trim(), ratio, provider: selectedProvider });
+      if (inspiration?.id) {
+        api.post(`/travel-memories/${inspiration.id}/inspire`, { generatedImageUrl: imageUrl, prompt: prompt.trim(), ratio }).catch(() => {});
+      }
+      if (params?.door && params?.task && user?._id && prompt.includes(String(params.task))) {
+        const done = await completeDoor(user._id, Number(params.door)).catch(() => null);
+        if (done) setQueueMessage(`Door ${params.door} task complete!`);
+      }
+      showInterstitial().catch(() => {});
       Alert.alert(
         'Save to mobile Gallery?',
         'The generated image is ready. Do you want to save it to your phone Gallery?',
@@ -218,76 +222,6 @@ export default function GenerateScreen() {
     setProviderPickerVisible(true);
   };
 
-  const runGeneration = async () => {
-    if (!prompt.trim()) {
-      setError('Please enter a prompt describing the image.');
-      return;
-    }
-    if (!user) {
-      router.push('/login');
-      return;
-    }
-    setGenerating(true);
-    setError('');
-    setResult(null);
-    setQueueMessage('Submitting your request to the free community generator…');
-    try {
-      Sentry.addBreadcrumb({ category: 'generate', message: 'AI Horde generation started' });
-      const body = new FormData();
-      body.append('prompt', prompt.trim());
-      body.append('ratio', ratio);
-      if (localImage?.uri && /^https:\/\//i.test(localImage.uri)) {
-        body.append('sourceImageUrl', localImage.uri);
-      } else if (localImage?.uri) {
-        body.append('image', {
-          uri: localImage.uri,
-          name: localImage.name || 'reference.jpg',
-          type: localImage.type || 'image/jpeg',
-        });
-      }
-      const submitted = await api.post('/generate/ai-horde', body, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-        timeout: 60000,
-      });
-      const jobId = submitted.data?.jobId;
-      if (!jobId) throw new Error(submitted.data?.message || 'The generator did not return a job ID.');
-
-      let completed = false;
-      for (let attempt = 0; attempt < 175; attempt += 1) {
-        await sleep(3000);
-        const status = await api.get(`/generate/ai-horde/${jobId}`, { timeout: 30000 });
-        if (status.data?.status === 'success' && status.data?.imageUrl) {
-          setResult(status.data.imageUrl);
-          await saveGenerationHistory(SecureStore, user?._id, { imageUrl: status.data.imageUrl, prompt: prompt.trim(), ratio, provider: 'AI Horde' });
-          setQueueMessage('Image generated and saved to your Prompt Foundry Gallery.');
-          completed = true;
-          if (params?.door && params?.task && user?._id && prompt.includes(String(params.task))) {
-            const done = await completeDoor(user._id, Number(params.door)).catch(() => null);
-            if (done) setQueueMessage(`Image saved. Door ${params.door} task complete!`);
-          }
-          if (inspiration?.id) {
-            api.post(`/travel-memories/${inspiration.id}/inspire`, {
-              generatedImageUrl: status.data.imageUrl, prompt: prompt.trim(), ratio,
-            }).catch(() => {});
-          }
-          showInterstitial().catch(() => {});
-          break;
-        }
-        const pos = status.data?.queuePosition;
-        setQueueMessage(pos == null
-          ? 'Your image is processing in the free community queue…'
-          : `Waiting in the free community queue · position ${pos}`);
-      }
-      if (!completed) throw new Error('Generation is taking longer than expected. Open Gallery later; the job may still complete.');
-    } catch (err) {
-      Sentry.captureException(err);
-      setError(err.response?.data?.message || err.message || 'Image generation failed.');
-      setQueueMessage('');
-    } finally {
-      setGenerating(false);
-    }
-  };
-
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
@@ -371,9 +305,9 @@ export default function GenerateScreen() {
 
         {!!error && <View style={styles.errorBox}><Text style={styles.errorText}>{error}</Text></View>}
         {!!queueMessage && <Text style={styles.queueMessage}>{queueMessage}</Text>}
-        <TouchableOpacity style={[styles.genBtn, generating && { opacity: 0.7 }]} onPress={handleGenerate} disabled={generating}>
-          {generating ? <ActivityIndicator color={COLORS.onPrimary} /> : <Ionicons name="sparkles" size={18} color={COLORS.onPrimary} />}
-          <Text style={styles.genBtnText}>{generating ? 'Generating…' : 'Generate image'}</Text>
+        <TouchableOpacity style={styles.genBtn} onPress={handleGenerate}>
+          <Ionicons name="sparkles" size={18} color={COLORS.onPrimary} />
+          <Text style={styles.genBtnText}>Generate image</Text>
         </TouchableOpacity>
         {!user && <TouchableOpacity onPress={() => router.push('/login')}><Text style={styles.loginHint}>Login required to generate</Text></TouchableOpacity>}
 
@@ -386,7 +320,7 @@ export default function GenerateScreen() {
             </TouchableOpacity>
             <TouchableOpacity style={styles.gallerySaveBtn} onPress={() => router.replace('/gallery')}>
               <Ionicons name="checkmark-circle-outline" size={18} color={COLORS.onPrimary} />
-              <Text style={styles.genBtnText}>Saved · Open Gallery</Text>
+              <Text style={styles.genBtnText}>Open Gallery</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -404,15 +338,6 @@ export default function GenerateScreen() {
                 </TouchableOpacity>
               </View>
               <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 440 }}>
-                <TouchableOpacity style={styles.providerOptionActive} onPress={() => openProvider('AI Horde')} accessibilityRole="button">
-                  <View style={styles.optionIcon}><Ionicons name="sparkles" size={20} color={COLORS.primary} /></View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.optionTitle}>AI Horde</Text>
-                    <Text style={styles.optionSub}>Free community-powered image generation</Text>
-                    <Text style={styles.optionStatus}>AVAILABLE · FREE</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={20} color={COLORS.primary} />
-                </TouchableOpacity>
                 {EXTERNAL_PROVIDERS.map((provider) => (
                   <TouchableOpacity key={provider} style={styles.providerOptionAvailable} onPress={() => openProvider(provider)} accessibilityRole="button">
                     <View style={styles.optionIconAvailable}><Ionicons name="globe-outline" size={19} color={COLORS.primary} /></View>
@@ -510,14 +435,10 @@ const styles = StyleSheet.create({
   modalTitle: { color: COLORS.text, fontSize: 20, fontWeight: '800' },
   modalSubtitle: { color: COLORS.muted, fontSize: 12, marginTop: 4 },
   modalClose: { padding: 7, borderRadius: 20, backgroundColor: COLORS.card },
-  providerOptionActive: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: COLORS.primary, backgroundColor: 'rgba(201,206,212,0.10)', marginBottom: 9 },
-  optionIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(201,206,212,0.10)' },
   providerOptionAvailable: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card, marginBottom: 9 },
   optionIconAvailable: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.cardStrong },
   optionTitleAvailable: { color: COLORS.text, fontSize: 14, fontWeight: '700' },
-  optionTitle: { color: COLORS.text, fontSize: 14, fontWeight: '700' },
   optionSub: { color: COLORS.muted, fontSize: 11, marginTop: 3 },
-  optionStatus: { color: COLORS.success, fontSize: 9, fontWeight: '800', marginTop: 5 },
   confirmProviderBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: COLORS.primary, borderRadius: 28, paddingVertical: 15, marginTop: 12 },
   providerFootnote: { color: COLORS.muted, fontSize: 10, lineHeight: 15, textAlign: 'center', marginTop: 10 },
   connectButton: { paddingHorizontal: 10, paddingVertical: 9, borderRadius: 10, backgroundColor: COLORS.primary },
