@@ -80,6 +80,39 @@ router.post('/edit-image', protect, upload.single('image'), async (req, res) => 
   }
 });
 
+// Save an externally generated image URL into the user gallery (optional sourcePromptId for face rotation).
+router.post('/save-from-url', protect, async (req, res) => {
+  try {
+    const imageUrl = String(req.body?.imageUrl || '').trim();
+    const promptText = String(req.body?.promptText || '').trim().slice(0, 4000);
+    const ratio = String(req.body?.ratio || '3:4').slice(0, 10);
+    const sourcePromptId = req.body?.sourcePromptId ? String(req.body.sourcePromptId) : null;
+    if (!imageUrl.startsWith('https://')) return res.status(400).json({ message: 'A valid https image URL is required.' });
+    if (!promptText) return res.status(400).json({ message: 'Prompt text is required.' });
+    let promptRef = null;
+    if (sourcePromptId) {
+      if (!/^[a-f\d]{24}$/i.test(sourcePromptId)) return res.status(400).json({ message: 'Invalid source prompt id.' });
+      promptRef = sourcePromptId;
+    }
+    const promptHash = crypto.createHash('sha256').update(`${req.user._id}|${imageUrl}|${Date.now()}`).digest('hex');
+    const saved = await GeneratedImage.create({
+      promptHash,
+      promptText,
+      imageUrl,
+      model: String(req.body?.provider || 'external').slice(0, 40),
+      ratio,
+      user: req.user._id,
+      isCached: false,
+      sourcePromptId: promptRef,
+      storageProvider: 'external',
+      storagePath: '',
+    });
+    res.status(201).json({ success: true, imageId: saved._id, imageUrl: saved.imageUrl, sourcePromptId: saved.sourcePromptId });
+  } catch (error) {
+    res.status(422).json({ message: error.message || 'Could not save image to gallery.' });
+  }
+});
+
 // ---------- Gallery: user's generated images ----------
 router.get('/gallery', protect, async (req, res) => {
   try {
@@ -88,7 +121,7 @@ router.get('/gallery', protect, async (req, res) => {
     const filter = { user: req.user._id, isCached: false };
     const [items, total] = await Promise.all([
       GeneratedImage.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit)
-        .select('imageUrl promptText ratio createdAt storagePath').lean(),
+        .select('imageUrl promptText ratio createdAt storagePath sourcePromptId').lean(),
       GeneratedImage.countDocuments(filter),
     ]);
     res.json({ items, total, page, hasMore: page * limit < total });
