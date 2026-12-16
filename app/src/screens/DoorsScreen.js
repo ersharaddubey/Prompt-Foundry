@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, GLASS } from '../constants/config';
 import { useAuth } from '../context/AuthContext';
 import { doorsFor, riddleChoices } from '../constants/doorChallenges';
-import { DAY, PENALTY, completeDoor, loadProgress, openNextDoor } from '../utils/doorProgress';
+import { DAY, PENALTY, DOORS_PER_LEVEL, completeDoor, loadProgress, openNextDoor, setThemeColor } from '../utils/doorProgress';
 import { showInterstitial } from '../utils/appaloo';
 
 // These tasks are finished by making an image; Riddle, Story and Upgrade are done on this screen.
@@ -20,8 +20,13 @@ const RULES = [
   'If you open or finish no door for 24 hours, 5 opened doors close.',
   'Every further 24 hours without progress closes 5 more.',
   'Open doors can be viewed again without an ad.',
-  'Finish all 100 doors to get the blue tick. After that, no door closes.',
-  'Progress is saved on this phone. Removing the app may erase it.',
+  'Finish all 100 doors of a challenge to earn the blue tick and unlock the next challenge (Challenge 2, 3, …).',
+  'Every 100 doors unlocks a theme colour you can apply to the app.',
+  'Progress is saved on the server when you are logged in, and also on this phone.',
+];
+
+const DEFAULT_THEMES = [
+  '#C9CED4', '#1D9BF0', '#F0645F', '#4CC38A', '#E8B86D', '#A78BFA', '#F472B6',
 ];
 
 export default function DoorsScreen() {
@@ -30,11 +35,15 @@ export default function DoorsScreen() {
   const [selected, setSelected] = useState(null);
   const { user } = useAuth();
   const doors = doorsFor(user?._id || 'guest');
-  const [progress, setProgress] = useState({ opened: 0, lastAt: 0, completed: false });
+  const [progress, setProgress] = useState({
+    level: 1, opened: 0, lastAt: 0, pending: false, completed: false, themeColor: '', canChangeTheme: false, themes: DEFAULT_THEMES,
+  });
   const [busy, setBusy] = useState(false);
-  const [showRules, setShowRules] = useState(null); // null: show only to new players
+  const [showRules, setShowRules] = useState(null);
+  const [showTheme, setShowTheme] = useState(false);
   const open = progress.opened;
   const pending = !!progress.pending;
+  const level = progress.level || 1;
   const [answer, setAnswer] = useState('');
   const [wrong, setWrong] = useState(false);
   const [writeInstead, setWriteInstead] = useState(false);
@@ -77,7 +86,23 @@ export default function DoorsScreen() {
       if (!next) return;
       setProgress(next);
       setSelected(null);
-      Alert.alert('Shabash! Task complete', next.opened === 100 ? 'Blue tick unlocked.' : `Door ${next.opened + 1} is now ready.`);
+      if (next.justCompletedLevel) {
+        Alert.alert(
+          'Shabash! Challenge complete',
+          `Blue Tick Challenge ${next.previousLevel} finished. Challenge ${next.level} is now open. You can change the theme colour.`,
+          [
+            { text: 'Pick theme', onPress: () => setShowTheme(true) },
+            { text: 'Later', style: 'cancel' },
+          ],
+        );
+      } else {
+        Alert.alert(
+          'Shabash! Task complete',
+          next.opened === DOORS_PER_LEVEL
+            ? 'Blue tick unlocked for this level.'
+            : `Door ${next.opened + 1} is now ready.`,
+        );
+      }
     } catch (e) {
       Alert.alert('Could not save', e.message);
     }
@@ -88,12 +113,28 @@ export default function DoorsScreen() {
   const start = () => {
     const { day, title } = selected;
     setSelected(null);
-    router.push({ pathname: '/(tabs)/generate', params: { prompt: `${title}, detailed colourful illustration`, door: String(day), task: title } });
+    router.push({
+      pathname: '/(tabs)/generate',
+      params: { prompt: `${title}, detailed colourful illustration`, door: String(day), task: title, level: String(level) },
+    });
+  };
+
+  const pickTheme = async (color) => {
+    try {
+      const next = await setThemeColor(user._id, color);
+      setProgress(next);
+      setShowTheme(false);
+      Alert.alert('Theme updated', 'Your colour preference is saved.');
+    } catch (e) {
+      Alert.alert('Could not save theme', e.message);
+    }
   };
 
   const current = pending && selected?.day === open;
   const isImage = IMAGE_TYPES.includes(selected?.type);
   const writing = current && (writeInstead || selected.type === 'Story' || selected.type === 'Upgrade');
+  const challengeTitle = level <= 1 ? 'Blue Tick Challenge' : `Blue Tick Challenge ${level}`;
+  const doneLabel = pending ? Math.max(0, open - 1) : open;
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -101,27 +142,44 @@ export default function DoorsScreen() {
         <TouchableOpacity onPress={() => router.back()} accessibilityLabel="Back">
           <Ionicons name="chevron-back" size={24} color={COLORS.primary} />
         </TouchableOpacity>
-        <Text style={styles.title}>Blue Tick Challenge</Text>
-        {progress.completed && <Ionicons name="checkmark-circle" size={20} color="#1D9BF0" />}
+        <Text style={styles.title} numberOfLines={1}>{challengeTitle}</Text>
+        {(progress.level > 1 || progress.completed) && (
+          <Ionicons name="checkmark-circle" size={20} color="#1D9BF0" />
+        )}
         {busy && <ActivityIndicator color={COLORS.primary} />}
-        <Text style={styles.count}>{pending ? open - 1 : open}/100 done</Text>
+        <Text style={styles.count}>{doneLabel}/{DOORS_PER_LEVEL}</Text>
       </View>
 
-      <View style={styles.track}><View style={[styles.fill, { width: `${pending ? open - 1 : open}%` }]} /></View>
+      <View style={styles.track}>
+        <View style={[styles.fill, { width: `${doneLabel}%`, backgroundColor: progress.themeColor || COLORS.primary }]} />
+      </View>
       <Text style={styles.hint}>
-        {progress.completed ? 'All 100 done. Your blue tick is yours to keep.'
-          : pending ? `Finish door ${open}’s task to unlock the next. ${PENALTY} doors close in ${hoursLeft}h.`
-          : open ? `Open a new door within ${hoursLeft}h or ${PENALTY} doors close.`
-            : 'Watch an ad to open your first door.'}
+        {progress.completed && level === 1
+          ? 'All 100 done. Your blue tick is yours to keep.'
+          : pending
+            ? `Finish door ${open}’s task to unlock the next. ${PENALTY} doors close in ${hoursLeft}h.`
+            : open
+              ? `Open a new door within ${hoursLeft}h or ${PENALTY} doors close.`
+              : level > 1
+                ? `Challenge ${level}: watch an ad to open your first door.`
+                : 'Watch an ad to open your first door.'}
       </Text>
 
-      <TouchableOpacity style={styles.rulesToggle} onPress={() => setShowRules(!(showRules ?? open === 0))}>
-        <Ionicons name="information-circle-outline" size={18} color={COLORS.primary} />
-        <Text style={styles.count}>{(showRules ?? open === 0) ? 'Hide rules' : 'How it works'}</Text>
-      </TouchableOpacity>
+      <View style={styles.actionsRow}>
+        <TouchableOpacity style={styles.rulesToggle} onPress={() => setShowRules(!(showRules ?? open === 0 && level === 1))}>
+          <Ionicons name="information-circle-outline" size={18} color={COLORS.primary} />
+          <Text style={styles.count}>{(showRules ?? (open === 0 && level === 1)) ? 'Hide rules' : 'How it works'}</Text>
+        </TouchableOpacity>
+        {progress.canChangeTheme && (
+          <TouchableOpacity style={styles.rulesToggle} onPress={() => setShowTheme(true)}>
+            <Ionicons name="color-palette-outline" size={18} color={COLORS.primary} />
+            <Text style={styles.count}>Theme</Text>
+          </TouchableOpacity>
+        )}
+      </View>
 
       <FlatList
-        ListHeaderComponent={(showRules ?? open === 0) ? (
+        ListHeaderComponent={(showRules ?? (open === 0 && level === 1)) ? (
           <View style={styles.rules}>
             {RULES.map((rule, i) => <Text key={rule} style={styles.rule}>{i + 1}. {rule}</Text>)}
           </View>
@@ -152,7 +210,7 @@ export default function DoorsScreen() {
         <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           {selected && (
             <ScrollView style={styles.sheet} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: insets.bottom + 20 }}>
-              <Text style={styles.help}>Door {selected.day} · {selected.type}</Text>
+              <Text style={styles.help}>Door {selected.day} · {selected.type} · Challenge {level}</Text>
               <Text style={styles.challenge}>{selected.title}</Text>
 
               {!current && <Text style={styles.help}>✅ Ye task poora ho chuka hai. Done.</Text>}
@@ -198,6 +256,27 @@ export default function DoorsScreen() {
           )}
         </KeyboardAvoidingView>
       </Modal>
+
+      <Modal visible={showTheme} transparent animationType="fade" onRequestClose={() => setShowTheme(false)}>
+        <View style={styles.backdrop}>
+          <View style={[styles.sheet, { padding: 20, gap: 12 }]}>
+            <Text style={styles.challenge}>Choose theme colour</Text>
+            <Text style={styles.help}>Unlocked after every 100 doors. Applied to the progress bar (and can be used elsewhere later).</Text>
+            <View style={styles.themeRow}>
+              {(progress.themes?.length ? progress.themes : DEFAULT_THEMES).map((c) => (
+                <TouchableOpacity
+                  key={c}
+                  style={[styles.themeSwatch, { backgroundColor: c }, progress.themeColor === c && styles.themeSelected]}
+                  onPress={() => pickTheme(c)}
+                />
+              ))}
+            </View>
+            <TouchableOpacity onPress={() => setShowTheme(false)}>
+              <Text style={styles.close}>Close</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -205,11 +284,12 @@ export default function DoorsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.bg },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16 },
-  title: { flex: 1, color: COLORS.text, fontSize: 22, fontWeight: '700' },
+  title: { flex: 1, color: COLORS.text, fontSize: 20, fontWeight: '700' },
   count: { color: COLORS.muted, fontSize: 15 },
   track: { height: 8, marginHorizontal: 16, borderRadius: 4, backgroundColor: COLORS.cardStrong, overflow: 'hidden' },
   fill: { height: 8, backgroundColor: COLORS.primary },
-  rulesToggle: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingBottom: 6 },
+  actionsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
+  rulesToggle: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingBottom: 6 },
   rules: { ...GLASS, margin: 6, padding: 14, gap: 8 },
   rule: { color: COLORS.textSecondary, fontSize: 16, lineHeight: 24 },
   hint: { color: COLORS.textSecondary, fontSize: 16, paddingHorizontal: 16, paddingVertical: 8 },
@@ -227,4 +307,7 @@ const styles = StyleSheet.create({
   button: { backgroundColor: COLORS.primary, borderRadius: 14, padding: 18, alignItems: 'center' },
   buttonText: { color: COLORS.onPrimary, fontWeight: '700', fontSize: 19 },
   close: { color: COLORS.textSecondary, textAlign: 'center', padding: 12, fontSize: 16 },
+  themeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center' },
+  themeSwatch: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: 'transparent' },
+  themeSelected: { borderColor: COLORS.text, borderWidth: 3 },
 });
