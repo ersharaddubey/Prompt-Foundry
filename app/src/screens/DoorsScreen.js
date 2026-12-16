@@ -9,6 +9,17 @@ import { doorsFor } from '../constants/doorChallenges';
 import { DAY, PENALTY, loadProgress, openNextDoor } from '../utils/doorProgress';
 import { showInterstitial } from '../utils/appaloo';
 
+const RULES = [
+  'Tap the door with the play icon. An ad is shown and the door opens.',
+  'Doors open one by one. You cannot skip a door.',
+  'You do not need to click the ad.',
+  'If you open no new door for 24 hours, 5 opened doors close.',
+  'Every further 24 hours without a new door closes 5 more.',
+  'Open doors can be viewed again without an ad.',
+  'Open all 100 doors to get the blue tick. After that, no door closes.',
+  'Progress is saved on this phone. Removing the app may erase it.',
+];
+
 export default function DoorsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -17,6 +28,7 @@ export default function DoorsScreen() {
   const doors = doorsFor(user?._id || 'guest');
   const [progress, setProgress] = useState({ opened: 0, lastAt: 0, completed: false });
   const [busy, setBusy] = useState(false);
+  const [showRules, setShowRules] = useState(null); // null: show only to new players
   const open = progress.opened;
   const hoursLeft = Math.max(1, Math.ceil((progress.lastAt + DAY - Date.now()) / 3600000));
 
@@ -58,7 +70,7 @@ export default function DoorsScreen() {
         <TouchableOpacity onPress={() => router.back()} accessibilityLabel="Back">
           <Ionicons name="chevron-back" size={24} color={COLORS.primary} />
         </TouchableOpacity>
-        <Text style={styles.title}>100 Doors</Text>
+        <Text style={styles.title}>Blue Tick Challenge</Text>
         {progress.completed && <Ionicons name="checkmark-circle" size={20} color="#1D9BF0" />}
         {busy && <ActivityIndicator color={COLORS.primary} />}
         <Text style={styles.count}>{open}/100 open</Text>
@@ -71,7 +83,17 @@ export default function DoorsScreen() {
             : 'Watch an ad to open your first door.'}
       </Text>
 
+      <TouchableOpacity style={styles.rulesToggle} onPress={() => setShowRules(!(showRules ?? open === 0))}>
+        <Ionicons name="information-circle-outline" size={18} color={COLORS.primary} />
+        <Text style={styles.count}>{(showRules ?? open === 0) ? 'Hide rules' : 'How it works'}</Text>
+      </TouchableOpacity>
+
       <FlatList
+        ListHeaderComponent={(showRules ?? open === 0) ? (
+          <View style={styles.rules}>
+            {RULES.map((rule, i) => <Text key={rule} style={styles.rule}>{i + 1}. {rule}</Text>)}
+          </View>
+        ) : null}
         data={doors}
         numColumns={4}
         keyExtractor={(d) => String(d.day)}
@@ -120,6 +142,9 @@ const styles = StyleSheet.create({
   count: { color: COLORS.muted, fontSize: 13 },
   track: { height: 8, marginHorizontal: 16, borderRadius: 4, backgroundColor: COLORS.cardStrong, overflow: 'hidden' },
   fill: { height: 8, backgroundColor: COLORS.primary },
+  rulesToggle: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingBottom: 6 },
+  rules: { ...GLASS, margin: 6, padding: 14, gap: 8 },
+  rule: { color: COLORS.textSecondary, fontSize: 13, lineHeight: 19 },
   hint: { color: COLORS.textSecondary, fontSize: 13, paddingHorizontal: 16, paddingVertical: 8 },
   door: { ...GLASS, width: '22%', margin: '1.5%', aspectRatio: 0.75, borderTopLeftRadius: 40, borderTopRightRadius: 40, alignItems: 'center', justifyContent: 'center', gap: 6 },
   today: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },

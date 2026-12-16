@@ -282,7 +282,7 @@ export default function ProfileScreen() {
 
         <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/doors')}>
           <Ionicons name="calendar-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>100 Doors Challenge</Text>
+          <Text style={styles.menuText}>Blue Tick Challenge</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
