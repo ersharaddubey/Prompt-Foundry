@@ -95,11 +95,6 @@ export default function ProfileScreen() {
             <Text style={styles.menuText}>Favorites</Text>
             <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/travel')}>
-            <Ionicons name="airplane-outline" size={22} color={COLORS.primary} />
-            <Text style={styles.menuText}>Travel</Text>
-            <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
-          </TouchableOpacity>
         </View>
       </View>
     );
@@ -312,18 +307,6 @@ export default function ProfileScreen() {
         <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/profile-tools?section=recent')}>
           <Ionicons name="time-outline" size={22} color={COLORS.primary} />
           <Text style={styles.menuText}>Recently Viewed</Text>
-          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/profile-tools?section=settings')}>
-          <Ionicons name="notifications-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>Notifications & Preferences</Text>
-          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/travel')}>
-          <Ionicons name="airplane-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>Travel</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
