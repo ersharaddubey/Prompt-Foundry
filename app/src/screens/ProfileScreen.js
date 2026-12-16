@@ -22,6 +22,8 @@ import { useAuth } from '../context/AuthContext';
 import { loadProgress } from '../utils/doorProgress';
 import api from '../api/client';
 import { COLORS, API_URL } from '../constants/config';
+import { companionForLevel } from '../constants/profileCompanions';
+import { loadHiddenSide } from '../utils/hiddenSide';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -58,6 +60,7 @@ export default function ProfileScreen() {
 
   const [blueTick, setBlueTick] = useState(false);
   const [challengeLevel, setChallengeLevel] = useState(1);
+  const [hiddenSideLevel, setHiddenSideLevel] = useState(1);
 
   useFocusEffect(React.useCallback(() => {
     setBlueTick(false);
@@ -65,6 +68,9 @@ export default function ProfileScreen() {
     loadProgress().then((p) => {
       setBlueTick(!!p?.completed);
       setChallengeLevel(Number(p?.level) || 1);
+    }).catch(() => {});
+    loadHiddenSide().then((p) => {
+      setHiddenSideLevel(Number(p?.level) || 1);
     }).catch(() => {});
   }, [user?._id]));
 
@@ -101,7 +107,7 @@ export default function ProfileScreen() {
 
   const inviteFriends = () => {
     const link = `${API_URL}/invite/${user.profileId || 'app'}`;
-    Share.share({ message: `Prompt Foundry:\ud83c\udfa8 ${link}` });
+    Share.share({ message: `Prompt Foundry:🎨 ${link}` });
   };
 
   const openEdit = () => {
@@ -188,6 +194,9 @@ export default function ProfileScreen() {
     );
   };
 
+  const cardLevel = Math.max(hiddenSideLevel || 1, challengeLevel || 1);
+  const companion = companionForLevel(cardLevel);
+
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.topBar}>
@@ -195,66 +204,65 @@ export default function ProfileScreen() {
       </View>
 
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottomPad }]}>
-        <View style={styles.heroCard}>
-          <LinearGradient colors={['#2A323C', '#12161A', '#0E1114']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cover}>
-            <View style={styles.coverCircleA} />
-            <View style={styles.coverCircleB} />
+        <View style={[styles.companionCard, { shadowColor: companion.colors[0] }]}>
+          <LinearGradient
+            colors={companion.colors}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.companionGradient}
+          >
+            <View style={styles.companionGlow} />
+            <Text style={styles.companionEmoji}>{companion.emoji}</Text>
+            <Text style={styles.companionName}>{companion.name}</Text>
+            <Text style={styles.companionTitle}>{companion.title}</Text>
+            <Text style={styles.companionBlurb}>{companion.blurb}</Text>
+            <View style={styles.companionBadge}>
+              <Text style={styles.companionBadgeText}>{companion.category}</Text>
+            </View>
+            <Text style={styles.companionLevel}>Level {cardLevel} card</Text>
           </LinearGradient>
-
-          <View style={styles.heroBody}>
+          <View style={styles.companionFooter}>
             <TouchableOpacity
-              style={styles.avatarRing}
+              style={styles.avatarRingSmall}
               onPress={() => setAvatarOpen(true)}
               disabled={uploadingAvatar}
               activeOpacity={0.85}
-              accessibilityLabel="Change avatar"
             >
-              <Avatar avatar={user.avatar} name={user.name} size={92} />
-              <View style={styles.avatarBadge}>
-                <Ionicons name="happy-outline" size={15} color={COLORS.onPrimary} />
-              </View>
+              <Avatar avatar={user.avatar} name={user.name} size={44} />
             </TouchableOpacity>
-
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-              <Text style={[styles.name, { flexShrink: 1 }]} numberOfLines={1}>{user.name || 'User'}</Text>
-              {blueTick && <Ionicons name="checkmark-circle" size={20} color="#1D9BF0" accessibilityLabel="Blue tick" />}
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Text style={styles.nameFooter} numberOfLines={1}>{user.name || 'User'}</Text>
+                {blueTick && <Ionicons name="checkmark-circle" size={18} color="#1D9BF0" />}
+              </View>
+              {user.profileId ? <Text style={styles.handleFooter}>@{user.profileId}</Text> : null}
+              <Text style={styles.emailFooter} numberOfLines={1}>{user.email}</Text>
             </View>
-            {blueTick ? (
-              <Text style={styles.levelHint}>Blue Tick · Level {challengeLevel}</Text>
-            ) : null}
-            {user.profileId ? (
-              <View style={styles.handlePill}>
-                <Text style={styles.handleText}>@{user.profileId}</Text>
-              </View>
-            ) : null}
-            <Text style={styles.email}>{user.email}</Text>
-
-            <View style={styles.statStrip}>
-              <View style={styles.statItem}>
-                <Text style={styles.statNum}>{creatorStats.loading ? '\u2014' : creatorStats.images}</Text>
-                <Text style={styles.statCaption}>Images</Text>
-              </View>
-              <View style={styles.statDivider} />
-              <View style={styles.statItem}>
-                <Text style={styles.statNum}>{followStats.followers}</Text>
-                <Text style={styles.statCaption}>Followers</Text>
-              </View>
-              <View style={styles.statDivider} />
-              <View style={styles.statItem}>
-                <Text style={styles.statNum}>{followStats.following}</Text>
-                <Text style={styles.statCaption}>Following</Text>
-              </View>
+          </View>
+          <View style={styles.statStrip}>
+            <View style={styles.statItem}>
+              <Text style={styles.statNum}>{creatorStats.loading ? '—' : creatorStats.images}</Text>
+              <Text style={styles.statCaption}>Images</Text>
             </View>
-
-            <View style={styles.actionRow}>
-              <TouchableOpacity style={styles.editBtn} onPress={openEdit} activeOpacity={0.85}>
-                <Ionicons name="create-outline" size={18} color={COLORS.onPrimary} />
-                <Text style={styles.editBtnText}>Edit Profile</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.iconBtn} onPress={inviteFriends} activeOpacity={0.85}>
-                <Ionicons name="share-social-outline" size={20} color={COLORS.primary} />
-              </TouchableOpacity>
+            <View style={styles.statDivider} />
+            <View style={styles.statItem}>
+              <Text style={styles.statNum}>{followStats.followers}</Text>
+              <Text style={styles.statCaption}>Followers</Text>
             </View>
+            <View style={styles.statDivider} />
+            <View style={styles.statItem}>
+              <Text style={styles.statNum}>{followStats.following}</Text>
+              <Text style={styles.statCaption}>Following</Text>
+            </View>
+          </View>
+          <View style={styles.actionRow}>
+            <TouchableOpacity style={styles.editBtn} onPress={openEdit} activeOpacity={0.85}>
+              <Ionicons name="create-outline" size={18} color={COLORS.onPrimary} />
+              <Text style={styles.editBtnText}>Edit Profile</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.iconBtn} onPress={inviteFriends} activeOpacity={0.85}>
+              <Ionicons name="share-social-outline" size={20} color={COLORS.primary} />
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -266,7 +274,7 @@ export default function ProfileScreen() {
           </TouchableOpacity>
           <TouchableOpacity style={[styles.statCard, { flex: 1 }]} onPress={() => router.push('/favorites')} activeOpacity={0.8}>
             <Ionicons name="heart-outline" size={22} color={COLORS.primary} />
-            <Text style={styles.tileTitle}>Saved · {creatorStats.loading ? '\u2014' : creatorStats.saved}</Text>
+            <Text style={styles.tileTitle}>Saved · {creatorStats.loading ? '—' : creatorStats.saved}</Text>
             <Text style={styles.statLabel}>Open Favorites</Text>
           </TouchableOpacity>
         </View>
@@ -411,50 +419,106 @@ const styles = StyleSheet.create({
   topBar: { paddingHorizontal: 20, paddingVertical: 12 },
   topTitle: { color: COLORS.text, fontSize: 22, fontWeight: '800' },
   content: { paddingHorizontal: 16, alignItems: 'center' },
-  heroCard: {
+  companionCard: {
     width: '100%',
-    borderRadius: 28,
+    borderRadius: 22,
     overflow: 'hidden',
     backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: 'rgba(201,206,212,0.12)',
+    borderColor: COLORS.border,
     marginBottom: 18,
-    shadowColor: '#000',
-    shadowOpacity: 0.25,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 4,
+    shadowOpacity: 0.35,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 6,
   },
-  cover: { height: 108, width: '100%' },
-  coverCircleA: { position: 'absolute', width: 160, height: 160, borderRadius: 80, backgroundColor: 'rgba(255,255,255,0.05)', top: -50, right: -30 },
-  coverCircleB: { position: 'absolute', width: 100, height: 100, borderRadius: 50, backgroundColor: 'rgba(201,206,212,0.06)', bottom: -28, left: 20 },
-  heroBody: { alignItems: 'center', paddingHorizontal: 16, paddingBottom: 20, marginTop: -50 },
-  avatarRing: {
-    width: 104, height: 104, borderRadius: 52, padding: 4,
-    backgroundColor: COLORS.card, borderWidth: 3, borderColor: 'rgba(201,206,212,0.55)', marginBottom: 12,
+  companionGradient: {
+    paddingTop: 28,
+    paddingBottom: 20,
+    paddingHorizontal: 20,
+    alignItems: 'center',
+    minHeight: 280,
   },
-  avatarBadge: {
-    position: 'absolute', right: 2, bottom: 2, width: 28, height: 28, borderRadius: 14,
-    backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center',
-    borderWidth: 2, borderColor: COLORS.card,
+  companionGlow: {
+    position: 'absolute',
+    width: 160,
+    height: 160,
+    borderRadius: 80,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    top: 20,
   },
-  name: { color: COLORS.text, fontSize: 22, fontWeight: '800', textAlign: 'center' },
-  levelHint: { color: '#1D9BF0', fontSize: 12, fontWeight: '700', marginTop: 4 },
-  handlePill: {
-    marginTop: 6, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12,
-    backgroundColor: COLORS.cardStrong, borderWidth: 1, borderColor: COLORS.border,
+  companionEmoji: { fontSize: 88, marginBottom: 8 },
+  companionName: {
+    color: '#fff',
+    fontSize: 28,
+    fontWeight: '900',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
   },
-  handleText: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '600' },
-  email: { color: COLORS.muted, fontSize: 13, marginTop: 6 },
+  companionTitle: {
+    color: 'rgba(255,255,255,0.9)',
+    fontSize: 15,
+    fontWeight: '600',
+    marginTop: 4,
+    marginBottom: 10,
+  },
+  companionBlurb: {
+    color: 'rgba(255,255,255,0.88)',
+    fontSize: 13,
+    lineHeight: 19,
+    textAlign: 'center',
+    paddingHorizontal: 8,
+    marginBottom: 14,
+  },
+  companionBadge: {
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.35)',
+  },
+  companionBadgeText: {
+    color: '#fff',
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+  },
+  companionLevel: {
+    color: 'rgba(255,255,255,0.75)',
+    fontSize: 11,
+    fontWeight: '700',
+    marginTop: 10,
+  },
+  companionFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 4,
+  },
+  avatarRingSmall: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    padding: 3,
+    backgroundColor: COLORS.card,
+    borderWidth: 2,
+    borderColor: COLORS.border,
+  },
+  nameFooter: { color: COLORS.text, fontSize: 17, fontWeight: '800' },
+  handleFooter: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600', marginTop: 1 },
+  emailFooter: { color: COLORS.muted, fontSize: 12, marginTop: 2 },
   statStrip: {
-    flexDirection: 'row', alignItems: 'center', marginTop: 16, width: '100%',
+    flexDirection: 'row', alignItems: 'center', marginTop: 12, marginHorizontal: 12,
     backgroundColor: COLORS.cardStrong, borderRadius: 16, paddingVertical: 12,
   },
   statItem: { flex: 1, alignItems: 'center' },
   statNum: { color: COLORS.text, fontSize: 18, fontWeight: '800' },
   statCaption: { color: COLORS.muted, fontSize: 11, marginTop: 2 },
   statDivider: { width: 1, height: 28, backgroundColor: COLORS.border },
-  actionRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 16, width: '100%' },
+  actionRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, marginBottom: 14, marginHorizontal: 12 },
   editBtn: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 12,
