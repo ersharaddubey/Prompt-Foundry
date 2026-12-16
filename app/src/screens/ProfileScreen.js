@@ -269,6 +269,12 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         </View>
 
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/doors')}>
+          <Ionicons name="calendar-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>100 Doors Challenge</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
         <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/community')}>
           <Ionicons name="people-outline" size={22} color={COLORS.primary} />
           <Text style={styles.menuText}>Creator Community</Text>
