@@ -23,6 +23,7 @@ import adminRoutes from './routes/admin.js';
 import adminAnalyticsRoutes from './routes/adminAnalytics.js';
 import waImportRoutes, { cronRouter as waImportCronRoutes } from './routes/waImport.js';
 import { seedCronRouter } from './routes/seedCommunity.js';
+import doorsRoutes from './routes/doors.js';
 
 const app = express();
 const PORT = process.env.PORT || 5001;
@@ -113,6 +114,7 @@ app.use('/api/community', communityRoutes);
 app.use('/api/stories', storiesRoutes);
 app.use('/api/follow', followRoutes);
 app.use('/api/invite', inviteRoutes);
+app.use('/api/doors', doorsRoutes);
 app.use('/api/cron', storyCronRouter);
 app.use('/api/admin/analytics', adminAnalyticsRoutes);
 app.use('/api/admin/wa-import', waImportRoutes);

@@ -62,6 +62,12 @@ const userSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    // Progressive Blue Tick Challenge (level 1 = doors 1-100, level 2 = 101-200, ...)
+    blueTickLevel: { type: Number, default: 1, min: 1 },
+    blueTickOpened: { type: Number, default: 0, min: 0, max: 100 }, // doors finished in current level
+    blueTickPending: { type: Boolean, default: false }, // newest door task not finished yet
+    blueTickLastAt: { type: Date, default: null },
+    themeColor: { type: String, default: '' }, // unlocked after each 100
   },
   { timestamps: true }
 );
