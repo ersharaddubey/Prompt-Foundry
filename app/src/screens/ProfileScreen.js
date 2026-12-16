@@ -68,7 +68,6 @@ export default function ProfileScreen() {
     }).catch(() => {});
   }, [user?._id]));
 
-  // Followers / Following counts, refreshed every time the Profile tab is focused.
   const [followStats, setFollowStats] = useState({ followers: 0, following: 0 });
   useFocusEffect(React.useCallback(() => {
     if (!user?._id) return;
@@ -102,7 +101,7 @@ export default function ProfileScreen() {
 
   const inviteFriends = () => {
     const link = `${API_URL}/invite/${user.profileId || 'app'}`;
-    Share.share({ message: `Prompt Foundry:🎨 ${link}` });
+    Share.share({ message: `Prompt Foundry:\ud83c\udfa8 ${link}` });
   };
 
   const openEdit = () => {
@@ -232,7 +231,7 @@ export default function ProfileScreen() {
 
             <View style={styles.statStrip}>
               <View style={styles.statItem}>
-                <Text style={styles.statNum}>{creatorStats.loading ? '—' : creatorStats.images}</Text>
+                <Text style={styles.statNum}>{creatorStats.loading ? '\u2014' : creatorStats.images}</Text>
                 <Text style={styles.statCaption}>Images</Text>
               </View>
               <View style={styles.statDivider} />
@@ -267,7 +266,7 @@ export default function ProfileScreen() {
           </TouchableOpacity>
           <TouchableOpacity style={[styles.statCard, { flex: 1 }]} onPress={() => router.push('/favorites')} activeOpacity={0.8}>
             <Ionicons name="heart-outline" size={22} color={COLORS.primary} />
-            <Text style={styles.tileTitle}>Saved · {creatorStats.loading ? '—' : creatorStats.saved}</Text>
+            <Text style={styles.tileTitle}>Saved · {creatorStats.loading ? '\u2014' : creatorStats.saved}</Text>
             <Text style={styles.statLabel}>Open Favorites</Text>
           </TouchableOpacity>
         </View>
@@ -275,6 +274,12 @@ export default function ProfileScreen() {
         <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/doors')}>
           <Ionicons name="calendar-outline" size={22} color={COLORS.primary} />
           <Text style={styles.menuText}>Blue Tick Challenge</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/hidden-side')}>
+          <Ionicons name="sparkles-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Your Hidden Side</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
