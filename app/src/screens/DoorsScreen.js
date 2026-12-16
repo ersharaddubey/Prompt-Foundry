@@ -1,19 +1,49 @@
-import React, { useState } from 'react';
-import { FlatList, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, GLASS } from '../constants/config';
 import { useAuth } from '../context/AuthContext';
-import { doorsFor, openDoorCount } from '../constants/doorChallenges';
+import { doorsFor } from '../constants/doorChallenges';
+import { DAY, PENALTY, loadProgress, openNextDoor } from '../utils/doorProgress';
+import { showInterstitial } from '../utils/appaloo';
 
 export default function DoorsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [selected, setSelected] = useState(null);
-  const open = openDoorCount();
   const { user } = useAuth();
   const doors = doorsFor(user?._id || 'guest');
+  const [progress, setProgress] = useState({ opened: 0, lastAt: 0, completed: false });
+  const [busy, setBusy] = useState(false);
+  const open = progress.opened;
+  const hoursLeft = Math.max(1, Math.ceil((progress.lastAt + DAY - Date.now()) / 3600000));
+
+  useFocusEffect(useCallback(() => {
+    if (user?._id) loadProgress(user._id).then(setProgress).catch(() => {});
+  }, [user?._id]));
+
+  const unlock = async (door) => {
+    if (!user) return router.push('/login');
+    setBusy(true);
+    try {
+      const ad = await showInterstitial();
+      // Expo Go has no ad SDK, so development builds skip the check.
+      if (!ad?.success && !__DEV__) {
+        Alert.alert('Ad not available', 'Please try again in a moment.');
+        return;
+      }
+      const next = await openNextDoor(user._id);
+      setProgress(next);
+      setSelected(door);
+      if (next.opened === 100) Alert.alert('Blue tick unlocked', 'You opened all 100 doors.');
+    } catch (e) {
+      Alert.alert('Could not open the door', e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const start = () => {
     const { type, title } = selected;
@@ -29,8 +59,17 @@ export default function DoorsScreen() {
           <Ionicons name="chevron-back" size={24} color={COLORS.primary} />
         </TouchableOpacity>
         <Text style={styles.title}>100 Doors</Text>
+        {progress.completed && <Ionicons name="checkmark-circle" size={20} color="#1D9BF0" />}
+        {busy && <ActivityIndicator color={COLORS.primary} />}
         <Text style={styles.count}>{open}/100 open</Text>
       </View>
+
+      <View style={styles.track}><View style={[styles.fill, { width: `${open}%` }]} /></View>
+      <Text style={styles.hint}>
+        {progress.completed ? 'All 100 done. Your blue tick is yours to keep.'
+          : open ? `Open a new door within ${hoursLeft}h or ${PENALTY} doors close.`
+            : 'Watch an ad to open your first door.'}
+      </Text>
 
       <FlatList
         data={doors}
@@ -38,15 +77,16 @@ export default function DoorsScreen() {
         keyExtractor={(d) => String(d.day)}
         contentContainerStyle={{ padding: 10, paddingBottom: insets.bottom + 20 }}
         renderItem={({ item }) => {
-          const locked = item.day > open;
-          const today = item.day === open;
+          const locked = item.day > open + 1;
+          const today = item.day === open + 1;
+          const milestone = item.day % 10 === 0;
           return (
             <TouchableOpacity
               style={[styles.door, today && styles.today, locked && styles.locked]}
-              disabled={locked}
-              onPress={() => setSelected(item)}
+              disabled={locked || busy}
+              onPress={() => (today ? unlock(item) : setSelected(item))}
             >
-              <Ionicons name={locked ? 'lock-closed' : 'help'} size={22} color={today ? COLORS.onPrimary : COLORS.primary} />
+              <Ionicons name={today ? 'play' : locked ? (milestone ? 'gift' : 'lock-closed') : item.icon} size={22} color={today ? COLORS.onPrimary : COLORS.primary} />
               <Text style={[styles.day, today && { color: COLORS.onPrimary }]}>{item.day}</Text>
             </TouchableOpacity>
           );
@@ -78,6 +118,9 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16 },
   title: { flex: 1, color: COLORS.text, fontSize: 22, fontWeight: '700' },
   count: { color: COLORS.muted, fontSize: 13 },
+  track: { height: 8, marginHorizontal: 16, borderRadius: 4, backgroundColor: COLORS.cardStrong, overflow: 'hidden' },
+  fill: { height: 8, backgroundColor: COLORS.primary },
+  hint: { color: COLORS.textSecondary, fontSize: 13, paddingHorizontal: 16, paddingVertical: 8 },
   door: { ...GLASS, width: '22%', margin: '1.5%', aspectRatio: 0.75, borderTopLeftRadius: 40, borderTopRightRadius: 40, alignItems: 'center', justifyContent: 'center', gap: 6 },
   today: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
   locked: { opacity: 0.4 },

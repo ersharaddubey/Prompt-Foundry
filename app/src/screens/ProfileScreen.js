@@ -19,6 +19,7 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import Avatar from '../components/Avatar';
 import { AVATARS, AVATAR_PREFIX, parseAvatar } from '../constants/avatars';
 import { useAuth } from '../context/AuthContext';
+import { loadProgress } from '../utils/doorProgress';
 import api from '../api/client';
 import { COLORS, API_URL } from '../constants/config';
 
@@ -54,6 +55,13 @@ export default function ProfileScreen() {
     if (!user || user.profileId) return;
     api.get('/auth/me').then(({ data }) => { if (data?.profileId) updateUser({ profileId: data.profileId }); }).catch(() => {});
   }, [user?._id, user?.profileId]);
+
+  const [blueTick, setBlueTick] = useState(false);
+  useFocusEffect(React.useCallback(() => {
+    setBlueTick(false);
+    if (!user?._id) return;
+    loadProgress(user._id).then((p) => setBlueTick(p.completed)).catch(() => {});
+  }, [user?._id]));
 
   // Followers / Following counts, refreshed every time the Profile tab is focused.
   const [followStats, setFollowStats] = useState({ followers: 0, following: 0 });
@@ -216,7 +224,10 @@ export default function ProfileScreen() {
               </View>
             </TouchableOpacity>
 
-            <Text style={styles.name} numberOfLines={1}>{user.name || 'User'}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+              <Text style={[styles.name, { flexShrink: 1 }]} numberOfLines={1}>{user.name || 'User'}</Text>
+              {blueTick && <Ionicons name="checkmark-circle" size={20} color="#1D9BF0" accessibilityLabel="Blue tick" />}
+            </View>
             {!!user.profileId && (
               <View style={styles.handlePill}>
                 <Text style={styles.handleText}>@{user.profileId}</Text>

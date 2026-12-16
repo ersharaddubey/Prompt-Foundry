@@ -1,6 +1,4 @@
 // 100 Doors: day N uses TYPES[(N-1) % 7]; each type has its own list.
-export const START_DATE = '2026-12-17'; // Door 1 (IST). Change to your launch date.
-
 const TYPES = [
   ['Future', 'planet-outline', 'Tea stall in 3026|School bus in 3026|Street market in 3026|Indian wedding in 3026|Farm in 3026|Railway station in 3026|Cricket stadium in 3026|Kitchen in 3026|Library in 3026|Hospital in 3026|Post office in 3026|Village well in 3026|Cinema hall in 3026|Barber shop in 3026|Festival of lights in 3026'],
   ['Riddle', 'help-circle-outline', 'I open in the rain and close in the sun|I have hands but cannot clap|I have keys but open no lock|I travel the world but stay in a corner|I have a neck but no head|I get wetter as I dry|I have teeth but never eat|I go up and down but never move|I am full of holes yet hold water|I run but have no legs|I have one eye but cannot see|The more you take, the more you leave behind|I fly without wings and cry without eyes|I have a face and two hands but no arms|I am light as a feather yet hard to hold'],
@@ -15,12 +13,6 @@ export const DOORS = Array.from({ length: 100 }, (_, i) => {
   const type = TYPES[i % 7];
   return { day: i + 1, type: type.name, icon: type.icon, title: type.list[Math.floor(i / 7)] };
 });
-
-// Number of doors unlocked today. Uses the phone clock: replace with server time before giving rewards.
-export function openDoorCount(now = Date.now()) {
-  const start = Date.parse(`${START_DATE}T00:00:00+05:30`);
-  return Math.min(100, Math.max(0, Math.floor((now - start) / 86400000) + 1));
-}
 
 // Same user always gets the same order; different users get different orders.
 export function doorsFor(userId) {
