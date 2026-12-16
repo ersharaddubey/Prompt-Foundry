@@ -7,6 +7,7 @@ const doorProgressSchema = new mongoose.Schema({
   lastAt: { type: Date, default: null },
   totalCompleted: { type: Number, default: 0, min: 0 },
   themeColor: { type: String, default: '#3978E8', maxlength: 20 },
+  themeAwardedAtTotal: { type: Number, default: 0 },
 }, { timestamps: true });
 
 export default mongoose.model('DoorProgress', doorProgressSchema);
