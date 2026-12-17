@@ -4,6 +4,7 @@ import { BlurView } from 'expo-blur';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { tr, useLang } from '../../src/i18n';
 import { COLORS } from '../../src/constants/config';
 
 const ICONS = {
@@ -14,6 +15,7 @@ const ICONS = {
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
+  const lang = useLang();
   const bottom = Math.max(insets.bottom, Platform.OS === 'android' ? 16 : 8);
 
   return (
@@ -42,9 +44,9 @@ export default function TabsLayout() {
         ),
       })}
     >
-      <Tabs.Screen name="index" options={{ title: 'Explore' }} />
-      <Tabs.Screen name="generate" options={{ title: 'Generate' }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
+      <Tabs.Screen name="index" options={{ title: tr('Explore', lang) }} />
+      <Tabs.Screen name="generate" options={{ title: tr('Generate', lang) }} />
+      <Tabs.Screen name="profile" options={{ title: tr('Profile', lang) }} />
     </Tabs>
   );
 }

@@ -1,27 +1,25 @@
-import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, KeyboardAvoidingView, Platform } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, Modal, ScrollView, StyleSheet, TouchableOpacity, View, KeyboardAvoidingView, Platform } from 'react-native';
+import { Text, TextInput } from '../i18n/components';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, GLASS } from '../constants/config';
 import { useAuth } from '../context/AuthContext';
-import { doorsFor, riddleChoices } from '../constants/doorChallenges';
+import { doorsFor, doorText } from '../constants/doorChallenges';
+import { useLang } from '../i18n';
 import { DAY, PENALTY, completeDoor, loadProgress, openNextDoor } from '../utils/doorProgress';
 import { showInterstitial } from '../utils/appaloo';
-
-// These tasks are finished by making an image; Riddle, Story and Upgrade are done on this screen.
-const IMAGE_TYPES = ['Future', 'Rule', 'Mix', 'Golden'];
 
 const RULES = [
   'Tap the door with the play icon. An ad is shown and the door opens.',
   'Doors open one by one. Finish a door\'s task to unlock the next one.',
-  'Some tasks are done right here; others need an image from the Generate screen.',
+  'Every task is done right here. No image generation needed.',
   'You do not need to click the ad.',
   'If you open or finish no door for 24 hours, 5 opened doors close.',
   'Every further 24 hours without progress closes 5 more.',
   'Open doors can be viewed again without an ad.',
   'Finish all 100 doors to get the blue tick. After that, no door closes.',
-  'Progress is saved on this phone. Removing the app may erase it.',
 ];
 
 export default function DoorsScreen() {
@@ -37,12 +35,19 @@ export default function DoorsScreen() {
   const pending = !!progress.pending;
   const [answer, setAnswer] = useState('');
   const [wrong, setWrong] = useState(false);
-  const [writeInstead, setWriteInstead] = useState(false);
+  const [seconds, setSeconds] = useState(0); // countdown for timed / memory doors
+  const lang = useLang();
   const hoursLeft = Math.max(1, Math.ceil((progress.lastAt + DAY - Date.now()) / 3600000));
 
   useFocusEffect(useCallback(() => {
     if (user?._id) loadProgress(user._id).then(setProgress).catch(() => {});
   }, [user?._id]));
+
+  useEffect(() => {
+    if (!selected || seconds <= 0) return undefined;
+    const t = setTimeout(() => setSeconds((n) => n - 1), 1000);
+    return () => clearTimeout(t);
+  }, [selected, seconds]);
 
   const unlock = async (door) => {
     if (!user) return router.push('/login');
@@ -67,7 +72,7 @@ export default function DoorsScreen() {
   const show = (door) => {
     setAnswer('');
     setWrong(false);
-    setWriteInstead(false);
+    setSeconds(door.memorise ? 5 : door.type === '10 Second Answer' ? 10 : 0);
     setSelected(door);
   };
 
@@ -77,23 +82,18 @@ export default function DoorsScreen() {
       if (!next) return;
       setProgress(next);
       setSelected(null);
-      Alert.alert('Shabash! Task complete', next.opened === 100 ? 'Blue tick unlocked.' : `Door ${next.opened + 1} is now ready.`);
+      Alert.alert('Task complete!', next.opened === 100 ? 'Blue tick unlocked.' : `Door ${next.opened + 1} is now ready.`);
     } catch (e) {
       Alert.alert('Could not save', e.message);
     }
   };
 
-  const choose = (choice) => (choice === riddleChoices(selected.title).answer ? finish() : setWrong(true));
-
-  const start = () => {
-    const { day, title } = selected;
-    setSelected(null);
-    router.push({ pathname: '/(tabs)/generate', params: { prompt: `${title}, detailed colourful illustration`, door: String(day), task: title } });
-  };
+  const choose = (choice) => (choice === selected.answer ? finish() : setWrong(true));
 
   const current = pending && selected?.day === open;
-  const isImage = IMAGE_TYPES.includes(selected?.type);
-  const writing = current && (writeInstead || selected.type === 'Story' || selected.type === 'Upgrade');
+  const timed = selected?.type === '10 Second Answer';
+  const memorising = current && !!selected.memorise && seconds > 0;
+  const timeUp = current && timed && seconds <= 0;
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -104,7 +104,7 @@ export default function DoorsScreen() {
         <Text style={styles.title}>Blue Tick Challenge</Text>
         {progress.completed && <Ionicons name="checkmark-circle" size={20} color="#1D9BF0" />}
         {busy && <ActivityIndicator color={COLORS.primary} />}
-        <Text style={styles.count}>{pending ? open - 1 : open}/100 done</Text>
+        <Text style={styles.count}>{`${pending ? open - 1 : open}/100 done`}</Text>
       </View>
 
       <View style={styles.track}><View style={[styles.fill, { width: `${pending ? open - 1 : open}%` }]} /></View>
@@ -153,46 +153,42 @@ export default function DoorsScreen() {
           {selected && (
             <ScrollView style={styles.sheet} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: insets.bottom + 20 }}>
               <Text style={styles.help}>Door {selected.day} · {selected.type}</Text>
-              <Text style={styles.challenge}>{selected.title}</Text>
+              <Text style={styles.challenge}>{doorText(selected, lang)}</Text>
 
-              {!current && <Text style={styles.help}>✅ Ye task poora ho chuka hai. Done.</Text>}
+              {!current && <Text style={styles.help}>✅ This task is complete.</Text>}
 
-              {current && selected.type === 'Riddle' && !writeInstead && (
-                <>
-                  <Text style={styles.help}>Sahi jawab par tap karein. Tap the right answer.</Text>
-                  {riddleChoices(selected.title).choices.map((c) => (
-                    <TouchableOpacity key={c} style={styles.choice} onPress={() => choose(c)} accessibilityRole="button">
-                      <Text style={styles.choiceText}>{c}</Text>
-                    </TouchableOpacity>
-                  ))}
-                  {wrong && <Text style={styles.help} accessibilityLiveRegion="polite">Dobara koshish karein. Try again.</Text>}
-                </>
+              {memorising && <Text style={styles.challenge}>Memorise this: {selected.memorise}</Text>}
+
+              {current && selected.choices && !memorising && (
+                timeUp ? (
+                  <TouchableOpacity style={styles.button} onPress={() => setSeconds(10)}>
+                    <Text style={styles.buttonText}>Time's up. Tap to try again.</Text>
+                  </TouchableOpacity>
+                ) : (
+                  <>
+                    <Text style={styles.help}>{timed ? `${seconds} seconds left` : 'Tap the right answer.'}</Text>
+                    {selected.choices.map((c) => (
+                      <TouchableOpacity key={c} style={styles.choice} onPress={() => choose(c)} accessibilityRole="button">
+                        <Text style={styles.choiceText}>{c}</Text>
+                      </TouchableOpacity>
+                    ))}
+                    {wrong && <Text style={styles.help} accessibilityLiveRegion="polite">Try again.</Text>}
+                  </>
+                )
               )}
 
-              {writing && (
+              {current && !selected.choices && (
                 <>
-                  <Text style={styles.help}>Apna vichaar ek line me likhein, ya keyboard ka 🎤 dabakar bolein. Write or speak one line.</Text>
+                  <Text style={styles.help}>Write or speak your answer (keyboard 🎤).</Text>
                   <TextInput style={styles.input} value={answer} onChangeText={setAnswer} multiline accessibilityLabel="Your answer" />
                   <TouchableOpacity style={[styles.button, answer.trim().length < 10 && styles.locked]} disabled={answer.trim().length < 10} onPress={finish}>
-                    <Text style={styles.buttonText}>Ho gaya (Done)</Text>
-                  </TouchableOpacity>
-                </>
-              )}
-
-              {current && isImage && !writeInstead && (
-                <>
-                  <Text style={styles.help}>Prompt pehle se bhara milega. Generate dabakar koi generator chunein, phir page ke neeche wala import button dabayein.</Text>
-                  <TouchableOpacity style={styles.button} onPress={start}>
-                    <Text style={styles.buttonText}>Start challenge</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity onPress={() => setWriteInstead(true)}>
-                    <Text style={styles.close}>Image nahi ban rahi? Likh kar poora karein</Text>
+                    <Text style={styles.buttonText}>Done</Text>
                   </TouchableOpacity>
                 </>
               )}
 
               <TouchableOpacity onPress={() => setSelected(null)}>
-                <Text style={styles.close}>Close (band karein)</Text>
+                <Text style={styles.close}>Close</Text>
               </TouchableOpacity>
             </ScrollView>
           )}

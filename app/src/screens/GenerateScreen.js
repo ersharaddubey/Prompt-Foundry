@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/react-native';
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Alert, Platform, Modal, Share } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Alert, Platform, Modal, Share } from 'react-native';
+import { Text, TextInput } from '../i18n/components';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,8 +20,7 @@ import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
 import { showInterstitial } from '../utils/appaloo';
 
-const EXTERNAL_PROVIDERS = ['Grok', 'Gemini', 'ChatGPT Images', 'Bing Image Creator', 'Adobe Firefly', 'Leonardo AI', 'Ideogram', 'Krea', 'Canva AI', 'Playground'];import { completeDoor } from '../utils/doorProgress';
-
+const EXTERNAL_PROVIDERS = ['Grok', 'Gemini', 'ChatGPT Images', 'Bing Image Creator', 'Adobe Firefly', 'Leonardo AI', 'Ideogram', 'Krea', 'Canva AI', 'Playground'];
 export default function GenerateScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -120,10 +120,6 @@ export default function GenerateScreen() {
         savedGalleryId = saved.data?.imageId || null;
         if (!linkedPromptId && saved.data?.sourcePromptId) linkedPromptId = String(saved.data.sourcePromptId);
       } catch (_) { /* gallery save is best-effort */ }
-      if (params?.door && params?.task && user?._id && prompt.includes(String(params.task))) {
-        const done = await completeDoor(user._id, Number(params.door)).catch(() => null);
-        if (done) setQueueMessage(`Door ${params.door} task complete!`);
-      }
       showInterstitial().catch(() => {});
       const sourcePromptId = linkedPromptId || '';
       const afterPhonePrompt = () => {

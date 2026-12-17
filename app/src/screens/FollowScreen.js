@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, FlatList, RefreshControl, Alert, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, FlatList, RefreshControl, Alert, StyleSheet } from 'react-native';
+import { Text, TextInput } from '../i18n/components';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';

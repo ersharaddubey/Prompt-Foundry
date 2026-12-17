@@ -1,5 +1,6 @@
 import React, { memo, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, TouchableWithoutFeedback, Animated, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, TouchableWithoutFeedback, Animated, StyleSheet } from 'react-native';
+import { Text } from '../../i18n/components';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import Avatar from '../Avatar';

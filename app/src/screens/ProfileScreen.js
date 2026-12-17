@@ -1,18 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  Alert,
-  ScrollView,
-  Platform,
-  Modal,
-  TextInput,
-  ActivityIndicator,
-  Share,
-  Linking,
-} from 'react-native';
+import { View, TouchableOpacity, StyleSheet, Alert, ScrollView, Platform, Modal, ActivityIndicator, Share, Linking } from 'react-native';
+import { Text, TextInput } from '../i18n/components';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -22,6 +10,7 @@ import { AVATARS, AVATAR_PREFIX, parseAvatar } from '../constants/avatars';
 import { useAuth } from '../context/AuthContext';
 import { loadProgress } from '../utils/doorProgress';
 import api from '../api/client';
+import { LANGUAGES, setLang, useLang } from '../i18n';
 import { getCached, setCached, userKey } from '../utils/cache';
 import { COLORS, API_URL } from '../constants/config';
 import { companionForLevel } from '../constants/profileCompanions';
@@ -36,6 +25,8 @@ export default function ProfileScreen() {
   const bottomPad = 70 + Math.max(insets.bottom, Platform.OS === 'android' ? 16 : 8);
 
   const [editOpen, setEditOpen] = useState(false);
+  const [languageOpen, setLanguageOpen] = useState(false);
+  const lang = useLang();
   const [creditsOpen, setCreditsOpen] = useState(false);
   const [editProfileId, setEditProfileId] = useState('');
   const [avatarOpen, setAvatarOpen] = useState(false);
@@ -392,6 +383,18 @@ export default function ProfileScreen() {
           <Text style={styles.menuText}>Credits & Usage</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
+
+        <TouchableOpacity style={styles.menuItem} onPress={() => setLanguageOpen((v) => !v)}>
+          <Ionicons name="language-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Language</Text>
+          <Ionicons name={languageOpen ? 'chevron-up' : 'chevron-down'} size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+        {languageOpen && LANGUAGES.map((item) => (
+          <TouchableOpacity key={item.code} style={styles.menuItem} onPress={() => { setLang(item.code); setLanguageOpen(false); }}>
+            <Ionicons name={lang === item.code ? 'radio-button-on' : 'radio-button-off'} size={20} color={COLORS.primary} />
+            <Text style={styles.menuText}>{item.label}</Text>
+          </TouchableOpacity>
+        ))}
 
         {/* ——— Support ——— */}
         <Text style={styles.menuSection}>Support</Text>
