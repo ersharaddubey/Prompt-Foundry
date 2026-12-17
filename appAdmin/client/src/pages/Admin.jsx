@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
+import StylesPanel from '../components/StylesPanel';
 import ManagePanel from '../components/ManagePanel';
 import WaImportPanel from '../components/waimport/WaImportPanel';
 import AnalyticsPanel from '../components/AnalyticsPanel';
@@ -522,6 +523,7 @@ export default function Admin() {
         {tab === 'wa' && <WaImportPanel />}
         {tab === 'analytics' && <AnalyticsPanel />}
         {tab === 'community' && <CommunityModerationPanel />}
+        {tab === 'styles' && <StylesPanel />}
 
         {/* ========== PROMPTS TAB ========== */}
         {tab === 'travel' && (
