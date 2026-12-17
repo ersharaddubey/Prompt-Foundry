@@ -261,18 +261,6 @@ export default function ProfileScreen() {
           </View>
         </View>
         
-        <View style={styles.statsRow}>
-          <TouchableOpacity style={[styles.statCard, { flex: 1 }]} onPress={() => router.push('/gallery')} activeOpacity={0.8}>
-            <Ionicons name="images-outline" size={22} color={COLORS.primary} />
-            <Text style={styles.tileTitle}>My Gallery</Text>
-            <Text style={styles.statLabel}>Open Gallery</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.statCard, { flex: 1 }]} onPress={() => router.push('/favorites')} activeOpacity={0.8}>
-            <Ionicons name="heart-outline" size={22} color={COLORS.primary} />
-            <Text style={styles.tileTitle}>Saved · {creatorStats.loading ? '—' : creatorStats.saved}</Text>
-            <Text style={styles.statLabel}>Open Favorites</Text>
-          </TouchableOpacity>
-        </View>
         {/* ——— Challenges & Community ——— */}
         <Text style={styles.menuSection}>Challenges & Community</Text>
 
