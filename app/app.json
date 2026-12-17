@@ -58,7 +58,10 @@
           "savePhotosPermission": "Allow Prompt Foundry to save generated images to your photo library."
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-image",
+      "expo-status-bar",
+      "expo-web-browser"
     ],
     "owner": "ersharaddubey",
     "extra": {
