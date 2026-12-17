@@ -14,7 +14,8 @@
         "backgroundColor": "#0E1114"
       },
       "permissions": [
-        "INTERNET"
+        "INTERNET",
+        "com.google.android.gms.permission.AD_ID"
       ]
     },
     "ios": {
