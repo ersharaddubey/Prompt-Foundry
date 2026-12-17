@@ -67,6 +67,18 @@ router.get('/', wrap(async (req, res) => {
   });
 }));
 
+// Every registered account, newest first, 30 per page. Only public fields.
+router.get('/users', wrap(async (req, res) => {
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const size = 30;
+  const filter = { _id: { $ne: req.user._id, $nin: await blockedIds(req.user._id) }, isBlocked: { $ne: true } };
+  const [rows, total] = await Promise.all([
+    User.find(filter).sort({ _id: -1 }).skip((page - 1) * size).limit(size).select(FIELDS).lean(),
+    User.countDocuments(filter),
+  ]);
+  res.json({ users: rows, total, hasMore: page * size < total });
+}));
+
 // Search by Profile ID (prefix, min 3 characters)
 router.get('/search', wrap(async (req, res) => {
   const q = String(req.query.q || '').toLowerCase().replace(/[^a-z0-9_.]/g, '').slice(0, 24);

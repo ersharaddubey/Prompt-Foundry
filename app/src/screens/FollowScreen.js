@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, FlatList, RefreshControl, Alert, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -19,10 +19,28 @@ export default function FollowScreen() {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [all, setAll] = useState({ users: [], total: 0, page: 0, hasMore: true });
+  const loadingAll = useRef(false);
 
   const fail = (e) => Alert.alert('Error', e.response?.data?.message || e.message);
   const load = useCallback(() => api.get('/follow').then((r) => setData({ ...EMPTY, ...r.data })).catch(fail), []);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  const loadUsers = useCallback(async (page) => {
+    if (loadingAll.current) return;
+    loadingAll.current = true;
+    try {
+      const { data: r } = await api.get('/follow/users', { params: { page } });
+      setAll((prev) => {
+        const old = page === 1 ? [] : prev.users;
+        const seen = new Set(old.map((u) => u._id));
+        return { users: [...old, ...r.users.filter((u) => !seen.has(u._id))], total: r.total, page, hasMore: r.hasMore };
+      });
+    } catch (e) {
+      fail(e);
+    } finally {
+      loadingAll.current = false;
+    }
+  }, []);
+  useFocusEffect(useCallback(() => { load(); loadUsers(1); }, [load, loadUsers]));
 
   useEffect(() => {
     let active = true;
@@ -45,8 +63,8 @@ export default function FollowScreen() {
   const follow = (u) => run(() => api.post(`/follow/${u._id}`));
   const unfollow = (u) => run(() => api.delete(`/follow/${u._id}`));
   const removeFollower = (u) => run(() => api.delete(`/follow/followers/${u._id}`));
-  const block = (u) => run(() => api.post(`/follow/block/${u._id}`));
-  const unblock = (requestId) => run(() => api.delete(`/follow/block/${requestId}`));
+  const block = (u) => run(async () => { await api.post(`/follow/block/${u._id}`); await loadUsers(1); });
+  const unblock = (requestId) => run(async () => { await api.delete(`/follow/block/${requestId}`); await loadUsers(1); });
 
   const confirmUnfollow = (u) => Alert.alert(`Unfollow ${u.name}?`, 'Their Stories will no longer show up for you.', [
     { text: 'Cancel', style: 'cancel' },
@@ -76,7 +94,7 @@ export default function FollowScreen() {
       <Avatar avatar={user.avatar} name={user.name} size={44} />
       <View style={{ flex: 1 }}>
         <Text style={s.name} numberOfLines={1}>{user.name}</Text>
-        <Text style={s.id} numberOfLines={1}>@{user.profileId}</Text>
+        <Text style={s.id} numberOfLines={1}>{user.profileId ? `@${user.profileId}` : ''}</Text>
       </View>
       {actions}
     </View>
@@ -85,7 +103,7 @@ export default function FollowScreen() {
   const tabs = [
     { key: 'followers', label: `Followers ${data.counts.followers}` },
     { key: 'following', label: `Following ${data.counts.following}` },
-    { key: 'find', label: 'Find' },
+    { key: 'find', label: `All users ${all.total}` },
   ];
 
   let items = [];
@@ -104,15 +122,15 @@ export default function FollowScreen() {
       </>
     )));
   } else {
-    items = results.map((u) => row(u._id, u, followingSet.has(String(u._id))
+    items = (query.length >= 3 ? results : all.users).map((u) => row(u._id, u, followingSet.has(String(u._id))
       ? button('Following', () => confirmUnfollow(u), true)
       : button('Follow', () => follow(u))));
   }
 
   const emptyText = {
     followers: 'Abhi koi follower nahi hai. Apna Profile ID share karo.',
-    following: 'Aap abhi kisi ko follow nahi karte. Find tab me Profile ID search karo.',
-    find: query.length >= 3 ? 'Koi user nahi mila.' : 'Search a Profile ID (min 3 characters).',
+    following: 'Aap abhi kisi ko follow nahi karte. All users tab se follow karo.',
+    find: 'Koi user nahi mila.',
   }[tab];
 
   const header = tab === 'find' ? (
@@ -157,7 +175,9 @@ export default function FollowScreen() {
         keyExtractor={(item) => String(item.key)}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24 }}
-        refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}
+        refreshControl={<RefreshControl refreshing={false} onRefresh={() => { load(); loadUsers(1); }} />}
+        onEndReachedThreshold={0.4}
+        onEndReached={() => { if (tab === 'find' && query.length < 3 && all.page && all.hasMore) loadUsers(all.page + 1); }}
         ListHeaderComponent={header}
         ListEmptyComponent={<Text style={s.empty}>{emptyText}</Text>}
         ListFooterComponent={footer}
