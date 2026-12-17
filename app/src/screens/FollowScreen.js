@@ -20,26 +20,30 @@ export default function FollowScreen() {
   const [results, setResults] = useState([]);
   const [busy, setBusy] = useState(false);
   const [all, setAll] = useState({ users: [], total: 0, page: 0, hasMore: true });
-  const loadingAll = useRef(false);
+  const loadingAll = useRef(0);
+  const [activeOnly, setActiveOnly] = useState(false);
 
   const fail = (e) => Alert.alert('Error', e.response?.data?.message || e.message);
   const load = useCallback(() => api.get('/follow').then((r) => setData({ ...EMPTY, ...r.data })).catch(fail), []);
   const loadUsers = useCallback(async (page) => {
-    if (loadingAll.current) return;
-    loadingAll.current = true;
+    if (page > 1 && loadingAll.current) return;
+    // Page 1 (refresh or filter change) replaces any request still in flight.
+    const id = page === 1 ? Date.now() : -1;
+    loadingAll.current = id;
     try {
-      const { data: r } = await api.get('/follow/users', { params: { page } });
+      const { data: r } = await api.get('/follow/users', { params: { page, active: activeOnly ? 1 : 0 } });
+      if (loadingAll.current !== id) return;
       setAll((prev) => {
         const old = page === 1 ? [] : prev.users;
         const seen = new Set(old.map((u) => u._id));
         return { users: [...old, ...r.users.filter((u) => !seen.has(u._id))], total: r.total, page, hasMore: r.hasMore };
       });
     } catch (e) {
-      fail(e);
+      if (loadingAll.current === id) fail(e);
     } finally {
-      loadingAll.current = false;
+      if (loadingAll.current === id) loadingAll.current = 0;
     }
-  }, []);
+  }, [activeOnly]);
   useFocusEffect(useCallback(() => { load(); loadUsers(1); }, [load, loadUsers]));
 
   useEffect(() => {
@@ -94,7 +98,7 @@ export default function FollowScreen() {
       <Avatar avatar={user.avatar} name={user.name} size={44} />
       <View style={{ flex: 1 }}>
         <Text style={s.name} numberOfLines={1}>{user.name}</Text>
-        <Text style={s.id} numberOfLines={1}>{user.profileId ? `@${user.profileId}` : ''}</Text>
+        <Text style={s.id} numberOfLines={1}>{user.profileId ? `@${user.profileId}` : ''}{user.level ? ` · Level ${user.level} · ${user.doors} doors` : ''}</Text>
       </View>
       {actions}
     </View>
@@ -134,6 +138,7 @@ export default function FollowScreen() {
   }[tab];
 
   const header = tab === 'find' ? (
+    <View>
     <TextInput
       style={s.input}
       value={query}
@@ -143,6 +148,20 @@ export default function FollowScreen() {
       autoCapitalize="none"
       autoCorrect={false}
     />
+    {query.length < 3 && (
+      <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+        {[[false, 'All'], [true, 'Active (7 days)']].map(([value, label]) => (
+          <TouchableOpacity
+            key={label}
+            onPress={() => { if (value !== activeOnly) { setAll({ users: [], total: 0, page: 0, hasMore: true }); setActiveOnly(value); } }}
+            style={[s.tab, activeOnly === value && s.tabOn]}
+          >
+            <Text style={[s.tabText, activeOnly === value && s.tabTextOn]}>{label}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+    )}
+    </View>
   ) : null;
 
   const footer = tab === 'find' && data.blocked.length > 0 ? (
