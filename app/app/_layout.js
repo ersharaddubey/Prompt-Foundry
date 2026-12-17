@@ -51,6 +51,7 @@ function RootLayout() {
             <Stack.Screen name="favorites" />
             <Stack.Screen name="follow" />
             <Stack.Screen name="help" />
+            <Stack.Screen name="about" />
             <Stack.Screen name="profile-tools" />
             <Stack.Screen name="generation-history" />
             <Stack.Screen name="image-editor" />
