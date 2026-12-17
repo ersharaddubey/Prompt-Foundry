@@ -23,6 +23,7 @@ import adminRoutes from './routes/admin.js';
 import adminAnalyticsRoutes from './routes/adminAnalytics.js';
 import waImportRoutes, { cronRouter as waImportCronRoutes } from './routes/waImport.js';
 import { seedCronRouter } from './routes/seedCommunity.js';
+import stylesRoutes from './routes/styles.js';
 
 const app = express();
 const PORT = process.env.PORT || 5001;
@@ -102,6 +103,7 @@ app.use('/api/user', userRoutes);
 app.use('/api/generate', generateRoutes);
 app.use('/api/promo', promoRoutes);
 app.use('/api/categories', categoryRoutes);
+app.use('/api/styles', stylesRoutes);
 app.use('/api/banners', bannerRoutes);
 app.use('/api/community', communityFeedRoutes);
 app.use('/api/blue-tick', blueTickRoutes);
