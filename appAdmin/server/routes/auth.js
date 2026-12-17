@@ -8,6 +8,7 @@ import { deleteAccountData } from '../lib/deleteAccount.js';
 import { protect } from '../middleware/auth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 import { isValidAvatar } from '../lib/avatars.js';
+import { rewardReferrer } from '../lib/referral.js';
 
 const router = express.Router();
 
@@ -58,6 +59,7 @@ function publicUser(user) {
     email: user.email,
     avatar: user.avatar || '',
     credits: user.credits,
+    adFreeUntil: user.adFreeUntil,
     dailyCredits: user.dailyCredits,
     favorites: user.favorites,
   };
@@ -71,7 +73,7 @@ const generateToken = (id) => {
 // Register
 router.post('/register', registerLimit, async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, email, password, referralCode, deviceId } = req.body;
 
     if (!areStrings(name, email, password)) {
       return res.status(400).json({ message: 'Please fill all fields' });
@@ -84,6 +86,8 @@ router.post('/register', registerLimit, async (req, res) => {
 
     const user = await User.create({ name, email, password });
     await ensureProfileId(user);
+    // A referral problem must never fail the signup itself.
+    await rewardReferrer(user, referralCode, deviceId).catch((e) => console.error('Referral reward failed:', e.message));
 
     res.status(201).json({
       _id: user._id,
@@ -92,6 +96,7 @@ router.post('/register', registerLimit, async (req, res) => {
       email: user.email,
       avatar: user.avatar || '',
       credits: user.credits,
+      adFreeUntil: user.adFreeUntil,
       dailyCredits: user.dailyCredits,
       token: generateToken(user._id),
     });
@@ -117,6 +122,7 @@ router.post('/login', loginLimits, async (req, res) => {
         email: user.email,
         avatar: user.avatar || '',
         credits: user.credits,
+        adFreeUntil: user.adFreeUntil,
         dailyCredits: user.dailyCredits,
         favorites: user.favorites,
         token: generateToken(user._id),

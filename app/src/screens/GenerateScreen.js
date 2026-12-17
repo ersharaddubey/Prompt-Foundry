@@ -7,7 +7,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { CrossIndieBanner } from '@crossindie/react-native';
+import AdBanner from '../components/AdBanner';
 import * as ImagePicker from 'expo-image-picker';
 import * as Clipboard from 'expo-clipboard';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -454,7 +454,7 @@ export default function GenerateScreen() {
         </Modal>
 
         <View style={{ alignItems: 'center', marginTop: 20, marginBottom: 12 }}>
-          <CrossIndieBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" visible />
+          <AdBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" visible />
         </View>
       </ScrollView>
     </View>

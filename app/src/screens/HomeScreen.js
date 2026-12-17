@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { CrossIndieBanner } from '@crossindie/react-native';
+import AdBanner from '../components/AdBanner';
 import api from '../api/client';
 import { groupStoriesForViewer, ownerIdOf } from '../utils/storyGroups';
 import Avatar from '../components/Avatar';
@@ -375,7 +375,7 @@ export default function HomeScreen() {
             {loadingMore ? (
               <ActivityIndicator color={COLORS.primary} style={{ marginVertical: 16 }} />
             ) : null}
-            <CrossIndieBanner
+            <AdBanner
               appId="c7097c9d-160e-4926-9988-25e9e9338733"
               apiBase="https://api.crossindie.com"
               category="mobile_app"

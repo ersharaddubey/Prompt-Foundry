@@ -1,4 +1,4 @@
-import { CrossIndieBanner } from '@crossindie/react-native';
+import AdBanner from '../components/AdBanner';
 import React, { useCallback, useState } from 'react';
 import { View, Text, Image, FlatList, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -53,8 +53,8 @@ export default function GenerationHistoryScreen() {
         columnWrapperStyle={{ justifyContent: 'space-between', paddingHorizontal: 14 }}
         contentContainerStyle={{ paddingVertical: 14, paddingBottom: 36, flexGrow: 1 }}
         ListEmptyComponent={<View style={styles.empty}><Ionicons name="time-outline" size={46} color={COLORS.muted} /><Text style={styles.emptyTitle}>No generation history yet</Text><Text style={styles.sub}>Successfully generated or imported images will appear here. Clearing this list never deletes Gallery files.</Text><TouchableOpacity style={styles.primary} onPress={() => router.push('/(tabs)/generate')}><Text style={styles.primaryText}>Create an image</Text></TouchableOpacity></View>}
-        ListFooterComponent={<View style={{ alignItems: 'center', paddingVertical: 14 }}><CrossIndieBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" visible /></View>}
-        ListFooterComponent={<View style={{ alignItems: 'center', paddingVertical: 14 }}><CrossIndieBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" visible /></View>}
+        ListFooterComponent={<View style={{ alignItems: 'center', paddingVertical: 14 }}><AdBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" visible /></View>}
+        ListFooterComponent={<View style={{ alignItems: 'center', paddingVertical: 14 }}><AdBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" visible /></View>}
         renderItem={({ item }) => (
           <View style={styles.card}>
             <Image source={{ uri: item.imageUrl }} style={styles.image} />

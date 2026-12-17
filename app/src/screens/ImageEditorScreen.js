@@ -1,4 +1,4 @@
-import { CrossIndieBanner } from '@crossindie/react-native';
+import AdBanner from '../components/AdBanner';
 import React, { useState } from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -102,7 +102,7 @@ export default function ImageEditorScreen() {
             </TouchableOpacity>
           </View>
         )}
-        <View style={{ alignItems: 'center', marginTop: 18 }}><CrossIndieBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" visible /></View>
+        <View style={{ alignItems: 'center', marginTop: 18 }}><AdBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" visible /></View>
         <Text style={styles.note}>Background removal and generative retouching need a separate image-processing provider and are not enabled in this editor yet.</Text>
       </ScrollView>
     </View>

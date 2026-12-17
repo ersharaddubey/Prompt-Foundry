@@ -4,6 +4,8 @@ import User from '../models/User.js';
 import { protect } from '../middleware/auth.js';
 import { adminGuard } from '../middleware/adminOnly.js';
 
+import { addAdFreeHours } from '../lib/referral.js';
+
 const router = express.Router();
 
 // Admin: create promo code
@@ -88,6 +90,7 @@ router.post('/redeem', protect, async (req, res) => {
     const user = await User.findById(req.user._id);
     user.credits += promo.credits;
     await user.save();
+    await addAdFreeHours(user._id, promo.credits);
 
     promo.usedCount += 1;
     promo.usedBy.push(req.user._id);

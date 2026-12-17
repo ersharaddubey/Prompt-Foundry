@@ -11,6 +11,7 @@ import {
   TextInput,
   ActivityIndicator,
   Share,
+  Linking,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -23,6 +24,8 @@ import { loadProgress } from '../utils/doorProgress';
 import api from '../api/client';
 import { COLORS, API_URL } from '../constants/config';
 import { companionForLevel } from '../constants/profileCompanions';
+import { referralLink, PLAY_URL } from '../utils/referral';
+import { adFreeMsLeft } from '../utils/adFree';
 import { loadHiddenSide } from '../utils/hiddenSide';
 
 export default function ProfileScreen() {
@@ -101,9 +104,26 @@ export default function ProfileScreen() {
   }
 
   const inviteFriends = () => {
-    const link = `${API_URL}/invite/${user.profileId || 'app'}`;
-    Share.share({ message: `Prompt Foundry:🎨 ${link}` });
+    const code = user.profileId || '';
+    Share.share({
+      message: `Prompt Foundry 🎨 ${referralLink(code)}${code ? `\nReferral code: ${code}` : ''}`,
+    });
   };
+
+  const showCredits = () => {
+    const minutes = Math.ceil(adFreeMsLeft(user) / 60000);
+    const status = minutes
+      ? `Ad-free time left: ${Math.floor(minutes / 60)}h ${minutes % 60}m`
+      : 'Ads are currently on.';
+    Alert.alert(
+      'Credits',
+      `${status}\n\nInvite a friend: when they install the app and create an account, you get 24 credits = 24 hours without ads. It starts automatically.`,
+      [{ text: 'Close', style: 'cancel' }, { text: 'Invite', onPress: inviteFriends }]
+    );
+  };
+
+  const rateApp = () =>
+    Linking.openURL(PLAY_URL).catch(() => Alert.alert('Error', 'Could not open the Play Store.'));
 
   const openEdit = () => {
     setEditName(user.name || '');
@@ -375,12 +395,7 @@ export default function ProfileScreen() {
 
         <TouchableOpacity
           style={styles.menuItem}
-          onPress={() =>
-            Alert.alert(
-              'Credits',
-              `Available: ${user?.credits ?? 0}\nDaily: ${user?.dailyCredits ?? 0}\n\nCredits refresh daily and are used when you generate images.`
-            )
-          }
+          onPress={showCredits}
         >
           <Ionicons name="diamond-outline" size={22} color={COLORS.primary} />
           <Text style={styles.menuText}>Credits & Usage</Text>
@@ -389,6 +404,12 @@ export default function ProfileScreen() {
 
         {/* ——— Support ——— */}
         <Text style={styles.menuSection}>Support</Text>
+
+        <TouchableOpacity style={styles.menuItem} onPress={rateApp}>
+          <Ionicons name="star-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Rate App</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
 
         <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/help')}>
           <Ionicons name="help-circle-outline" size={22} color={COLORS.primary} />
