@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import api, { setUnauthorizedHandler } from '../api/client';
 import { Alert, AppState } from 'react-native';
+import { installReferralCode, markInstallUsed } from '../utils/referral';
 
 const AuthContext = createContext(null);
 
@@ -17,6 +18,7 @@ export function AuthProvider({ children }) {
         if (raw) {
           const restored = JSON.parse(raw);
           setUser(restored);
+          await markInstallUsed();
           if (restored?._id) {
             SecureStore.deleteItemAsync(`pf_moodboards_${restored._id}`).catch(() => {});
             SecureStore.deleteItemAsync(`pf_collections_${restored._id}`).catch(() => {});
@@ -58,6 +60,7 @@ export function AuthProvider({ children }) {
 
   const saveUser = async (data) => {
     setUser(data);
+    await markInstallUsed();
     await SecureStore.setItemAsync('user', JSON.stringify(data));
     if (data?.token) await SecureStore.setItemAsync('token', data.token);
   };
@@ -68,7 +71,8 @@ export function AuthProvider({ children }) {
     return data;
   };
 
-  const register = async (name, email, password, referralCode) => {
+  const register = async (name, email, password) => {
+    const referralCode = await installReferralCode();
     const { data } = await api.post('/auth/register', { name, email, password, referralCode });
     await saveUser(data);
     return data;

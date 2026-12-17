@@ -106,7 +106,7 @@ export default function ProfileScreen() {
   const inviteFriends = () => {
     const code = user.profileId || '';
     Share.share({
-      message: `Prompt Foundry 🎨 ${referralLink(code)}${code ? `\nReferral code: ${code}` : ''}`,
+      message: `Prompt Foundry 🎨 ${referralLink(code)}`,
     });
   };
 
@@ -117,7 +117,7 @@ export default function ProfileScreen() {
       : 'Ads are currently on.';
     Alert.alert(
       'Credits',
-      `${status}\n\nInvite a friend: when they install the app and create an account, you get 24 credits = 24 hours without ads. It starts automatically.`,
+      `${status}\n\nInvite a friend: when they install the app from your link and create their first account, you get 24 credits = 24 hours without ads. It starts automatically.`,
       [{ text: 'Close', style: 'cancel' }, { text: 'Invite', onPress: inviteFriends }]
     );
   };
