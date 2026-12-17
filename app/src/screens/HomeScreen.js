@@ -24,6 +24,7 @@ import Avatar from '../components/Avatar';
 import StoryViewer from '../components/StoryViewer';
 import { COLORS } from '../constants/config';
 import { useAuth } from '../context/AuthContext';
+import { thumb } from '../utils/thumb';
 
 const { width } = Dimensions.get('window');
 const GAP = 10;
@@ -46,7 +47,7 @@ const PromptCard = memo(function PromptCard({ item, onPress, height }) {
       onPress={onPress}
     >
       <Image
-        source={{ uri: item.imageUrl }}
+        source={{ uri: thumb(item.imageUrl, 500) }}
         style={styles.cardImg}
         resizeMode="cover"
       />
@@ -239,7 +240,7 @@ export default function HomeScreen() {
           {ownGroups.map((group, i) => (
             <TouchableOpacity key={group.batchKey} style={styles.homeStoryItem} onPress={() => openStory(group)} activeOpacity={0.85}>
               <View style={[styles.homeStoryRing, styles.homeStoryRingActive]}>
-                <Image source={{ uri: group.cover.imageUrl }} style={styles.homeStoryImage} resizeMode="cover" />
+                <Image source={{ uri: thumb(group.cover.imageUrl, 300) }} style={styles.homeStoryImage} resizeMode="cover" />
                 {group.slides.length > 1 && <View style={styles.homeStoryBadge}><Text style={styles.homeStoryBadgeText}>{group.slides.length}</Text></View>}
               </View>
               <Text style={styles.homeStoryLabel} numberOfLines={1}>{ownGroups.length > 1 ? `Story ${ownGroups.length - i}` : 'Your story'}</Text>
@@ -248,7 +249,7 @@ export default function HomeScreen() {
           {adSlides.length > 0 && (
             <TouchableOpacity key="sponsored" style={styles.homeStoryItem} onPress={openAd} activeOpacity={0.85}>
               <View style={[styles.homeStoryRing, styles.homeStoryRingAd]}>
-                <Image source={{ uri: adSlides[0].imageUrl }} style={styles.homeStoryImage} resizeMode="cover" />
+                <Image source={{ uri: thumb(adSlides[0].imageUrl, 300) }} style={styles.homeStoryImage} resizeMode="cover" />
                 <View style={styles.adTag}><Text style={styles.adTagText}>Ad</Text></View>
               </View>
               <Text style={styles.homeStoryLabel} numberOfLines={1}>Sponsored</Text>
@@ -257,7 +258,7 @@ export default function HomeScreen() {
           {otherGroups.map((group) => (
             <TouchableOpacity key={group.ownerId} style={styles.homeStoryItem} onPress={() => openStory(group)} activeOpacity={0.85}>
               <View style={[styles.homeStoryRing, styles.homeStoryRingActive]}>
-                <Image source={{ uri: group.cover.imageUrl }} style={styles.homeStoryImage} resizeMode="cover" />
+                <Image source={{ uri: thumb(group.cover.imageUrl, 300) }} style={styles.homeStoryImage} resizeMode="cover" />
                 {group.slides.length > 1 && <View style={styles.homeStoryBadge}><Text style={styles.homeStoryBadgeText}>{group.slides.length}</Text></View>}
               </View>
               <Text style={styles.homeStoryLabel} numberOfLines={1}>{group.owner?.name || 'Creator'}</Text>

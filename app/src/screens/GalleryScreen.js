@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
+import { thumb } from '../utils/thumb';
 
 export default function GalleryScreen() {
   const router = useRouter();
@@ -28,7 +29,7 @@ export default function GalleryScreen() {
     }
   }, [user]);
 
-  useFocusEffect(useCallback(() => { setLoading(true); load(); }, [load]));
+  useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const remove = (item) => {
     Alert.alert('Delete image?', 'This image will be removed from your Prompt Foundry Gallery.', [
@@ -66,7 +67,7 @@ export default function GalleryScreen() {
           ListEmptyComponent={<View style={styles.empty}><Ionicons name="image-outline" size={46} color={COLORS.muted} /><Text style={styles.emptyTitle}>No generated images yet</Text><Text style={styles.emptySub}>Images saved by the Image editor appear here. Generator imports are in History.</Text><TouchableOpacity style={styles.primaryBtn} onPress={() => router.push('/(tabs)/generate')}><Text style={styles.primaryText}>Start generating</Text></TouchableOpacity></View>}
           renderItem={({ item }) => (
             <View style={styles.card}>
-              <Image source={{ uri: item.imageUrl }} style={styles.image} />
+              <Image source={{ uri: thumb(item.imageUrl, 400) }} style={styles.image} />
               <Text style={styles.prompt} numberOfLines={3}>{item.promptText}</Text>
               <View style={styles.cardFooter}>
                 <Text style={styles.ratio}>{item.ratio || '3:4'}</Text>

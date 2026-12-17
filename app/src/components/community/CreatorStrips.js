@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Avatar from '../Avatar';
 import { COLORS } from '../../constants/config';
 import { formatCount } from '../../utils/format';
+import { thumb } from '../../utils/thumb';
 
 // Instagram "stories" style row of rings. Tapping one shows that creator's posts.
 export function CreatorRingRow({ creators, activeId, onPress }) {
@@ -39,7 +40,7 @@ export function CreatorCardRow({ creators, activeId, onPress, onFollow }) {
         return (
           <TouchableOpacity key={c._id} style={[styles.card, active && { borderColor: COLORS.primary }]} onPress={() => onPress(c)} activeOpacity={0.85}>
             <View style={styles.cover}>
-              {!!c.cover && <Image source={{ uri: c.cover }} style={StyleSheet.absoluteFill} resizeMode="cover" />}
+              {!!c.cover && <Image source={{ uri: thumb(c.cover, 400) }} style={StyleSheet.absoluteFill} resizeMode="cover" />}
               <LinearGradient colors={['rgba(14,17,20,0)', 'rgba(26,31,36,1)']} style={StyleSheet.absoluteFill} />
             </View>
             <View style={styles.cardAvatar}><Avatar avatar={c.avatar} name={c.name} size={46} /></View>

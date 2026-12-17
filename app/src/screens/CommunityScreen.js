@@ -11,6 +11,7 @@ import { COLORS } from '../constants/config';
 import PostCard from '../components/community/PostCard';
 import CommentsSheet from '../components/community/CommentsSheet';
 import { CreatorRingRow, CreatorCardRow } from '../components/community/CreatorStrips';
+import { thumb } from '../utils/thumb';
 
 const SECTIONS = [
   { key: 'trending', label: 'Trending', icon: 'flame-outline', rankIcon: 'flame', title: 'Trending Prompts', blurb: 'Prompts the community is liking, saving and remixing right now.', empty: 'Nothing is trending yet. Share a creation to get things started.' },
@@ -380,7 +381,7 @@ export default function CommunityScreen() {
             ListEmptyComponent={<Text style={styles.emptyText}>No images in your Gallery yet.</Text>}
             renderItem={({ item }) => (
               <TouchableOpacity onPress={() => setSelected(item)} style={[styles.galleryCard, selected?._id === item._id && styles.selectedCard]}>
-                <Image source={{ uri: item.imageUrl }} style={styles.galleryImage} />
+                <Image source={{ uri: thumb(item.imageUrl, 400) }} style={styles.galleryImage} />
                 <Text style={styles.meta} numberOfLines={2}>{item.promptText}</Text>
                 {selected?._id === item._id && <View style={styles.selectedMark}><Ionicons name="checkmark-circle" size={24} color={COLORS.primary} /></View>}
               </TouchableOpacity>

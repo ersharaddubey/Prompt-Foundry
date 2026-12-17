@@ -12,6 +12,7 @@ import { groupStoriesForViewer, ownerIdOf, timeLeft, MAX_STORY_IMAGES } from '..
 import Avatar from '../components/Avatar';
 import StoryViewer from '../components/StoryViewer';
 import { compressForUpload } from '../utils/imageCompress';
+import { thumb } from '../utils/thumb';
 
 export default function StoriesScreen() {
   const router = useRouter();
@@ -48,7 +49,7 @@ export default function StoriesScreen() {
     } finally { setLoading(false); }
   }, [user?._id]);
 
-  useFocusEffect(useCallback(() => { setLoading(true); load(); }, [load]));
+  useFocusEffect(useCallback(() => { load(); }, [load]));
 
   // ---------- choosing images ----------
   const choosePhoneImages = async () => {
@@ -213,7 +214,7 @@ export default function StoriesScreen() {
               const count = group.slides.length;
               return (
                 <TouchableOpacity key={group.batchKey} style={[styles.storyTile, index === 0 && styles.storyTileFeature]} onPress={() => openGroup(group)} activeOpacity={0.9}>
-                  <Image source={{ uri: group.cover.imageUrl }} style={styles.storyTileImage} resizeMode="cover" />
+                  <Image source={{ uri: thumb(group.cover.imageUrl, 400) }} style={styles.storyTileImage} resizeMode="cover" />
                   <View style={styles.storyTileShade} />
                   {count > 1 && <View style={styles.tileSegments}>
                     {group.slides.slice(0, MAX_STORY_IMAGES).map((s) => <View key={String(s._id)} style={styles.tileSegment} />)}
@@ -264,7 +265,7 @@ export default function StoriesScreen() {
                 const on = idx >= 0;
                 return (
                   <TouchableOpacity key={String(item._id)} onPress={() => toggleGalleryImage(item)} style={[styles.imagePick, on && styles.imageSelected]} activeOpacity={0.85}>
-                    <Image source={{ uri: item.imageUrl }} style={styles.pickImage} resizeMode="cover" />
+                    <Image source={{ uri: thumb(item.imageUrl, 300) }} style={styles.pickImage} resizeMode="cover" />
                     {on && <View style={styles.pickOrder}><Text style={styles.pickOrderText}>{idx + 1}</Text></View>}
                   </TouchableOpacity>
                 );

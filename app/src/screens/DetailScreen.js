@@ -18,6 +18,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import api from '../api/client';
 import { COLORS } from '../constants/config';
 import { useAuth } from '../context/AuthContext';
+import { thumb } from '../utils/thumb';
 
 const { width } = Dimensions.get('window');
 
@@ -143,7 +144,7 @@ export default function DetailScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Image
-          source={{ uri: prompt.imageUrl }}
+          source={{ uri: thumb(prompt.imageUrl, 1080) }}
           style={styles.hero}
           resizeMode="cover"
         />
@@ -205,7 +206,7 @@ export default function DetailScreen() {
                     onPress={() => router.push('/detail/' + item._id)}
                   >
                     <Image
-                      source={{ uri: item.imageUrl }}
+                      source={{ uri: thumb(item.imageUrl, 400) }}
                       style={styles.relatedImg}
                     />
                     <Text style={styles.relatedTitle} numberOfLines={2}>

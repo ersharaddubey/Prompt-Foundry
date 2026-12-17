@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Avatar from '../Avatar';
 import { COLORS } from '../../constants/config';
 import { formatCount, timeAgo } from '../../utils/format';
+import { thumb } from '../../utils/thumb';
 
 // One Instagram-style post: creator row, image (double-tap to like), Like / Comment / Remix / Save, prompt.
 function PostCard({ item, rank, rankIcon, badge, onLike, onSave, onComment, onRemix, onMenu, onCopy, onCreator }) {
@@ -63,7 +64,7 @@ function PostCard({ item, rank, rankIcon, badge, onLike, onSave, onComment, onRe
 
       <TouchableWithoutFeedback onPress={onImagePress}>
         <View style={styles.imageWrap}>
-          <Image source={{ uri: item.imageUrl }} style={styles.image} resizeMode="cover" />
+          <Image source={{ uri: thumb(item.imageUrl, 800) }} style={styles.image} resizeMode="cover" />
           {!!rank && (
             <View style={styles.rank}>
               <Ionicons name={rankIcon || 'flame'} size={12} color={COLORS.text} />

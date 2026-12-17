@@ -1,6 +1,5 @@
 import express from 'express';
 import multer from 'multer';
-import axios from 'axios';
 import ImageKit from 'imagekit';
 import crypto from 'crypto';
 import mongoose from 'mongoose';
@@ -29,26 +28,21 @@ function getImageKit() {
   return imagekit;
 }
 function validId(id) { return mongoose.isValidObjectId(id); }
-function allowedImageHost(url) {
-  try {
-    const host = new URL(url).hostname.toLowerCase();
-    const endpoint = process.env.IMAGEKIT_URL_ENDPOINT ? new URL(process.env.IMAGEKIT_URL_ENDPOINT).hostname.toLowerCase() : '';
-    return url.startsWith('https://') && (host === endpoint || host === 'ik.imagekit.io' || host.endsWith('.cloudinary.com'));
-  } catch (_) { return false; }
-}
+// ImageKit fetches the source URL itself, so this server never requests user-supplied hosts.
 async function copyStoryImage(sourceUrl, userId) {
-  if (!allowedImageHost(sourceUrl)) throw new Error('This Gallery image cannot be copied to Stories storage.');
-  const response = await axios.get(sourceUrl, { responseType: 'arraybuffer', timeout: 20000, maxContentLength: 12 * 1024 * 1024 });
-  const mime = String(response.headers['content-type'] || '');
-  if (!mime.startsWith('image/')) throw new Error('Gallery file is not a valid image.');
+  if (!String(sourceUrl).startsWith('https://')) throw new Error('This Gallery image cannot be copied to Stories storage.');
   const uploaded = await getImageKit().upload({
-    file: Buffer.from(response.data).toString('base64'),
+    file: sourceUrl,
     fileName: `story-${userId}-${Date.now()}-${crypto.randomBytes(5).toString('hex')}.jpg`,
     folder: '/prompt-foundry/stories',
     useUniqueFileName: true,
     tags: ['prompt-foundry', 'story', 'temporary'],
   });
   if (!uploaded?.url || !uploaded?.fileId) throw new Error('ImageKit did not return a temporary Story file ID.');
+  if (uploaded.fileType !== 'image') {
+    await getImageKit().deleteFile(uploaded.fileId).catch(() => {});
+    throw new Error('Gallery file is not a valid image.');
+  }
   return uploaded;
 }
 async function deleteStoryMedia(story) {
@@ -137,19 +131,14 @@ router.post('/', protect, phoneImageUpload.single('image'), async (req, res) => 
     res.status(201).json({ item: story });
   } catch (error) {
     if (uploaded?.fileId) await getImageKit().deleteFile(uploaded.fileId).catch(() => {});
-    res.status(500).json({ message: 'Could not create Story.' });
+    console.error('Story create failed:', error?.message || error);
+    res.status(500).json({ message: 'Could not create Story. Please try again, or pick a photo from your phone.' });
   }
 });
-
-async function cleanupDueStories(limit = 10) {
-  const due = await Story.find({ $or: [{ expiresAt: { $lte: new Date() } }, { cleanupPending: true }] }).sort({ expiresAt: 1 }).limit(limit);
-  for (const story of due) await removeStorySafely(story);
-}
 
 // Active stories visible to this viewer, plus the viewer's own stories.
 router.get('/', protect, async (req, res) => {
   try {
-    await cleanupDueStories(10);
     const now = new Date();
     // Stories of the people I follow.
     const following = await followingIds(req.user._id);
