@@ -81,7 +81,7 @@ router.get('/people', protect, async (req, res) => {
     if (search) filter.name = { $regex: escapeRegex(search), $options: 'i' };
     const users = await User.find(filter).select('_id name avatar profileId').sort({ name: 1 }).limit(100).lean();
     res.json({ items: users });
-  } catch (error) { res.status(500).json({ message: error.message || 'Could not load people.' }); }
+  } catch (error) { res.status(500).json({ message: 'Could not load people.' }); }
 });
 
 // Create from an image owned by the current user. Original Gallery image is never deleted or modified.
@@ -137,7 +137,7 @@ router.post('/', protect, phoneImageUpload.single('image'), async (req, res) => 
     res.status(201).json({ item: story });
   } catch (error) {
     if (uploaded?.fileId) await getImageKit().deleteFile(uploaded.fileId).catch(() => {});
-    res.status(500).json({ message: error.message || 'Could not create Story.' });
+    res.status(500).json({ message: 'Could not create Story.' });
   }
 });
 
@@ -164,7 +164,7 @@ router.get('/', protect, async (req, res) => {
     };
     const items = await Story.find(filter).populate('owner', 'name avatar profileId').sort({ createdAt: -1 }).limit(300).lean();
     res.json({ items });
-  } catch (error) { res.status(500).json({ message: error.message || 'Could not load Stories.' }); }
+  } catch (error) { res.status(500).json({ message: 'Could not load Stories.' }); }
 });
 
 // Record a view. Selected-audience Stories are removed as soon as every selected viewer has viewed.
@@ -188,7 +188,7 @@ router.post('/:id/view', protect, async (req, res) => {
       story.eligibleViewerIds.every((id) => story.viewedBy.some((viewerId) => String(viewerId) === String(id)));
     if (allViewed) await removeStorySafely(story);
     res.json({ viewed: true, removed: allViewed });
-  } catch (error) { res.status(500).json({ message: error.message || 'Could not mark Story viewed.' }); }
+  } catch (error) { res.status(500).json({ message: 'Could not mark Story viewed.' }); }
 });
 
 router.delete('/:id', protect, async (req, res) => {
@@ -199,7 +199,7 @@ router.delete('/:id', protect, async (req, res) => {
     const removed = await removeStorySafely(story);
     if (!removed) return res.status(503).json({ message: 'Story removal is queued for retry.' });
     res.json({ success: true });
-  } catch (error) { res.status(500).json({ message: error.message || 'Could not delete Story.' }); }
+  } catch (error) { res.status(500).json({ message: 'Could not delete Story.' }); }
 });
 
 storyCronRouter.get('/stories-cleanup', cronOrAdmin, async (_req, res) => {
@@ -212,7 +212,7 @@ storyCronRouter.get('/stories-cleanup', cronOrAdmin, async (_req, res) => {
       else pending += 1;
     }
     res.json({ ok: true, processed: due.length, deleted, pending });
-  } catch (error) { res.status(500).json({ message: error.message || 'Story cleanup failed.' }); }
+  } catch (error) { res.status(500).json({ message: 'Story cleanup failed.' }); }
 });
 
 export default router;
