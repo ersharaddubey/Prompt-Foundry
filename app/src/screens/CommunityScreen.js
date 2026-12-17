@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import api from '../api/client';
+import { useReconnect } from '../utils/network';
 import { getCached, setCached, userKey } from '../utils/cache';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
@@ -144,6 +145,11 @@ export default function CommunityScreen() {
   useFocusEffect(useCallback(() => {
     if (mode !== 'share' && loadedAt.current && Date.now() - loadedAt.current > 30000) load({ silent: true });
   }, [mode, load]));
+
+  useReconnect(() => {
+    loadCreators();
+    if (mode !== 'share') load({ silent: true });
+  });
 
   const loadMore = async () => {
     if (!hasMore || loadingMore || loading || mode === 'share') return;

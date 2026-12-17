@@ -7,6 +7,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../api/client';
+import { useReconnect } from '../utils/network';
 import { activeStories, getCached, setCached, userKey } from '../utils/cache';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
@@ -59,6 +60,8 @@ export default function StoriesScreen() {
     setLoading(!saved);
     load();
   }, [load]));
+
+  useReconnect(load);
 
   // ---------- choosing images ----------
   const choosePhoneImages = async () => {

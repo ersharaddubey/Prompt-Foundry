@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
 import AdBanner from '../components/AdBanner';
 import api from '../api/client';
+import { useReconnect } from '../utils/network';
 import { activeStories, getCached, setCached, userKey } from '../utils/cache';
 import { groupStoriesForViewer, ownerIdOf } from '../utils/storyGroups';
 import Avatar from '../components/Avatar';
@@ -211,6 +212,13 @@ export default function HomeScreen() {
       fetchPrompts(page + 1, false);
     }
   }, [loadingMore, hasMore, loading, page, fetchPrompts]);
+
+  useReconnect(() => {
+    fetchCategories();
+    fetchStories();
+    fetchAds();
+    if (page === 1 && !search.trim()) fetchPrompts(1, true);
+  });
 
   // Split into independent left / right columns for true staggered masonry
   const { leftCol, rightCol } = useMemo(() => {

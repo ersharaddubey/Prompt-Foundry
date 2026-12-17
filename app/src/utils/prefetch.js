@@ -8,8 +8,8 @@ const grab = (url, params, key, pick = (d) => d) =>
   api.get(url, { params }).then(({ data }) => setCached(key, pick(data))).catch(() => {});
 
 // Baaki screens ka data background me pehle hi le aata hai (Home khud load karta hai).
-export function prefetchAll(userId) {
-  if (last.userId === (userId || '') && Date.now() - last.at < MIN_GAP) return;
+export function prefetchAll(userId, { force = false } = {}) {
+  if (!force && last.userId === (userId || '') && Date.now() - last.at < MIN_GAP) return;
   last = { userId: userId || '', at: Date.now() };
 
   grab('/styles', undefined, 'styles', (d) => d?.items || []);

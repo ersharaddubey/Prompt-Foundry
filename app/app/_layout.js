@@ -9,6 +9,7 @@ import * as Sentry from '@sentry/react-native';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
 import { hydrateCache } from '../src/utils/cache';
 import { prefetchAll } from '../src/utils/prefetch';
+import { useReconnect } from '../src/utils/network';
 import { COLORS } from '../src/constants/config';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -38,6 +39,8 @@ function AppGate({ children }) {
     const sub = AppState.addEventListener('change', (state) => state === 'active' && prefetchAll(user?._id));
     return () => sub.remove();
   }, [ready, user?._id]);
+
+  useReconnect(() => { if (ready) prefetchAll(user?._id, { force: true }); });
 
   return ready ? children : null;
 }

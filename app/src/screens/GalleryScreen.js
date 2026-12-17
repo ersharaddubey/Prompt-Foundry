@@ -5,6 +5,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../api/client';
+import { useReconnect } from '../utils/network';
 import { getCached, setCached, userKey } from '../utils/cache';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
@@ -38,6 +39,8 @@ export default function GalleryScreen() {
     setLoading(!saved);
     load();
   }, [load]));
+
+  useReconnect(load);
 
   const remove = (item) => {
     Alert.alert('Delete image?', 'This image will be removed from your Prompt Foundry Gallery.', [

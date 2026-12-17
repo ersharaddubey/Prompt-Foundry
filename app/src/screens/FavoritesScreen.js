@@ -6,6 +6,7 @@ import AdBanner from '../components/AdBanner';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api from '../api/client';
+import { useReconnect } from '../utils/network';
 import { getCached, setCached, userKey } from '../utils/cache';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
@@ -51,6 +52,8 @@ export default function FavoritesScreen() {
       return () => setIsFocused(false);
     }, [load])
   );
+
+  useReconnect(load);
 
   const bottomPad = 70 + Math.max(insets.bottom, 10);
 
