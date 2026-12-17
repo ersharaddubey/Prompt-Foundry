@@ -2,7 +2,6 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import api, { setUnauthorizedHandler } from '../api/client';
 import { Alert, AppState } from 'react-native';
-import { deviceId } from '../utils/referral';
 
 const AuthContext = createContext(null);
 
@@ -70,7 +69,7 @@ export function AuthProvider({ children }) {
   };
 
   const register = async (name, email, password, referralCode) => {
-    const { data } = await api.post('/auth/register', { name, email, password, referralCode, deviceId: await deviceId() });
+    const { data } = await api.post('/auth/register', { name, email, password, referralCode });
     await saveUser(data);
     return data;
   };

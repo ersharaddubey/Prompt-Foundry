@@ -16,11 +16,3 @@ export async function installReferralCode() {
     return '';
   }
 }
-
-export async function deviceId() {
-  try {
-    return Platform.OS === 'android' ? Application.getAndroidId() : await Application.getIosIdForVendorAsync();
-  } catch (_) {
-    return '';
-  }
-}
