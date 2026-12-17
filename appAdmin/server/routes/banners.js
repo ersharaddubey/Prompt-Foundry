@@ -31,7 +31,7 @@ router.get('/', async (req, res) => {
     res.set('Cache-Control', 'public, max-age=60');
     res.json(banners);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -46,7 +46,7 @@ router.post('/', protect, async (req, res) => {
     const banner = await Banner.create({ title, imageUrl, linkUrl, order, isActive, showInStories });
     res.status(201).json(banner);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -65,7 +65,7 @@ router.put('/:id', protect, async (req, res) => {
     if (!banner) return res.status(404).json({ message: 'Banner not found' });
     res.json(banner);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -77,7 +77,7 @@ router.delete('/:id', protect, async (req, res) => {
     if (!removed) return res.status(404).json({ message: 'Banner not found' });
     res.json({ success: true });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 

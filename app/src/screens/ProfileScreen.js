@@ -148,7 +148,6 @@ export default function ProfileScreen() {
         avatar: data.avatar,
         email: data.email,
         credits: data.credits,
-        dailyCredits: data.dailyCredits,
       });
       setEditOpen(false);
       Alert.alert('Saved', 'Profile updated.');

@@ -48,7 +48,6 @@ function publicUser(user) {
     email: user.email,
     avatar: user.avatar || '',
     credits: user.credits,
-    dailyCredits: user.dailyCredits,
     favorites: user.favorites,
   };
 }
@@ -70,7 +69,7 @@ router.post('/favorites/:promptId', protect, async (req, res) => {
     const updatedUser = await User.findById(req.user._id).select('-password -pushTokens').populate('favorites');
     res.json(updatedUser);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -80,7 +79,7 @@ router.get('/favorites', protect, async (req, res) => {
     const user = await User.findById(req.user._id).populate('favorites');
     res.json(user.favorites);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -102,7 +101,7 @@ router.patch('/profile', protect, async (req, res) => {
     await user.save();
     res.json(publicUser(user));
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -119,7 +118,7 @@ router.post('/avatar', protect, upload.single('avatar'), async (req, res) => {
     await user.save();
     res.json(publicUser(user));
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 

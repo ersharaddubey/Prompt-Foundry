@@ -12,7 +12,7 @@ router.get('/', async (req, res) => {
     const categories = await Category.find({ isActive: true }).sort({ order: 1, name: 1 });
     res.json(categories);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -34,7 +34,7 @@ router.post('/', adminGuard, async (req, res) => {
     const category = await Category.create({ name: name.trim() });
     res.status(201).json(category);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -52,7 +52,7 @@ router.put('/:id', adminGuard, async (req, res) => {
     if (before && category.name !== before.name) await Prompt.updateMany({ category: before.name }, { category: category.name });
     res.json(category);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -68,7 +68,7 @@ router.delete('/:id', adminGuard, async (req, res) => {
     );
     res.json({ message: 'Category deleted', unassignedPrompts: promptsResult.modifiedCount ?? promptsResult.nModified ?? 0 });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 

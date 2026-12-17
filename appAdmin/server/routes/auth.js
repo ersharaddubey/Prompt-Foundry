@@ -61,7 +61,6 @@ function publicUser(user) {
     avatar: user.avatar || '',
     credits: user.credits,
     adFreeUntil: user.adFreeUntil,
-    dailyCredits: user.dailyCredits,
     favorites: user.favorites,
   };
 }
@@ -98,11 +97,10 @@ router.post('/register', registerLimit, async (req, res) => {
       avatar: user.avatar || '',
       credits: user.credits,
       adFreeUntil: user.adFreeUntil,
-      dailyCredits: user.dailyCredits,
       token: generateToken(user._id),
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -115,6 +113,7 @@ router.post('/login', loginLimits, async (req, res) => {
 
     const user = await User.findOne({ email });
     if (user && (await user.comparePassword(password))) {
+      if (user.isBlocked) return res.status(403).json({ message: 'Your account has been blocked.' });
       await ensureProfileId(user);
       res.json({
         _id: user._id,
@@ -124,7 +123,6 @@ router.post('/login', loginLimits, async (req, res) => {
         avatar: user.avatar || '',
         credits: user.credits,
         adFreeUntil: user.adFreeUntil,
-        dailyCredits: user.dailyCredits,
         favorites: user.favorites,
         token: generateToken(user._id),
       });
@@ -132,7 +130,7 @@ router.post('/login', loginLimits, async (req, res) => {
       res.status(401).json({ message: 'Invalid email or password' });
     }
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -218,6 +216,7 @@ router.get('/me', async (req, res) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     const user = await User.findById(decoded.id).select('-password').populate('favorites');
     if (!user) return res.status(404).json({ message: 'User not found' });
+    if (user.isBlocked) return res.status(403).json({ message: 'Your account has been blocked.' });
 
     await ensureProfileId(user);
     await trackActivity(user);
@@ -262,7 +261,7 @@ router.patch('/profile', protect, async (req, res) => {
     await user.save();
     res.json(publicUser(user));
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 

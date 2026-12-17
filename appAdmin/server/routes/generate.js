@@ -134,7 +134,7 @@ router.get('/gallery', protect, async (req, res) => {
       GeneratedImage.countDocuments(filter),
     ]);
     res.json({ items, total, page, hasMore: page * limit < total });
-  } catch (error) { res.status(500).json({ message: error.message || 'Could not load gallery' }); }
+  } catch (error) { res.status(500).json({ message: 'Could not load gallery' }); }
 });
 
 router.delete('/gallery/:id', protect, async (req, res) => {
@@ -145,7 +145,7 @@ router.delete('/gallery/:id', protect, async (req, res) => {
     // Community posts show the same file, so keep it while one exists.
     if (!(await CommunityPost.exists({ imageUrl: removed.imageUrl }))) await removeFile(null, removed.storagePath);
     res.json({ success: true, id: removed._id });
-  } catch (error) { res.status(500).json({ message: error.message || 'Could not delete image' }); }
+  } catch (error) { res.status(500).json({ message: 'Could not delete image' }); }
 });
 
 // Drop expired personal gallery copies (public prompt face stays on Prompt).
@@ -163,7 +163,7 @@ router.post('/gallery-cleanup', protect, async (req, res) => {
     }
     res.json({ ok: true, removed });
   } catch (error) {
-    res.status(500).json({ message: error.message || 'Cleanup failed' });
+    res.status(500).json({ message: 'Cleanup failed' });
   }
 });
 

@@ -41,19 +41,6 @@ const userSchema = new mongoose.Schema(
     lastActiveAt: { type: Date, default: null },
     activeDays: { type: Number, default: 0 },
     adFreeUntil: { type: Date, default: null },
-    dailyCredits: {
-      type: Number,
-      default: 0,
-    },
-    lastDailyReset: {
-      type: Date,
-      default: Date.now,
-    },
-    generationLockUntil: { type: Date, default: null },
-    generationUsage: {
-      type: [{ jobId: String, createdAt: Date, status: { type: String, enum: ['pending', 'success', 'failed'] } }],
-      default: [],
-    },
     favorites: [
       {
         type: mongoose.Schema.Types.ObjectId,

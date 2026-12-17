@@ -38,7 +38,7 @@ router.post('/', adminGuard, async (req, res) => {
 
     res.status(201).json({ ...promo.toObject(), message: 'Promo code created successfully' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -48,7 +48,7 @@ router.get('/', adminGuard, async (req, res) => {
     const promos = await PromoCode.find().sort({ createdAt: -1 });
     res.json(promos);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -58,7 +58,7 @@ router.delete('/:id', adminGuard, async (req, res) => {
     await PromoCode.findByIdAndDelete(req.params.id);
     res.json({ message: 'Promo code deleted' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -99,11 +99,10 @@ router.post('/redeem', protect, async (req, res) => {
     res.json({
       message: `Success! ${promo.credits} credits added`,
       credits: user.credits,
-      dailyCredits: user.dailyCredits,
       added: promo.credits,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 

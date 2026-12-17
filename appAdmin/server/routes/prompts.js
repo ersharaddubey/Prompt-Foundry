@@ -69,7 +69,7 @@ router.get('/category-counts', async (req, res) => {
       }
     }
     res.json({ counts, uncategorized, total });
-  } catch (error) { res.status(500).json({ message: error.message }); }
+  } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
 });
 
 // Get all prompts
@@ -128,7 +128,7 @@ router.get('/', async (req, res) => {
       pages: Math.ceil(total / parseInt(limit)),
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -139,7 +139,7 @@ router.get('/:id', async (req, res) => {
     if (!prompt) return res.status(404).json({ message: 'Prompt not found' });
     res.json(prompt);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -173,7 +173,7 @@ router.post('/', adminGuard, upload.single('image'), async (req, res) => {
 
     res.status(201).json(prompt);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -208,7 +208,7 @@ router.put('/:id', adminGuard, upload.single('image'), async (req, res) => {
     if (!prompt) return res.status(404).json({ message: 'Prompt not found' });
     res.json(prompt);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -219,7 +219,7 @@ router.delete('/:id', adminGuard, async (req, res) => {
     if (!prompt) return res.status(404).json({ message: 'Prompt not found' });
     res.json({ message: 'Prompt deleted', id: req.params.id });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -232,7 +232,7 @@ router.post('/bulk-category', adminGuard, async (req, res) => {
     if (!ids.every((id) => mongoose.isValidObjectId(id))) return res.status(400).json({ message: 'Invalid prompt id' });
     const result = await Prompt.updateMany({ _id: { $in: ids } }, { $set: { category } });
     res.json({ ok: true, modified: result.modifiedCount ?? result.nModified ?? 0 });
-  } catch (error) { res.status(500).json({ message: error.message }); }
+  } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
 });
 
 // Bulk permanent deletion for selected gallery prompts.
@@ -243,7 +243,7 @@ router.post('/bulk-delete', adminGuard, async (req, res) => {
     if (!ids.every((id) => mongoose.isValidObjectId(id))) return res.status(400).json({ message: 'Invalid prompt id' });
     const result = await Prompt.deleteMany({ _id: { $in: ids } });
     res.json({ ok: true, deleted: result.deletedCount || 0 });
-  } catch (error) { res.status(500).json({ message: error.message }); }
+  } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
 });
 
 
@@ -281,7 +281,7 @@ router.post('/:id/community-face', protect, async (req, res) => {
       galleryExpiresAt: expiresAt,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message || 'Could not update prompt image.' });
+    res.status(500).json({ message: 'Could not update prompt image.' });
   }
 });
 
@@ -295,7 +295,7 @@ router.post('/:id/use', async (req, res) => {
     );
     res.json(prompt);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -310,7 +310,7 @@ router.post('/:id/like', protect, async (req, res) => {
     );
     res.json(liked || (await Prompt.findById(req.params.id)));
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 

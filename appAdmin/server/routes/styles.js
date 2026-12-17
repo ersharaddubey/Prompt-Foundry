@@ -74,7 +74,7 @@ router.get('/', async (_req, res) => {
       .lean();
     res.json({ items, updatedAt: items[0] ? undefined : null });
   } catch (error) {
-    res.status(500).json({ message: error.message || 'Could not load styles' });
+    res.status(500).json({ message: 'Could not load styles' });
   }
 });
 
@@ -85,7 +85,7 @@ router.get('/admin/all', adminGuard, async (_req, res) => {
     const items = await StylePreset.find().sort({ order: 1, label: 1 }).lean();
     res.json({ items });
   } catch (error) {
-    res.status(500).json({ message: error.message || 'Could not load styles' });
+    res.status(500).json({ message: 'Could not load styles' });
   }
 });
 
@@ -105,7 +105,7 @@ router.post('/admin', adminGuard, async (req, res) => {
     });
     res.status(201).json(item);
   } catch (error) {
-    res.status(500).json({ message: error.message || 'Could not create style' });
+    res.status(500).json({ message: 'Could not create style' });
   }
 });
 
@@ -137,7 +137,7 @@ router.put('/admin/bulk', adminGuard, async (req, res) => {
     }
     res.json({ ok: true, count: saved.length, items: saved });
   } catch (error) {
-    res.status(500).json({ message: error.message || 'Bulk update failed' });
+    res.status(500).json({ message: 'Bulk update failed' });
   }
 });
 
@@ -154,7 +154,7 @@ router.put('/admin/:id', adminGuard, async (req, res) => {
     if (!item) return res.status(404).json({ message: 'Style not found' });
     res.json(item);
   } catch (error) {
-    res.status(500).json({ message: error.message || 'Could not update style' });
+    res.status(500).json({ message: 'Could not update style' });
   }
 });
 
@@ -164,7 +164,7 @@ router.delete('/admin/:id', adminGuard, async (req, res) => {
     if (!item) return res.status(404).json({ message: 'Style not found' });
     res.json({ success: true, id: req.params.id });
   } catch (error) {
-    res.status(500).json({ message: error.message || 'Could not delete style' });
+    res.status(500).json({ message: 'Could not delete style' });
   }
 });
 
