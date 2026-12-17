@@ -8,6 +8,7 @@ import { deleteAccountData } from '../lib/deleteAccount.js';
 import { protect } from '../middleware/auth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 import { isValidAvatar } from '../lib/avatars.js';
+import { trackActivity } from '../lib/activity.js';
 import { rewardReferrer } from '../lib/referral.js';
 
 const router = express.Router();
@@ -219,6 +220,7 @@ router.get('/me', async (req, res) => {
     if (!user) return res.status(404).json({ message: 'User not found' });
 
     await ensureProfileId(user);
+    await trackActivity(user);
     res.json(user);
   } catch (error) {
     res.status(401).json({ message: 'Not authorized' });

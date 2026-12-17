@@ -1,6 +1,8 @@
 import express from 'express';
 import mongoose from 'mongoose';
 import User from '../models/User.js';
+import HiddenSideProgress from '../models/HiddenSideProgress.js';
+import DoorProgress from '../models/DoorProgress.js';
 import Follow from '../models/Follow.js';
 import FriendRequest from '../models/FriendRequest.js';
 import { protect } from '../middleware/auth.js';
@@ -67,16 +69,34 @@ router.get('/', wrap(async (req, res) => {
   });
 }));
 
-// Every registered account, newest first, 30 per page. Only public fields.
+// Registered accounts ranked by level, then days active, then Blue Tick progress.
+// ?active=1 keeps only people seen in the last 7 days. 30 per page, public fields only.
 router.get('/users', wrap(async (req, res) => {
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
   const size = 30;
-  const filter = { _id: { $ne: req.user._id, $nin: await blockedIds(req.user._id) }, isBlocked: { $ne: true } };
-  const [rows, total] = await Promise.all([
-    User.find(filter).sort({ _id: -1 }).skip((page - 1) * size).limit(size).select(FIELDS).lean(),
+  const hidden = [req.user._id, ...(await blockedIds(req.user._id))].map((id) => new mongoose.Types.ObjectId(String(id)));
+  const filter = { _id: { $nin: hidden }, isBlocked: { $ne: true } };
+  if (req.query.active === '1') filter.lastActiveAt = { $gte: new Date(Date.now() - 7 * 86400000) };
+  const stat = (Model, field, as, fallback) => [
+    { $lookup: { from: Model.collection.name, localField: '_id', foreignField: 'user', as: 'row' } },
+    { $set: { [as]: { $ifNull: [{ $first: `$row.${field}` }, fallback] } } },
+  ];
+  const [users, total] = await Promise.all([
+    User.aggregate([
+      { $match: filter },
+      { $project: { name: 1, profileId: 1, avatar: 1, activeDays: { $ifNull: ['$activeDays', 0] } } },
+      ...stat(HiddenSideProgress, 'level', 'level', 1),
+      ...stat(DoorProgress, 'totalCompleted', 'doors', 0),
+      { $sort: { level: -1, activeDays: -1, doors: -1, _id: -1 } },
+      { $skip: (page - 1) * size },
+      { $limit: size },
+      { $project: { row: 0 } },
+    ]).allowDiskUse(true),
     User.countDocuments(filter),
   ]);
-  res.json({ users: rows, total, hasMore: page * size < total });
+  const mine = await Follow.find({ follower: req.user._id, following: { $in: users.map((u) => u._id) } }).select('following').lean();
+  const iFollow = new Set(mine.map((r) => String(r.following)));
+  res.json({ users: users.map((u) => ({ ...u, isFollowing: iFollow.has(String(u._id)) })), total, hasMore: page * size < total });
 }));
 
 // Search by Profile ID (prefix, min 3 characters)
