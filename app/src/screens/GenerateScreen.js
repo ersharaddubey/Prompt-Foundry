@@ -108,6 +108,7 @@ export default function GenerateScreen() {
       await saveGenerationHistory(SecureStore, user?._id, { imageUrl, prompt: prompt.trim(), ratio, provider: selectedProvider });
       // Save into server gallery so Stories can offer updating the catalog prompt face.
       let savedGalleryId = null;
+      let linkedPromptId = params?.promptId ? String(params.promptId) : '';
       try {
         const payload = {
           imageUrl,
@@ -115,9 +116,10 @@ export default function GenerateScreen() {
           ratio,
           provider: selectedProvider || 'external',
         };
-        if (params?.promptId) payload.sourcePromptId = String(params.promptId);
+        if (linkedPromptId) payload.sourcePromptId = linkedPromptId;
         const saved = await api.post('/generate/save-from-url', payload);
         savedGalleryId = saved.data?.imageId || null;
+        if (!linkedPromptId && saved.data?.sourcePromptId) linkedPromptId = String(saved.data.sourcePromptId);
       } catch (_) { /* gallery save is best-effort */ }
       if (inspiration?.id) {
         api.post(`/travel-memories/${inspiration.id}/inspire`, { generatedImageUrl: imageUrl, prompt: prompt.trim(), ratio }).catch(() => {});
@@ -127,14 +129,60 @@ export default function GenerateScreen() {
         if (done) setQueueMessage(`Door ${params.door} task complete!`);
       }
       showInterstitial().catch(() => {});
-      Alert.alert(
-        'Save to mobile Gallery?',
-        'The generated image is ready. Do you want to save it to your phone Gallery?' + (savedGalleryId ? '\n\nIt is also in your Prompt Foundry Gallery for Stories.' : ''),
-        [
-          { text: 'No', style: 'cancel' },
-          { text: 'Yes, Save', onPress: () => saveImageToPhone(imageUrl) },
-        ]
-      );
+      const sourcePromptId = linkedPromptId || '';
+      const afterPhonePrompt = () => {
+        Alert.alert(
+          'Save to mobile Gallery?',
+          'Also save this image to your phone photos?',
+          [
+            { text: 'No', style: 'cancel' },
+            { text: 'Yes, Save', onPress: () => saveImageToPhone(imageUrl) },
+          ]
+        );
+      };
+      if (sourcePromptId && savedGalleryId) {
+        Alert.alert(
+          'Make this the public prompt image?',
+          'Do you want to use this image as the main face for this prompt in the public gallery? Your personal gallery copy will disappear after 24 hours; the prompt keeps this image.',
+          [
+            {
+              text: 'No',
+              style: 'cancel',
+              onPress: afterPhonePrompt,
+            },
+            {
+              text: 'Yes, make public',
+              onPress: async () => {
+                try {
+                  await api.post(`/prompts/${sourcePromptId}/community-face`, { imageUrl });
+                  Alert.alert(
+                    'Public image updated',
+                    'This image is now the main face for the prompt. Your personal gallery copy will expire in 24 hours.',
+                    [{ text: 'OK', onPress: afterPhonePrompt }]
+                  );
+                } catch (err) {
+                  Alert.alert(
+                    'Could not update public image',
+                    err.response?.data?.message || err.message || 'Try again later.',
+                    [{ text: 'OK', onPress: afterPhonePrompt }]
+                  );
+                }
+              },
+            },
+          ]
+        );
+      } else {
+        Alert.alert(
+          'Saved to Prompt Foundry Gallery',
+          savedGalleryId
+            ? 'Image is in your Prompt Foundry Gallery. Open a catalog prompt first if you want to set a public face.'
+            : 'The generated image is ready.',
+          [
+            { text: 'OK', style: 'cancel' },
+            { text: 'Save to phone', onPress: () => saveImageToPhone(imageUrl) },
+          ]
+        );
+      }
     } catch (e) {
       Sentry.captureException(e);
       Alert.alert('Import failed', 'Could not read the selected image from the generator page.');
