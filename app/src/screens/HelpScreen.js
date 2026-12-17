@@ -15,7 +15,7 @@ const FAQS = [
   ['How do I create an image?', 'Open the Generate tab, write your prompt, choose a ratio and start. You can also pick a prompt from Explore.'],
   ['Why can’t I generate right now?', 'Images are made on the generator you choose. Check that you are signed in there and within its limits.'],
   ['How do I follow people?', 'Go to Profile, tap Followers or Following, open the Find tab and search by their Profile ID.'],
-  ['How do I report a post?', 'Use the report option on a Community or Travel post. Reported posts are reviewed by our team.'],
+  ['How do I report a post?', 'Use the report option on a Community post. Reported posts are reviewed by our team.'],
   ['What should I include when I contact support?', 'Your Profile ID, your phone model, what you were doing and a screenshot of the problem. Never share your password.'],
 ];
 

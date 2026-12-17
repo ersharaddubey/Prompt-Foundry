@@ -66,24 +66,6 @@ export default function Admin() {
 
   // Notifications
   const [notifications, setNotifications] = useState([]);
-  const [travelMemories, setTravelMemories] = useState([]);
-  const [travelStatus, setTravelStatus] = useState('pending');
-  const [travelLoading, setTravelLoading] = useState(false);
-  const [travelSearch, setTravelSearch] = useState('');
-  const [travelCreateOpen, setTravelCreateOpen] = useState(false);
-  const [travelCreateSaving, setTravelCreateSaving] = useState(false);
-  const [travelCreateForm, setTravelCreateForm] = useState({
-    title: '',
-    locationName: '',
-    city: '',
-    country: '',
-    category: 'City',
-    description: '',
-    externalLink: '',
-  });
-  const [travelCreateFile, setTravelCreateFile] = useState(null);
-  const [travelCreatePreview, setTravelCreatePreview] = useState('');
-  const travelCreateFileRef = useRef(null);
   const [notifForm, setNotifForm] = useState({ title: '', body: '', scheduleMode: 'now', scheduledAt: '' });
   const [notifSaving, setNotifSaving] = useState(false);
 
@@ -161,98 +143,6 @@ export default function Admin() {
     }
   };
 
-  const fetchTravelMemories = async () => {
-    try {
-      setTravelLoading(true);
-      const { data } = await api.get('/travel-memories/admin/all', {
-        params: { status: travelStatus, search: travelSearch || undefined },
-      });
-      setTravelMemories(data.items || []);
-    } catch (e) {
-      setMessage(e.response?.data?.message || 'Could not load travel memories');
-    } finally {
-      setTravelLoading(false);
-    }
-  };
-
-  const moderateTravelMemory = async (id, action) => {
-    const labels = { approve: 'approve', reject: 'reject', remove: 'remove from public feed' };
-    if (!window.confirm(`Are you sure you want to ${labels[action]} this travel memory?`)) return;
-    try {
-      await api.patch(`/travel-memories/admin/${id}/moderate`, { action });
-      await fetchTravelMemories();
-      setMessage(`Travel memory ${action}d successfully`);
-    } catch (e) {
-      setMessage(e.response?.data?.message || 'Could not update travel memory');
-    }
-  };
-
-  const deleteTravelMemory = async (id) => {
-    if (!window.confirm('Permanently delete this travel memory?')) return;
-    try {
-      await api.delete(`/travel-memories/admin/${id}`);
-      setTravelMemories((items) => items.filter((item) => item._id !== id));
-      setMessage('Travel memory deleted');
-    } catch (e) {
-      setMessage(e.response?.data?.message || 'Could not delete travel memory');
-    }
-  };
-
-  const onTravelCreateFile = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setMessage('Only image files allowed');
-      return;
-    }
-    setTravelCreateFile(file);
-    setTravelCreatePreview(URL.createObjectURL(file));
-  };
-
-  const submitTravelCreate = async (e) => {
-    e.preventDefault();
-    if (travelCreateSaving) return;
-    if (!travelCreateFile) {
-      setMessage('Please choose an image');
-      return;
-    }
-    const { title, locationName, city, country } = travelCreateForm;
-    if (!title.trim() || !locationName.trim() || !city.trim() || !country.trim()) {
-      setMessage('Title, location, city and country are required');
-      return;
-    }
-    setTravelCreateSaving(true);
-    setMessage('Publishing travel location image…');
-    try {
-      const fd = new FormData();
-      fd.append('image', travelCreateFile);
-      Object.entries(travelCreateForm).forEach(([k, v]) => fd.append(k, v ?? ''));
-      await api.post('/travel-memories/admin/create', fd, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      setMessage('Travel location image published');
-      setTravelCreateOpen(false);
-      setTravelCreateForm({
-        title: '',
-        locationName: '',
-        city: '',
-        country: '',
-        category: 'City',
-        description: '',
-        externalLink: '',
-      });
-      setTravelCreateFile(null);
-      setTravelCreatePreview('');
-      if (travelCreateFileRef.current) travelCreateFileRef.current.value = '';
-      setTravelStatus('approved');
-      await fetchTravelMemories();
-    } catch (err) {
-      setMessage(err.response?.data?.message || err.message || 'Upload failed');
-    } finally {
-      setTravelCreateSaving(false);
-    }
-  };
-
   useEffect(() => {
     fetchCategories();
     fetchNotifications();
@@ -262,10 +152,6 @@ export default function Admin() {
   useEffect(() => {
     fetchPrompts();
   }, [search, categoryFilter, page]);
-
-  useEffect(() => {
-    if (tab === 'travel') fetchTravelMemories();
-  }, [tab, travelStatus, travelSearch]);
 
   const openCreate = () => {
     setEditingId(null);
@@ -526,136 +412,6 @@ export default function Admin() {
         {tab === 'styles' && <StylesPanel />}
 
         {/* ========== PROMPTS TAB ========== */}
-        {tab === 'travel' && (
-          <section className="text-white">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-              <div>
-                <h2 className="text-xl font-semibold">Travel Memories</h2>
-                <p className="text-sm text-gray-400">Review photos submitted from the mobile app. Add city location images with optional link.</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  onClick={() => setTravelCreateOpen((v) => !v)}
-                  className="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-sm"
-                >
-                  {travelCreateOpen ? 'Close form' : 'Add location image + link'}
-                </button>
-                <button onClick={fetchTravelMemories} className="px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-sm">Refresh</button>
-              </div>
-            </div>
-
-            {travelCreateOpen && (
-              <form onSubmit={submitTravelCreate} className="mb-6 rounded-xl border border-dark-600 bg-dark-800 p-5 space-y-4">
-                <h3 className="font-semibold text-lg">Blank / City location image</h3>
-                <p className="text-sm text-gray-400">Upload an image for a city location. Optional link opens when users tap related content. Image recommended ~ same card size as app (portrait).</p>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <input
-                    className="rounded-lg bg-dark-700 border border-dark-600 px-3 py-2 text-sm"
-                    placeholder="Title *"
-                    value={travelCreateForm.title}
-                    onChange={(e) => setTravelCreateForm((f) => ({ ...f, title: e.target.value }))}
-                  />
-                  <input
-                    className="rounded-lg bg-dark-700 border border-dark-600 px-3 py-2 text-sm"
-                    placeholder="Location name * (e.g. Gateway of India)"
-                    value={travelCreateForm.locationName}
-                    onChange={(e) => setTravelCreateForm((f) => ({ ...f, locationName: e.target.value }))}
-                  />
-                  <input
-                    className="rounded-lg bg-dark-700 border border-dark-600 px-3 py-2 text-sm"
-                    placeholder="City * (e.g. Mumbai)"
-                    value={travelCreateForm.city}
-                    onChange={(e) => setTravelCreateForm((f) => ({ ...f, city: e.target.value }))}
-                  />
-                  <input
-                    className="rounded-lg bg-dark-700 border border-dark-600 px-3 py-2 text-sm"
-                    placeholder="Country * (e.g. India)"
-                    value={travelCreateForm.country}
-                    onChange={(e) => setTravelCreateForm((f) => ({ ...f, country: e.target.value }))}
-                  />
-                  <input
-                    className="rounded-lg bg-dark-700 border border-dark-600 px-3 py-2 text-sm"
-                    placeholder="Category"
-                    value={travelCreateForm.category}
-                    onChange={(e) => setTravelCreateForm((f) => ({ ...f, category: e.target.value }))}
-                  />
-                  <input
-                    className="rounded-lg bg-dark-700 border border-dark-600 px-3 py-2 text-sm"
-                    placeholder="External link (optional URL)"
-                    value={travelCreateForm.externalLink}
-                    onChange={(e) => setTravelCreateForm((f) => ({ ...f, externalLink: e.target.value }))}
-                  />
-                </div>
-                <textarea
-                  className="w-full rounded-lg bg-dark-700 border border-dark-600 px-3 py-2 text-sm"
-                  rows={2}
-                  placeholder="Description (optional)"
-                  value={travelCreateForm.description}
-                  onChange={(e) => setTravelCreateForm((f) => ({ ...f, description: e.target.value }))}
-                />
-                <div className="flex flex-wrap items-center gap-4">
-                  <input ref={travelCreateFileRef} type="file" accept="image/*" onChange={onTravelCreateFile} className="text-sm" />
-                  {travelCreatePreview && (
-                    <img src={travelCreatePreview} alt="Preview" className="h-28 w-20 object-cover rounded-lg border border-dark-600" />
-                  )}
-                  <button
-                    type="submit"
-                    disabled={travelCreateSaving}
-                    className="px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-sm disabled:opacity-60"
-                  >
-                    {travelCreateSaving ? 'Publishing…' : 'Publish image'}
-                  </button>
-                </div>
-              </form>
-            )}
-
-            <div className="flex flex-wrap gap-3 mb-5">
-              <input value={travelSearch} onChange={(e) => setTravelSearch(e.target.value)} placeholder="Search title, location, country..." className="min-w-60 flex-1 rounded-lg bg-dark-700 border border-dark-600 px-3 py-2 text-sm text-white" />
-              <select value={travelStatus} onChange={(e) => setTravelStatus(e.target.value)} className="rounded-lg bg-dark-700 border border-dark-600 px-3 py-2 text-sm text-white">
-                <option value="pending">Pending review</option>
-                <option value="approved">Approved</option>
-                <option value="rejected">Rejected</option>
-                <option value="removed">Removed</option>
-                <option value="all">All submissions</option>
-              </select>
-            </div>
-            {travelLoading ? (
-              <div className="py-12 text-center text-gray-400">Loading travel memories...</div>
-            ) : travelMemories.length === 0 ? (
-              <div className="rounded-xl border border-dark-600 bg-dark-800 p-10 text-center text-gray-400">No travel memories found for this filter.</div>
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {travelMemories.map((item) => (
-                  <article key={item._id} className="overflow-hidden rounded-xl border border-dark-600 bg-dark-800">
-                    {item.imageUrl ? <a href={item.imageUrl} target="_blank" rel="noreferrer"><img src={item.imageUrl} alt={item.title || 'Travel memory'} className="w-full h-56 object-cover bg-dark-700" /></a> : <div className="h-56 bg-dark-700 flex items-center justify-center text-gray-500">No image</div>}
-                    <div className="p-4">
-                      <div className="flex items-start justify-between gap-2">
-                        <h3 className="font-semibold leading-snug">{item.title}</h3>
-                        <span className="shrink-0 rounded-full bg-dark-700 px-2 py-1 text-xs text-gray-300">{item.status}</span>
-                      </div>
-                      <p className="text-sm text-violet-300 mt-1">📍 {[item.locationName, item.city, item.country].filter(Boolean).join(', ')}</p>
-                      <p className="text-xs text-gray-400 mt-1">{item.category} · {(item.tags || []).join(', ')}</p>
-                      {item.description && <p className="text-sm text-gray-300 mt-3 whitespace-pre-wrap">{item.description}</p>}
-                      <div className="mt-3 pt-3 border-t border-dark-600 text-xs text-gray-400 space-y-1">
-                        <p>By: {item.creator?.name || item.creator?.username || 'Unknown user'} {item.creator?.email ? `(${item.creator.email})` : ''}</p>
-                        <p>Visibility: {item.visibility || 'public'} · Submitted: {item.createdAt ? new Date(item.createdAt).toLocaleString() : '—'}</p>
-                        <p>Ownership confirmed: {item.ownershipConfirmed ? 'Yes' : 'No'}</p>
-                      </div>
-                      {item.openReports > 0 && <p className="text-xs text-red-400">Reported by {item.openReports} users: {(item.reports || []).map((r) => r.reason).join(', ')}</p>}
-                        <div className="flex flex-wrap gap-2 mt-4">
-                        {item.status !== 'approved' && <button onClick={() => moderateTravelMemory(item._id, 'approve')} className="px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-xs font-medium">Approve</button>}
-                        {item.status !== 'rejected' && <button onClick={() => moderateTravelMemory(item._id, 'reject')} className="px-3 py-2 rounded-lg bg-amber-700 hover:bg-amber-600 text-xs font-medium">Reject</button>}
-                        {item.status === 'approved' && <button onClick={() => moderateTravelMemory(item._id, 'remove')} className="px-3 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 text-xs font-medium">Remove from feed</button>}
-                        <button onClick={() => deleteTravelMemory(item._id)} className="px-3 py-2 rounded-lg bg-red-900 hover:bg-red-800 text-xs font-medium">Delete</button>
-                      </div>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
-          </section>
-        )}
-
         {tab === 'prompts' && (
           <>
             <div className="flex flex-wrap gap-2 mb-4 rounded-xl border border-dark-600 bg-dark-800 p-3">

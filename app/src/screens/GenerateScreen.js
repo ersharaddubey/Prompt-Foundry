@@ -33,7 +33,6 @@ export default function GenerateScreen() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [localImage, setLocalImage] = useState(null);
-  const [inspiration, setInspiration] = useState(null);
   const [providerPickerVisible, setProviderPickerVisible] = useState(false);
   const [selectedProvider, setSelectedProvider] = useState('');
   const [browserVisible, setBrowserVisible] = useState(false);
@@ -44,22 +43,7 @@ export default function GenerateScreen() {
 
   useEffect(() => {
     if (params?.prompt) setPrompt(String(params.prompt));
-    if (params?.inspirationId && params?.inspirationUrl) {
-      setInspiration({
-        id: String(params.inspirationId),
-        url: String(params.inspirationUrl),
-        title: params.inspirationTitle ? String(params.inspirationTitle) : '',
-        creator: params.inspirationCreator ? String(params.inspirationCreator) : '',
-        location: params.inspirationLocation ? String(params.inspirationLocation) : '',
-      });
-      setLocalImage({
-        uri: String(params.inspirationUrl),
-        name: `inspiration-${params.inspirationId}.jpg`,
-        type: 'image/jpeg',
-        fromInspiration: true,
-      });
-    }
-  }, [params?.prompt, params?.inspirationId, params?.inspirationUrl]);
+  }, [params?.prompt]);
 
 
   useEffect(() => {
@@ -136,9 +120,6 @@ export default function GenerateScreen() {
         savedGalleryId = saved.data?.imageId || null;
         if (!linkedPromptId && saved.data?.sourcePromptId) linkedPromptId = String(saved.data.sourcePromptId);
       } catch (_) { /* gallery save is best-effort */ }
-      if (inspiration?.id) {
-        api.post(`/travel-memories/${inspiration.id}/inspire`, { generatedImageUrl: imageUrl, prompt: prompt.trim(), ratio }).catch(() => {});
-      }
       if (params?.door && params?.task && user?._id && prompt.includes(String(params.task))) {
         const done = await completeDoor(user._id, Number(params.door)).catch(() => null);
         if (done) setQueueMessage(`Door ${params.door} task complete!`);
@@ -314,16 +295,6 @@ export default function GenerateScreen() {
         </View>
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: bottomPad }} keyboardShouldPersistTaps="handled">
-        {inspiration && (
-          <View style={styles.inspireBanner}>
-            <Text style={styles.inspireTitle}>Inspired by Travel Memory</Text>
-            <Text style={styles.inspireMeta}>📸 @{inspiration.creator || 'creator'}{inspiration.location ? ` · 📍 ${inspiration.location}` : ''}</Text>
-            {!!inspiration.title && <Text style={styles.inspireMeta}>{inspiration.title}</Text>}
-            <TouchableOpacity onPress={() => { setInspiration(null); if (localImage?.fromInspiration) setLocalImage(null); }}>
-              <Text style={styles.clearPrompt}>Clear inspiration</Text>
-            </TouchableOpacity>
-          </View>
-        )}
 
         <Text style={styles.label}>Reference image (optional)</Text>
         {!localImage ? (
@@ -496,9 +467,6 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: '800', color: COLORS.text },
   galleryLink: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: COLORS.card },
   galleryLinkText: { color: COLORS.primary, fontWeight: '700', fontSize: 13 },
-  inspireBanner: { backgroundColor: COLORS.card, borderRadius: 14, borderWidth: 1, borderColor: COLORS.primary, padding: 12, marginBottom: 16 },
-  inspireTitle: { color: COLORS.primary, fontWeight: '700', fontSize: 13, marginBottom: 4 },
-  inspireMeta: { color: COLORS.muted, fontSize: 12, marginTop: 2 },
   styleHint: { color: COLORS.muted, fontSize: 11, marginTop: -6, marginBottom: 8, lineHeight: 16 },
   label: { color: COLORS.muted, fontSize: 12, fontWeight: '700', marginBottom: 8, marginTop: 5, letterSpacing: 0.5, textTransform: 'uppercase' },
   uploadRow: { flexDirection: 'row', gap: 10, marginBottom: 16 },

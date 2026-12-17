@@ -1,6 +1,6 @@
 import { protect } from './auth.js';
 
-// banners.js / travelMemories.js wala hi admin rule (isAdmin / role / ADMIN_EMAILS)
+// banners.js wala hi admin rule (isAdmin / role / ADMIN_EMAILS)
 export function getAllowedEmails() {
   // quotes / spaces / ; bhi chalte hain (Vercel me galti se aa jaate hain)
   return String(process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || '')

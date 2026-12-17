@@ -4,9 +4,7 @@ import GeneratedImage from '../models/GeneratedImage.js';
 import GenerationJob from '../models/GenerationJob.js';
 import Story from '../models/Story.js';
 import CommunityPost from '../models/CommunityPost.js';
-import TravelMemory from '../models/TravelMemory.js';
 import DevicePushToken from '../models/DevicePushToken.js';
-import Battle from '../models/Battle.js';
 import Challenge from '../models/Challenge.js';
 import PromoCode from '../models/PromoCode.js';
 import FriendRequest from '../models/FriendRequest.js';
@@ -25,15 +23,14 @@ async function inBatches(items, fn, size = 5) {
 }
 
 export async function deleteAccountData(userId) {
-  const [user, images, stories, memories] = await Promise.all([
+  const [user, images, stories] = await Promise.all([
     User.findById(userId).select('avatar').lean(),
     GeneratedImage.find({ user: userId, isCached: false }).select('imageUrl storagePath').lean(),
     Story.find({ owner: userId }).select('storageFileId').lean(),
-    TravelMemory.find({ creator: userId }).select('imageFileId').lean(),
   ]);
 
   // Media first: if this fails the account stays, and the user can retry.
-  const fileIds = [...stories.map((s) => s.storageFileId), ...memories.map((m) => m.imageFileId)].filter(Boolean);
+  const fileIds = stories.map((s) => s.storageFileId).filter(Boolean);
   const paths = [...images.map((i) => i.storagePath || pathFromUrl(i.imageUrl)), pathFromUrl(user?.avatar || '')].filter(Boolean);
   if (fileIds.length || paths.length) {
     const ik = getImageKit();
@@ -50,15 +47,9 @@ export async function deleteAccountData(userId) {
     CommunityPost.deleteMany({ creator: userId }),
     CommunityPost.updateMany({ likes: userId }, { $pull: { likes: userId } }),
     CommunityPost.updateMany({ 'reports.user': userId }, { $pull: { reports: { user: userId } } }),
-    TravelMemory.deleteMany({ creator: userId }),
-    TravelMemory.updateMany({ likedBy: userId }, { $pull: { likedBy: userId }, $inc: { likeCount: -1 } }),
-    TravelMemory.updateMany({ savedBy: userId }, { $pull: { savedBy: userId } }),
-    TravelMemory.updateMany({ 'reports.user': userId }, { $pull: { reports: { user: userId } } }),
     DevicePushToken.deleteMany({ userId }),
     FriendRequest.deleteMany({ $or: [{ from: userId }, { to: userId }] }),
     Follow.deleteMany({ $or: [{ follower: userId }, { following: userId }] }),
-    Battle.deleteMany({ createdBy: userId }),
-    Battle.updateMany({ voters: userId }, { $pull: { voters: userId } }),
     Challenge.updateMany({ 'entries.user': userId }, { $pull: { entries: { user: userId } } }),
     PromoCode.updateMany({ usedBy: userId }, { $pull: { usedBy: userId } }),
   ]);
