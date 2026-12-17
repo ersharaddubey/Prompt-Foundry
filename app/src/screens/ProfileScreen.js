@@ -408,12 +408,7 @@ export default function ProfileScreen() {
 
         <TouchableOpacity
           style={styles.menuItem}
-          onPress={() =>
-            Alert.alert(
-              'About Prompt Foundry',
-              'Prompt Foundry turns your ideas into structured creative prompts and images.\n\nVersion 1.1.2'
-            )
-          }
+          onPress={() => router.push('/about')}
         >
           <Ionicons name="information-circle-outline" size={22} color={COLORS.primary} />
           <Text style={styles.menuText}>About</Text>
