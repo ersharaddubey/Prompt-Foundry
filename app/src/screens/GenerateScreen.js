@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/react-native';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView,
   Image, ActivityIndicator, Alert, Platform, Modal, Share,
@@ -28,7 +28,7 @@ export default function GenerateScreen() {
   const params = useLocalSearchParams();
   const { user } = useAuth();
   const [prompt, setPrompt] = useState('');
-  const ratio = '3:4'; // metadata only; size is chosen inside the external LLM
+  const ratio = '3:4';
   const [queueMessage, setQueueMessage] = useState('');
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
@@ -39,6 +39,8 @@ export default function GenerateScreen() {
   const [browserVisible, setBrowserVisible] = useState(false);
   const [browserUrl, setBrowserUrl] = useState('');
   const [browserLoading, setBrowserLoading] = useState(true);
+  const [stylePresets, setStylePresets] = useState([]);
+  const [selectedStyleId, setSelectedStyleId] = useState('');
 
   useEffect(() => {
     if (params?.prompt) setPrompt(String(params.prompt));
@@ -58,6 +60,21 @@ export default function GenerateScreen() {
       });
     }
   }, [params?.prompt, params?.inspirationId, params?.inspirationUrl]);
+
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data } = await api.get('/styles');
+        if (!cancelled) setStylePresets(Array.isArray(data?.items) ? data.items : []);
+      } catch (_) {
+        if (!cancelled) setStylePresets([]);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
 
   const bottomPad = 72 + Math.max(insets.bottom, Platform.OS === 'android' ? 12 : 0);
   const providerUrls = {
@@ -339,6 +356,44 @@ export default function GenerateScreen() {
           textAlignVertical="top"
         />
 
+
+        {stylePresets.length > 0 && (
+          <>
+            <Text style={styles.label}>Style presets (optional)</Text>
+            <Text style={styles.styleHint}>Adds style keywords to your prompt for the AI generator. Updated by the team as trends change.</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
+              {stylePresets.map((style) => {
+                const active = selectedStyleId === String(style._id);
+                return (
+                  <TouchableOpacity
+                    key={String(style._id)}
+                    style={[styles.ratioChip, active && styles.ratioActive]}
+                    onPress={() => {
+                      const id = String(style._id);
+                      if (active) {
+                        setSelectedStyleId('');
+                        setPrompt((current) => {
+                          const cleaned = style.suffix ? current.replace(style.suffix, '').trim() : current;
+                          return cleaned;
+                        });
+                        return;
+                      }
+                      setPrompt((current) => {
+                        const prev = stylePresets.find((s) => String(s._id) === selectedStyleId);
+                        const cleaned = prev?.suffix ? current.replace(prev.suffix, '').trim() : current;
+                        return [cleaned, style.suffix].filter(Boolean).join(' ');
+                      });
+                      setSelectedStyleId(id);
+                    }}
+                  >
+                    <Text style={[styles.ratioText, active && styles.ratioTextActive]}>{style.label}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </>
+        )}
+
         {!!error && <View style={styles.errorBox}><Text style={styles.errorText}>{error}</Text></View>}
         {!!queueMessage && <Text style={styles.queueMessage}>{queueMessage}</Text>}
         <TouchableOpacity style={styles.genBtn} onPress={handleGenerate}>
@@ -444,6 +499,7 @@ const styles = StyleSheet.create({
   inspireBanner: { backgroundColor: COLORS.card, borderRadius: 14, borderWidth: 1, borderColor: COLORS.primary, padding: 12, marginBottom: 16 },
   inspireTitle: { color: COLORS.primary, fontWeight: '700', fontSize: 13, marginBottom: 4 },
   inspireMeta: { color: COLORS.muted, fontSize: 12, marginTop: 2 },
+  styleHint: { color: COLORS.muted, fontSize: 11, marginTop: -6, marginBottom: 8, lineHeight: 16 },
   label: { color: COLORS.muted, fontSize: 12, fontWeight: '700', marginBottom: 8, marginTop: 5, letterSpacing: 0.5, textTransform: 'uppercase' },
   uploadRow: { flexDirection: 'row', gap: 10, marginBottom: 16 },
   uploadBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderStyle: 'dashed', borderRadius: 14, paddingVertical: 18 },

@@ -8,6 +8,7 @@ const ITEMS = [
   { id: 'community', label: 'Community Review', icon: Users },
   { id: 'prompts', label: 'Prompts', icon: Images },
   { id: 'categories', label: 'Categories', icon: FolderOpen },
+  { id: 'styles', label: 'Style Presets', icon: Sparkles },
   { id: 'users', label: 'Users', icon: Users },
   { id: 'stories', label: 'Stories', icon: Images },
   { id: 'gallery', label: 'User Galleries', icon: Images },
