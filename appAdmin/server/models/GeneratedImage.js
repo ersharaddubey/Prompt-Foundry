@@ -47,6 +47,12 @@ const generatedImageSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    // Personal gallery copy can expire after becoming a public prompt face
+    expiresAt: {
+      type: Date,
+      default: null,
+      index: true,
+    },
   },
   { timestamps: true }
 );
