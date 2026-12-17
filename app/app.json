@@ -57,9 +57,10 @@
           "photosPermission": "Allow Prompt Foundry to access your photos.",
           "savePhotosPermission": "Allow Prompt Foundry to save generated images to your photo library."
         }
-      ]
+      ],
+      "expo-font"
     ],
-    "owner": "promptwala",
+    "owner": "ersharaddubey",
     "extra": {
       "router": {
         "asyncRoutes": {
@@ -67,7 +68,7 @@
         }
       },
       "eas": {
-        "projectId": "1deb7694-0e6d-4c09-a7f6-2b040105aece"
+        "projectId": "1d330ed5-8ff4-4778-84dd-4d37802208e2"
       }
     },
     "icon": "./assets/icon.png",
