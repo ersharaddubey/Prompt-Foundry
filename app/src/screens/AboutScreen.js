@@ -1,6 +1,5 @@
 import React from 'react';
-import { View, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
-import { Text } from '../i18n/components';
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,18 +7,18 @@ import Constants from 'expo-constants';
 import { COLORS } from '../constants/config';
 
 const SECTIONS = [
-  ["Hamari kahani", "Accha idea hona aur use AI image mein badalna do alag baatein hain. Aksar samajh nahi aata ki prompt mein kya likhein. Prompt Foundry isi liye hai: tayyar prompts dekhiye, apna banaiye, image generate kijiye aur community ke saath share kijiye."],
-  ["Explore", "Home par tayyar prompts dekhiye. Kisi prompt ko kholkar “Use prompt → Generate” dabaiye. Pasand aaye to Favorites mein save kijiye."],
-  ["Generate", "Prompt likhiye, chaahein to reference photo aur style chuniye, phir apna pasandida AI generator (jaise Gemini, ChatGPT Images ya Grok) use kijiye. Us generator par aapka login aur uski limit lagti hai. Image ko phone mein save ya share kar sakte hain."],
-  ["History aur Gallery", "History mein generator se laayi gayi images aur purane prompts milte hain. Gallery mein Image Editor se save ki gayi images rehti hain."],
-  ["Image Editor", "Photo chuniye, edit ka option select kijiye aur result Gallery mein save kijiye."],
-  ["Community aur Stories", "Apni images post kijiye, dusron ki posts dekhiye aur save kijiye. Story 24 ghante tak apne followers ya chune hue logon ko dikhaiye. Galat post ko report kar sakte hain."],
-  ["Follow", "Profile → Followers ya Following → Find mein Profile ID se logon ko dhoondhiye."],
-  ["Blue Tick Challenge", "100 doors hain. Har door ka task poora kijiye. Saare 100 poore karne par blue tick milta hai."],
-  ["Hidden Side", "Ek mazedaar creative identity, jiska level roz check-in karne se badhta hai. Ye sirf manoranjan hai, koi scientific test nahi."],
-  ["Credits aur ads", "Profile → Credits & Usage se apna refer link bhejiye. Dost us link se app install karke pehla account banaye to aapko 24 ghante bina ads milte hain. Ye abhi sirf Android par hai."],
-  ["Kaise shuru karein", "1. Email se account banaiye.\n2. Explore se koi prompt chuniye ya apna likhiye.\n3. Generate mein image banaiye.\n4. Save kijiye aur Community mein share kijiye."],
-  ["Madad chahiye?", "Profile → Help & FAQ mein email aur WhatsApp support hai."],
+  ["Our story", "Having a good idea and turning it into an AI image are two different things. It is often hard to know what to write in a prompt. That is why Prompt Foundry exists: browse ready prompts, write your own, generate images and share them with the community."],
+  ["Explore", "Browse ready prompts on Home. Open one and tap “Use prompt → Generate”. Save the ones you like to Favorites."],
+  ["Generate", "Write a prompt, optionally pick a reference photo and style, then use your preferred AI generator (such as Gemini, ChatGPT Images or Grok). That generator's login and limits apply. You can save or share the image on your phone."],
+  ["History and Gallery", "History holds images brought back from generators and your past prompts. Gallery keeps images saved from the Image Editor."],
+  ["Image Editor", "Choose a photo, pick an edit and save the result to your Gallery."],
+  ["Community and Stories", "Post your images, view and save other people's posts. Show a Story for 24 hours to your followers or selected people. You can report inappropriate posts."],
+  ["Follow", "Go to Profile → Followers or Following → Find and search people by Profile ID."],
+  ["Blue Tick Challenge", "There are 100 doors. Finish the task behind each one. Complete all 100 to get the blue tick."],
+  ["Hidden Side", "A fun creative identity whose level grows with daily check-ins. It is for entertainment only, not a scientific test."],
+  ["Credits and ads", "Share your referral link from Profile → Credits & Usage. When a friend installs from it and creates the first account, you get 24 ad-free hours. Android only for now."],
+  ["How to start", "1. Create an account with your email.\n2. Pick a prompt from Explore or write your own.\n3. Create the image in Generate.\n4. Save it and share it in the Community."],
+  ["Need help?", "Email and WhatsApp support are in Profile → Help & FAQ."],
 ];
 
 export default function AboutScreen() {

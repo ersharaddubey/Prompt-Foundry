@@ -1,7 +1,6 @@
 import { COLORS } from '../constants/config';
 import React, { useEffect, useRef } from 'react';
-import { View, TouchableOpacity, Pressable, StyleSheet, Modal, Animated, Alert, Linking } from 'react-native';
-import { Text } from '../i18n/components';
+import { View, Text, TouchableOpacity, Pressable, StyleSheet, Modal, Animated, Alert, Linking } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';

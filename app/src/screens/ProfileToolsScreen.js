@@ -1,6 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { View, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Switch } from 'react-native';
-import { Text } from '../i18n/components';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Switch } from 'react-native';
 import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

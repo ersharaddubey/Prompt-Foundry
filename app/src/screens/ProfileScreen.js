@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, TouchableOpacity, StyleSheet, Alert, ScrollView, Platform, Modal, ActivityIndicator, Share, Linking } from 'react-native';
-import { Text, TextInput } from '../i18n/components';
+import { Text, TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -10,7 +10,7 @@ import { AVATARS, AVATAR_PREFIX, parseAvatar } from '../constants/avatars';
 import { useAuth } from '../context/AuthContext';
 import { loadProgress } from '../utils/doorProgress';
 import api from '../api/client';
-import { LANGUAGES, setLang, useLang } from '../i18n';
+import { CHALLENGE_LANGUAGES, useChallengeLang } from '../utils/challengeLang';
 import { getCached, setCached, userKey } from '../utils/cache';
 import { COLORS, API_URL } from '../constants/config';
 import { companionForLevel } from '../constants/profileCompanions';
@@ -26,7 +26,8 @@ export default function ProfileScreen() {
 
   const [editOpen, setEditOpen] = useState(false);
   const [languageOpen, setLanguageOpen] = useState(false);
-  const lang = useLang();
+  const { lang, choose: setLang, reload: reloadLang } = useChallengeLang();
+  useFocusEffect(React.useCallback(() => { reloadLang(); }, [reloadLang]));
   const [creditsOpen, setCreditsOpen] = useState(false);
   const [editProfileId, setEditProfileId] = useState('');
   const [avatarOpen, setAvatarOpen] = useState(false);
@@ -153,7 +154,7 @@ export default function ProfileScreen() {
   };
 
   const handleLogout = () => {
-    Alert.alert('Logout', 'Kya aap logout karna chahte ho?', [
+    Alert.alert('Logout', 'Do you want to log out?', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Logout',
@@ -169,7 +170,7 @@ export default function ProfileScreen() {
   const handleDeleteProfile = () => {
     Alert.alert(
       'Delete Profile',
-      'Are you sure? Account permanently delete ho jayega.',
+      'Are you sure? Your account will be permanently deleted.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -386,10 +387,10 @@ export default function ProfileScreen() {
 
         <TouchableOpacity style={styles.menuItem} onPress={() => setLanguageOpen((v) => !v)}>
           <Ionicons name="language-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>Language</Text>
+          <Text style={styles.menuText}>Challenge Language</Text>
           <Ionicons name={languageOpen ? 'chevron-up' : 'chevron-down'} size={18} color={COLORS.muted} />
         </TouchableOpacity>
-        {languageOpen && LANGUAGES.map((item) => (
+        {languageOpen && CHALLENGE_LANGUAGES.map((item) => (
           <TouchableOpacity key={item.code} style={styles.menuItem} onPress={() => { setLang(item.code); setLanguageOpen(false); }}>
             <Ionicons name={lang === item.code ? 'radio-button-on' : 'radio-button-off'} size={20} color={COLORS.primary} />
             <Text style={styles.menuText}>{item.label}</Text>
@@ -476,13 +477,13 @@ export default function ProfileScreen() {
               </Text>
               <Text style={styles.inputLabel}>Rules</Text>
               {[
-                'Apna link dost ko bhejein.',
-                'Dost link par click karke app download kare.',
-                'Us install par naye email se pehla account banaye.',
-                'Aapko 24 credit = 24 ghante bina ads, turant shuru.',
-                'Bacha hua time ho to naye 24 ghante usme jud jaate hain.',
-                'Logout karke dusra account banane par reward nahi milta.',
-                'Referral abhi sirf Android par chalta hai.',
+                'Send your link to a friend.',
+                'Your friend taps the link and downloads the app.',
+                'They create the first account on that install with a new email.',
+                'You get 24 credits = 24 ad-free hours, starting right away.',
+                'If you have time left, the new 24 hours are added to it.',
+                'Logging out and creating another account does not earn a reward.',
+                'Referrals currently work on Android only.',
               ].map((rule, index) => (
                 <Text key={rule} style={styles.ruleText}>{`${index + 1}. ${rule}`}</Text>
               ))}

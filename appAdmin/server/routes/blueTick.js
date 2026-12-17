@@ -46,8 +46,8 @@ router.get('/progress', protect, wrap(async (req, res) => {
 }));
 router.post('/open', protect, rateLimit({ name: 'blue-tick-open', max: 30, windowMs: 60 * 60 * 1000, key: (req) => String(req.user?._id) }), wrap(async (req, res) => {
   const p = await getProgress(req.user._id);
-  if (p.pending) return res.status(409).json({ message: 'Pehle current task poora karein.' });
-  if (p.opened >= 100) return res.status(409).json({ message: 'Is challenge ke 100 doors complete hain.' });
+  if (p.pending) return res.status(409).json({ message: 'Finish your current task first.' });
+  if (p.opened >= 100) return res.status(409).json({ message: 'All 100 doors of this challenge are complete.' });
   p.opened += 1;
   p.pending = true;
   p.lastAt = new Date();

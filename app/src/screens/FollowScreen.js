@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, TouchableOpacity, FlatList, RefreshControl, Alert, StyleSheet } from 'react-native';
-import { Text, TextInput } from '../i18n/components';
+import { View, Text, TextInput, TouchableOpacity, FlatList, RefreshControl, Alert, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -133,9 +132,9 @@ export default function FollowScreen() {
   }
 
   const emptyText = {
-    followers: 'Abhi koi follower nahi hai. Apna Profile ID share karo.',
-    following: 'Aap abhi kisi ko follow nahi karte. All users tab se follow karo.',
-    find: 'Koi user nahi mila.',
+    followers: 'No followers yet. Share your Profile ID.',
+    following: 'You are not following anyone yet. Follow people from the All users tab.',
+    find: 'No user found.',
   }[tab];
 
   const header = tab === 'find' ? (

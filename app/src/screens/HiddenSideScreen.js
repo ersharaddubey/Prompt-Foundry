@@ -1,6 +1,13 @@
 import React, { useCallback, useState } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Platform } from 'react-native';
-import { Text } from '../i18n/components';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  ActivityIndicator,
+  Platform,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -50,7 +57,7 @@ export default function HiddenSideScreen() {
     return (
       <View style={[styles.container, { paddingTop: insets.top + 20, paddingHorizontal: 24 }]}>
         <Text style={styles.emptyTitle}>Login required</Text>
-        <Text style={styles.emptySub}>Hidden Side dekhne ke liye login karo.</Text>
+        <Text style={styles.emptySub}>Log in to see your Hidden Side.</Text>
         <TouchableOpacity style={styles.primaryBtn} onPress={() => router.push('/login')}>
           <Text style={styles.primaryBtnText}>Login</Text>
         </TouchableOpacity>
@@ -83,7 +90,7 @@ export default function HiddenSideScreen() {
           }}
         >
           <Text style={styles.blurb}>
-            Chhote unusual decisions se bani creative personality — entertainment only, scientific test nahi.
+            A creative personality built from small unusual choices — entertainment only, not a scientific test.
           </Text>
 
           <View style={[styles.card, { borderColor: rarityColor + '55' }]}>
@@ -136,7 +143,7 @@ export default function HiddenSideScreen() {
             {data.visitedToday ? (
               <View style={styles.checkedRow}>
                 <Ionicons name="checkmark-circle" size={18} color={COLORS.success} />
-                <Text style={styles.checkedText}>Aaj ka visit count ho gaya</Text>
+                <Text style={styles.checkedText}>Today's visit is counted</Text>
               </View>
             ) : (
               <TouchableOpacity
@@ -163,10 +170,10 @@ export default function HiddenSideScreen() {
 
           <View style={styles.rules}>
             <Text style={styles.rulesTitle}>Level rules</Text>
-            <Text style={styles.ruleLine}>• Monday se Sunday har din app open / Hidden Side visit → Sunday raat 8 baje (IST) level +1</Text>
-            <Text style={styles.ruleLine}>• Week mein koi din miss → level same rehta hai</Text>
-            <Text style={styles.ruleLine}>• Poora week (Mon–Sun) gayab → level −1 (minimum 1)</Text>
-            <Text style={styles.ruleLine}>• Identity fixed hai; level card ki power feel badhata hai</Text>
+            <Text style={styles.ruleLine}>• Open the app / visit Hidden Side every day, Monday to Sunday → level +1 on Sunday at 8 PM (IST)</Text>
+            <Text style={styles.ruleLine}>• Miss any day in the week → level stays the same</Text>
+            <Text style={styles.ruleLine}>• Away the whole week (Mon–Sun) → level −1 (minimum 1)</Text>
+            <Text style={styles.ruleLine}>• Your identity is fixed; the level makes the card feel more powerful</Text>
           </View>
         </ScrollView>
       )}

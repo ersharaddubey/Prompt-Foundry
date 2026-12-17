@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef, memo } from 'react';
-import { View, TouchableOpacity, StyleSheet, ActivityIndicator, AppState, Dimensions, RefreshControl, FlatList, ScrollView, Platform } from 'react-native';
-import { Text, TextInput } from '../i18n/components';
+import { View, Text, TouchableOpacity, StyleSheet, TextInput, ActivityIndicator, AppState, Dimensions, RefreshControl, FlatList, ScrollView, Platform } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';

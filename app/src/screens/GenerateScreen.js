@@ -1,7 +1,7 @@
 import * as Sentry from '@sentry/react-native';
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Alert, Platform, Modal, Share } from 'react-native';
-import { Text, TextInput } from '../i18n/components';
+import { Text, TextInput } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
