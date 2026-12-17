@@ -4,6 +4,7 @@ import ImageKit from 'imagekit';
 import crypto from 'crypto';
 import sharp from 'sharp';
 import GeneratedImage from '../models/GeneratedImage.js';
+import Prompt from '../models/Prompt.js';
 import CommunityPost from '../models/CommunityPost.js';
 import { removeFile } from '../lib/media.js';
 import { protect } from '../middleware/auth.js';
@@ -93,6 +94,10 @@ router.post('/save-from-url', protect, async (req, res) => {
     if (sourcePromptId) {
       if (!/^[a-f\d]{24}$/i.test(sourcePromptId)) return res.status(400).json({ message: 'Invalid source prompt id.' });
       promptRef = sourcePromptId;
+    } else {
+      // If user pasted a catalog prompt from outside, link by exact prompt text match.
+      const match = await Prompt.findOne({ promptText: promptText }).select('_id').lean();
+      if (match?._id) promptRef = match._id;
     }
     const promptHash = crypto.createHash('sha256').update(`${req.user._id}|${imageUrl}|${Date.now()}`).digest('hex');
     const saved = await GeneratedImage.create({
@@ -118,7 +123,11 @@ router.get('/gallery', protect, async (req, res) => {
   try {
     const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
     const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 30, 1), 60);
-    const filter = { user: req.user._id, isCached: false };
+    const filter = {
+      user: req.user._id,
+      isCached: false,
+      $or: [{ expiresAt: null }, { expiresAt: { $exists: false } }, { expiresAt: { $gt: new Date() } }],
+    };
     const [items, total] = await Promise.all([
       GeneratedImage.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit)
         .select('imageUrl promptText ratio createdAt storagePath sourcePromptId').lean(),
@@ -139,4 +148,24 @@ router.delete('/gallery/:id', protect, async (req, res) => {
   } catch (error) { res.status(500).json({ message: error.message || 'Could not delete image' }); }
 });
 
+// Drop expired personal gallery copies (public prompt face stays on Prompt).
+router.post('/gallery-cleanup', protect, async (req, res) => {
+  try {
+    const due = await GeneratedImage.find({
+      user: req.user._id,
+      expiresAt: { $lte: new Date() },
+      isCached: false,
+    }).limit(50);
+    let removed = 0;
+    for (const item of due) {
+      await GeneratedImage.deleteOne({ _id: item._id });
+      removed += 1;
+    }
+    res.json({ ok: true, removed });
+  } catch (error) {
+    res.status(500).json({ message: error.message || 'Cleanup failed' });
+  }
+});
+
 export default router;
+
