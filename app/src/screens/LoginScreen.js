@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/react-native';
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet, Alert,
   ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform,
@@ -10,7 +10,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
 import GlassCard from '../components/GlassCard';
-import { installReferralCode } from '../utils/referral';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -21,11 +20,6 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [referral, setReferral] = useState('');
-
-  useEffect(() => {
-    installReferralCode().then((code) => code && setReferral((v) => v || code));
-  }, []);
 
   const handleEmailAuth = async () => {
     const cleanEmail = email.trim().toLowerCase();
@@ -44,7 +38,7 @@ export default function LoginScreen() {
 
     setLoading(true);
     try {
-      if (mode === 'register') await register(name.trim(), cleanEmail, password, referral.trim());
+      if (mode === 'register') await register(name.trim(), cleanEmail, password);
       else await login(cleanEmail, password);
       router.replace('/(tabs)');
     } catch (err) {
@@ -160,21 +154,6 @@ export default function LoginScreen() {
                 onSubmitEditing={handleEmailAuth}
               />
             </View>
-
-            {isRegister && (
-              <View style={styles.fieldGroup}>
-                <Text style={styles.label}>Referral code (optional)</Text>
-                <TextInput
-                  value={referral}
-                  onChangeText={setReferral}
-                  placeholder="Friend's Profile ID"
-                  placeholderTextColor={COLORS.placeholder}
-                  style={styles.input}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-              </View>
-            )}
 
             {!isRegister && (
               <TouchableOpacity
