@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, memo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef, memo } from 'react';
 import {
   View,
   Text,
@@ -25,6 +25,7 @@ import StoryViewer from '../components/StoryViewer';
 import { COLORS } from '../constants/config';
 import { useAuth } from '../context/AuthContext';
 import { thumb } from '../utils/thumb';
+import { cachedGet } from '../api/cache';
 
 const { width } = Dimensions.get('window');
 const GAP = 10;
@@ -87,8 +88,10 @@ export default function HomeScreen() {
   const fetchStories = useCallback(async () => {
     if (!user?._id) { setStories([]); return; }
     try {
-      const { data } = await api.get('/stories');
-      setStories(Array.isArray(data?.items) ? data.items : []);
+      await cachedGet('/stories', { scope: user._id }, (data) => {
+        const live = (data?.items || []).filter((s) => !s.expiresAt || new Date(s.expiresAt) > new Date());
+        setStories(live);
+      });
     } catch (_) {
       // Keep Home usable if the Stories service is temporarily unavailable.
     }
@@ -117,16 +120,20 @@ export default function HomeScreen() {
 
   const fetchCategories = async () => {
     try {
-      const { data } = await api.get('/categories');
-      const names = (Array.isArray(data) ? data : [])
-        .map((c) => (c && c.name ? String(c.name) : null))
-        .filter(Boolean);
-      setCategories(['All', ...Array.from(new Set(names))]);
+      await cachedGet('/categories', {}, (data) => {
+        const names = (Array.isArray(data) ? data : [])
+          .map((c) => (c && c.name ? String(c.name) : null))
+          .filter(Boolean);
+        setCategories(['All', ...Array.from(new Set(names))]);
+      });
     } catch (_) {}
   };
 
+  const promptRequest = useRef(0);
+
   const fetchPrompts = useCallback(
     async (p = 1, reset = false, term = search) => {
+      const id = ++promptRequest.current;
       try {
         if (reset) {
           setLoading(true);
@@ -134,27 +141,32 @@ export default function HomeScreen() {
         } else {
           setLoadingMore(true);
         }
-        const { data } = await api.get('/prompts', {
-          params: {
-            category: category === 'All' ? undefined : category,
-            search: term.trim() || undefined,
-            page: p,
-            limit: 20,
-          },
-        });
-        const list = data && Array.isArray(data.prompts) ? data.prompts : [];
-        if (reset || p === 1) {
-          setPrompts(list);
-        } else {
-          setPrompts((prev) => {
-            const seen = new Set(prev.map((x) => String(x._id)));
-            return prev.concat(
-              list.filter((x) => x && x._id && !seen.has(String(x._id)))
-            );
-          });
-        }
-        setHasMore(p < (data.pages || 1));
-        setPage(p);
+        const params = {
+          category: category === 'All' ? undefined : category,
+          search: term.trim() || undefined,
+          page: p,
+          limit: 20,
+        };
+        const apply = (data) => {
+          if (id !== promptRequest.current) return;
+          const list = data && Array.isArray(data.prompts) ? data.prompts : [];
+          if (reset || p === 1) {
+            setPrompts(list);
+          } else {
+            setPrompts((prev) => {
+              const seen = new Set(prev.map((x) => String(x._id)));
+              return prev.concat(
+                list.filter((x) => x && x._id && !seen.has(String(x._id)))
+              );
+            });
+          }
+          setHasMore(p < (data.pages || 1));
+          setPage(p);
+          setLoading(false);
+        };
+        // Only the first page without a search is worth keeping on the phone.
+        if (p === 1 && !params.search) await cachedGet('/prompts', { params }, apply);
+        else apply((await api.get('/prompts', { params })).data);
       } catch (e) {
         setError(e.message || 'Failed to load');
       } finally {

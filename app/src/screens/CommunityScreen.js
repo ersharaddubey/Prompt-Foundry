@@ -12,6 +12,7 @@ import PostCard from '../components/community/PostCard';
 import CommentsSheet from '../components/community/CommentsSheet';
 import { CreatorRingRow, CreatorCardRow } from '../components/community/CreatorStrips';
 import { thumb } from '../utils/thumb';
+import { cachedGet } from '../api/cache';
 
 const SECTIONS = [
   { key: 'trending', label: 'Trending', icon: 'flame-outline', rankIcon: 'flame', title: 'Trending Prompts', blurb: 'Prompts the community is liking, saving and remixing right now.', empty: 'Nothing is trending yet. Share a creation to get things started.' },
@@ -79,32 +80,30 @@ export default function CommunityScreen() {
   }, []);
 
   const creatorFilterId = creatorFilter?._id;
-  const fetchPage = useCallback(async (targetPage) => {
-    if (mode === 'mine') {
-      const { data } = await api.get('/community/mine');
-      return { items: data?.items || [], hasMore: false };
-    }
-    if (mode === 'saved') {
-      const { data } = await api.get('/community/saved', { params: { page: targetPage, limit: 12 } });
-      return data;
-    }
-    const params = { section, page: targetPage, limit: 12 };
+  const fetchPage = useCallback(async (targetPage, apply) => {
+    let url = '/community/feed';
+    let params = { section, page: targetPage, limit: 12 };
     if (creatorFilterId) params.creator = creatorFilterId;
-    const { data } = await api.get('/community/feed', { params });
-    return data;
-  }, [mode, section, creatorFilterId]);
+    if (mode === 'mine') { url = '/community/mine'; params = undefined; }
+    if (mode === 'saved') { url = '/community/saved'; params = { page: targetPage, limit: 12 }; }
+    const done = (data) => apply(mode === 'mine' ? { items: data?.items || [], hasMore: false } : data);
+    if (targetPage === 1) await cachedGet(url, { scope: userId || 'guest', params }, done);
+    else done((await api.get(url, { params })).data);
+  }, [mode, section, creatorFilterId, userId]);
 
   const load = useCallback(async ({ silent = false } = {}) => {
     const id = ++reqId.current;
     if (!silent) setLoading(true);
     try {
-      const res = await fetchPage(1);
-      if (id !== reqId.current) return;
-      setItems((res.items || []).map(normalize));
-      setPage(1);
-      setHasMore(!!res.hasMore);
-      setError('');
-      loadedAt.current = Date.now();
+      await fetchPage(1, (res) => {
+        if (id !== reqId.current) return;
+        setItems((res.items || []).map(normalize));
+        setPage(1);
+        setHasMore(!!res.hasMore);
+        setError('');
+        setLoading(false);
+      });
+      if (id === reqId.current) loadedAt.current = Date.now();
     } catch (e) {
       if (id !== reqId.current) return;
       setError(apiMessage(e));
@@ -142,7 +141,8 @@ export default function CommunityScreen() {
     const id = reqId.current;
     setLoadingMore(true);
     try {
-      const res = await fetchPage(page + 1);
+      let res = {};
+      await fetchPage(page + 1, (data) => { res = data; });
       if (id !== reqId.current) return;
       setItems((prev) => {
         const seen = new Set(prev.map((x) => String(x._id)));

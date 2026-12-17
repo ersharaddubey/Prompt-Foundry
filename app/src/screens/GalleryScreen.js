@@ -7,6 +7,7 @@ import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
 import { thumb } from '../utils/thumb';
+import { cachedGet } from '../api/cache';
 
 export default function GalleryScreen() {
   const router = useRouter();
@@ -19,8 +20,10 @@ export default function GalleryScreen() {
   const load = useCallback(async () => {
     if (!user) { setItems([]); setLoading(false); setRefreshing(false); return; }
     try {
-      const { data } = await api.get('/generate/gallery', { params: { page: 1, limit: 60 } });
-      setItems(Array.isArray(data?.items) ? data.items : []);
+      await cachedGet('/generate/gallery', { scope: user._id, params: { page: 1, limit: 60 } }, (data) => {
+        setItems(Array.isArray(data?.items) ? data.items : []);
+        setLoading(false);
+      });
     } catch (e) {
       Alert.alert('Gallery unavailable', e.response?.data?.message || e.message || 'Could not load your images.');
     } finally {

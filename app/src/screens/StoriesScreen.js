@@ -13,6 +13,7 @@ import Avatar from '../components/Avatar';
 import StoryViewer from '../components/StoryViewer';
 import { compressForUpload } from '../utils/imageCompress';
 import { thumb } from '../utils/thumb';
+import { cachedGet } from '../api/cache';
 
 export default function StoriesScreen() {
   const router = useRouter();
@@ -38,12 +39,13 @@ export default function StoriesScreen() {
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
     try {
-      const [storyRes, galleryRes] = await Promise.all([
-        api.get('/stories'),
-        api.get('/generate/gallery', { params: { page: 1, limit: 60 } }),
+      await Promise.all([
+        cachedGet('/stories', { scope: user._id }, (data) => {
+          setStories((data?.items || []).filter((s) => !s.expiresAt || new Date(s.expiresAt) > new Date()));
+          setLoading(false);
+        }),
+        cachedGet('/generate/gallery', { scope: user._id, params: { page: 1, limit: 60 } }, (data) => setGallery(data?.items || [])),
       ]);
-      setStories(storyRes.data?.items || []);
-      setGallery(galleryRes.data?.items || []);
     } catch (e) {
       Alert.alert('Stories unavailable', e.response?.data?.message || e.message);
     } finally { setLoading(false); }

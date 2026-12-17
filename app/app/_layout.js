@@ -26,7 +26,7 @@ function LaunchGate() {
   const [gone, setGone] = React.useState(false);
   React.useEffect(() => {
     SplashScreen.hideAsync().catch(() => {});
-    const t = setTimeout(() => setMinDone(true), 1600);
+    const t = setTimeout(() => setMinDone(true), 500);
     return () => clearTimeout(t);
   }, []);
   if (gone) return null;

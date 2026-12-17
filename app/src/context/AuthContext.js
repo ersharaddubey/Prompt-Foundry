@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import api, { setUnauthorizedHandler } from '../api/client';
+import { clearCache, prefetch } from '../api/cache';
 import { Alert, AppState } from 'react-native';
 import { installReferralCode, markInstallUsed } from '../utils/referral';
 
@@ -32,6 +33,14 @@ export function AuthProvider({ children }) {
     })();
   }, []);
 
+  // Load data in the background at launch and whenever the app returns to the front.
+  useEffect(() => {
+    if (loading) return undefined;
+    prefetch(user?._id);
+    const sub = AppState.addEventListener('change', (state) => state === 'active' && prefetch(user?._id));
+    return () => sub.remove();
+  }, [loading, user?._id]);
+
   useEffect(() => {
     let ending = false;
     setUnauthorizedHandler(async () => {
@@ -39,6 +48,7 @@ export function AuthProvider({ children }) {
       ending = true;
       await SecureStore.deleteItemAsync('token');
       await SecureStore.deleteItemAsync('user');
+      await clearCache();
       setUser(null);
       Alert.alert('Session expired', 'Please log in again.');
       ending = false;
@@ -81,6 +91,7 @@ export function AuthProvider({ children }) {
   const logout = async () => {
     try {
     } catch (e) {}
+    await clearCache();
     setUser(null);
     await SecureStore.deleteItemAsync('user');
     await SecureStore.deleteItemAsync('token');
@@ -97,6 +108,7 @@ export function AuthProvider({ children }) {
 
   const deleteAccount = async () => {
     await api.delete('/auth/account');
+    await clearCache();
     setUser(null);
     await SecureStore.deleteItemAsync('user');
     await SecureStore.deleteItemAsync('token');
