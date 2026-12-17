@@ -274,23 +274,35 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         </View>
 
-        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/doors')}>
-          <Ionicons name="calendar-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>Blue Tick Challenge</Text>
+        {/* ——— Create & Edit ——— */}
+        <Text style={styles.menuSection}>Create & Edit</Text>
+
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/image-editor')}>
+          <Ionicons name="color-wand-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Image Editor</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/hidden-side')}>
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/(tabs)')}>
           <Ionicons name="sparkles-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>Your Hidden Side</Text>
+          <Text style={styles.menuText}>Generate Image</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/community')}>
-          <Ionicons name="people-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>Creator Community</Text>
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/gallery')}>
+          <Ionicons name="images-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>My Gallery</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
+
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/favorites')}>
+          <Ionicons name="heart-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Saved / Favorites</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
+        {/* ——— Activity ——— */}
+        <Text style={styles.menuSection}>Activity</Text>
 
         <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/generation-history')}>
           <Ionicons name="time-outline" size={22} color={COLORS.primary} />
@@ -299,8 +311,129 @@ export default function ProfileScreen() {
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/profile-tools?section=recent')}>
-          <Ionicons name="time-outline" size={22} color={COLORS.primary} />
+          <Ionicons name="eye-outline" size={22} color={COLORS.primary} />
           <Text style={styles.menuText}>Recently Viewed</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/profile-tools?section=stats')}>
+          <Ionicons name="stats-chart-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Creator Stats</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.menuItem}
+          onPress={() => router.push(user?.profileId ? `/follow?profileId=${user.profileId}` : '/follow')}
+        >
+          <Ionicons name="people-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Followers & Following</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
+        {/* ——— Challenges & Community ——— */}
+        <Text style={styles.menuSection}>Challenges & Community</Text>
+
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/doors')}>
+          <Ionicons name="calendar-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Blue Tick Challenge</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/hidden-side')}>
+          <Ionicons name="planet-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Your Hidden Side</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/community')}>
+          <Ionicons name="globe-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Creator Community</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/stories')}>
+          <Ionicons name="albums-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Stories</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
+        {/* ——— Account & Settings ——— */}
+        <Text style={styles.menuSection}>Account & Settings</Text>
+
+        <TouchableOpacity style={styles.menuItem} onPress={openEdit}>
+          <Ionicons name="person-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Edit Profile</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.menuItem} onPress={() => setAvatarOpen(true)}>
+          <Ionicons name="happy-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Change Avatar</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/profile-tools?section=settings')}>
+          <Ionicons name="settings-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Preferences</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.menuItem} onPress={inviteFriends}>
+          <Ionicons name="share-social-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Invite Friends</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.menuItem}
+          onPress={() =>
+            Alert.alert(
+              'Credits',
+              `Available: ${user?.credits ?? 0}\nDaily: ${user?.dailyCredits ?? 0}\n\nCredits refresh daily and are used when you generate images.`
+            )
+          }
+        >
+          <Ionicons name="diamond-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Credits & Usage</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
+        {/* ——— Support ——— */}
+        <Text style={styles.menuSection}>Support</Text>
+
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/help')}>
+          <Ionicons name="help-circle-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Help & FAQ</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.menuItem}
+          onPress={() =>
+            Alert.alert(
+              'About Prompt Foundry',
+              'Prompt Foundry turns your ideas into structured creative prompts and images.\n\nVersion 1.1.2'
+            )
+          }
+        >
+          <Ionicons name="information-circle-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>About</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.menuItem}
+          onPress={() =>
+            Alert.alert(
+              'Rate the app',
+              'Enjoying Prompt Foundry? A short rating helps more creators find us.',
+              [{ text: 'OK' }]
+            )
+          }
+        >
+          <Ionicons name="star-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Rate App</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
@@ -512,6 +645,17 @@ const styles = StyleSheet.create({
   },
   tileTitle: { color: COLORS.text, fontSize: 14, fontWeight: '700', marginTop: 4 },
   statLabel: { color: COLORS.muted, fontSize: 12 },
+  menuSection: {
+    width: '100%',
+    color: COLORS.muted,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    marginTop: 16,
+    marginBottom: 8,
+    paddingHorizontal: 4,
+  },
   menuItem: {
     flexDirection: 'row', alignItems: 'center', gap: 12, width: '100%',
     backgroundColor: COLORS.card, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 14,
