@@ -8,7 +8,7 @@
     "scheme": "somyalaya",
     "android": {
       "package": "com.promptfoundry.app",
-      "versionCode": 43,
+      "versionCode": 54,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0E1114"
