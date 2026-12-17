@@ -104,15 +104,19 @@ router.post('/open', protect, async (req, res) => {
       // Already finished this level; client should advance level first
       return res.status(400).json({ message: 'Level complete. Start the next challenge.' });
     }
-    const opened = Math.min(DOORS_PER_LEVEL, p.opened + 1);
-    const next = await saveProgress(user, {
-      level: p.level,
-      opened,
-      pending: true,
-      lastAt: Date.now(),
-      themeColor: p.themeColor,
-    });
-    res.json(next);
+    // Atomic: a parallel duplicate request cannot open two doors.
+    const storedOpened = user.blueTickOpened || 0;
+    const updated = await User.findOneAndUpdate(
+      {
+        _id: user._id,
+        blueTickPending: { $ne: true },
+        blueTickOpened: storedOpened === 0 ? { $in: [0, null] } : storedOpened,
+      },
+      { $set: { blueTickOpened: p.opened + 1, blueTickPending: true, blueTickLastAt: new Date(), blueTickLevel: p.level } },
+      { new: true }
+    );
+    if (!updated) return res.status(409).json({ message: 'Please try again.' });
+    res.json(toClient(updated));
   } catch (e) {
     console.error('doors open:', e.message);
     res.status(500).json({ message: 'Could not open door' });
@@ -182,31 +186,39 @@ router.post('/theme', protect, async (req, res) => {
   }
 });
 
-// POST /api/doors/sync — one-time migrate from device progress (optional body)
+// POST /api/doors/sync — one-time migration of legacy on-device progress.
+// Before server-side levels existed the phone only tracked up to 100 doors (level 1),
+// so the server never trusts a client level and only adopts progress while its own
+// record is untouched.
 router.post('/sync', protect, async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
     if (!user) return res.status(404).json({ message: 'User not found' });
-    const body = req.body || {};
-    const deviceOpened = Math.min(DOORS_PER_LEVEL, Math.max(0, Number(body.opened) || 0));
-    const deviceLevel = Math.max(1, Number(body.level) || 1);
-    const devicePending = !!body.pending;
-    const deviceLastAt = Number(body.lastAt) || 0;
-
-    // Only adopt device progress if server is behind (first migrate)
-    const serverOpened = user.blueTickOpened || 0;
-    const serverLevel = user.blueTickLevel || 1;
-    const serverScore = (serverLevel - 1) * DOORS_PER_LEVEL + serverOpened;
-    const deviceScore = (deviceLevel - 1) * DOORS_PER_LEVEL + deviceOpened;
-
-    if (deviceScore > serverScore) {
-      await saveProgress(user, {
-        level: deviceLevel,
-        opened: deviceOpened,
-        pending: devicePending,
-        lastAt: deviceLastAt || Date.now(),
-        themeColor: user.themeColor || '',
-      });
+    const pristine =
+      (user.blueTickLevel || 1) === 1 &&
+      !(user.blueTickOpened || 0) &&
+      !user.blueTickPending &&
+      !user.blueTickLastAt;
+    if (pristine) {
+      const body = req.body || {};
+      const opened = Math.min(DOORS_PER_LEVEL, Math.max(0, Math.floor(Number(body.opened) || 0)));
+      if (opened > 0) {
+        const lastAt = Math.min(Date.now(), Number(body.lastAt) || Date.now());
+        // Atomic: only applies if the record is still untouched.
+        const updated = await User.findOneAndUpdate(
+          { _id: user._id, blueTickOpened: { $in: [0, null] }, blueTickLastAt: null },
+          {
+            $set: {
+              blueTickLevel: 1,
+              blueTickOpened: opened,
+              blueTickPending: !!body.pending && opened < DOORS_PER_LEVEL,
+              blueTickLastAt: new Date(lastAt),
+            },
+          },
+          { new: true }
+        );
+        return res.json(toClient(updated || user));
+      }
     }
     res.json(toClient(user));
   } catch (e) {

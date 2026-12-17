@@ -81,7 +81,7 @@ router.post('/register-token', optionalAuth, async (req, res) => {
     });
   } catch (e) {
     console.error('Push token registration error:', e);
-    res.status(500).json({ message: e.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -94,7 +94,7 @@ router.post('/unregister-token', protect, async (req, res) => {
     await User.findByIdAndUpdate(req.user._id, { $pull: { pushTokens: token } });
     res.json({ success: true });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -104,7 +104,7 @@ router.get('/', adminGuard, async (req, res) => {
     const list = await Notification.find().sort({ createdAt: -1 }).limit(100);
     res.json(list);
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -135,7 +135,7 @@ router.post('/', adminGuard, async (req, res) => {
     const fresh = await Notification.findById(notif._id);
     res.status(201).json(fresh);
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -151,7 +151,7 @@ router.delete('/:id', adminGuard, async (req, res) => {
     await notif.save();
     res.json({ success: true });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -207,7 +207,7 @@ async function runScheduledHandler(req, res) {
 
     res.json({ processed: due.length });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 }
 router.get('/run-scheduled', runScheduledHandler);

@@ -78,7 +78,7 @@ router.get('/cities', async (_req, res) => {
     ]);
     res.json({ cities: rows });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -101,7 +101,7 @@ router.get('/', async (req, res) => {
       TravelMemory.countDocuments(query),
     ]);
     res.json({ items, total, page, pages: Math.max(1, Math.ceil(total / limit)) });
-  } catch (error) { res.status(500).json({ message: error.message }); }
+  } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
 });
 
 router.get('/admin/all', protect, async (req, res) => {
@@ -112,7 +112,7 @@ router.get('/admin/all', protect, async (req, res) => {
     if (req.query.search) query.$or = ['title', 'locationName', 'city', 'country', 'category'].map(k => ({ [k]: { $regex: escapeRegex(req.query.search), $options: 'i' } }));
     const items = await TravelMemory.find(query).select('+reports').populate('creator', 'name username email avatar').sort({ createdAt: -1 }).limit(500).lean();
     res.json({ items, total: await TravelMemory.countDocuments(query) });
-  } catch (error) { res.status(500).json({ message: error.message }); }
+  } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
 });
 
 router.post('/', protect, upload.single('image'), async (req, res) => {
@@ -132,7 +132,7 @@ router.post('/', protect, upload.single('image'), async (req, res) => {
       externalLink: String(externalLink || '').trim(),
     });
     res.status(201).json({ message: 'Travel memory published.', item: memory });
-  } catch (error) { res.status(500).json({ message: error.message }); }
+  } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
 });
 
 // Admin: direct upload (auto-approved) with optional external link — for blank/city pages.
@@ -162,7 +162,7 @@ router.post('/admin/create', protect, upload.single('image'), async (req, res) =
     });
     res.status(201).json({ message: 'Travel location image published.', item: memory });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
 
@@ -171,7 +171,7 @@ router.get('/admin/pending', protect, async (req, res) => {
   try {
     const items = await TravelMemory.find({ status: 'pending' }).populate('creator', 'name username email avatar').sort({ createdAt: -1 }).lean();
     res.json({ items, total: items.length });
-  } catch (error) { res.status(500).json({ message: error.message }); }
+  } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
 });
 
 router.patch('/admin/:id/moderate', protect, async (req, res) => {
@@ -187,7 +187,7 @@ router.patch('/admin/:id/moderate', protect, async (req, res) => {
     }, { new: true, runValidators: true }).populate('creator', 'name username email avatar');
     if (!item) return res.status(404).json({ message: 'Travel memory not found.' });
     res.json({ message: `Travel memory ${statusMap[action]}.`, item });
-  } catch (error) { res.status(500).json({ message: error.message }); }
+  } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
 });
 
 router.delete('/admin/:id', protect, async (req, res) => {
@@ -197,7 +197,7 @@ router.delete('/admin/:id', protect, async (req, res) => {
     if (!item) return res.status(404).json({ message: 'Travel memory not found.' });
     await removeFile(item.imageFileId);
     res.json({ message: 'Travel memory deleted.' });
-  } catch (error) { res.status(500).json({ message: error.message }); }
+  } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
 });
 
 // Public detail; a signed-in viewer also gets likedByMe / savedByMe.
@@ -218,7 +218,7 @@ router.get('/:id', checkId, async (req, res) => {
     const has = (list) => !!me && (list || []).some((x) => String(x) === String(me));
     const { likedBy, savedBy, ...rest } = item;
     res.json({ ...rest, likedByMe: has(likedBy), savedByMe: has(savedBy) });
-  } catch (error) { res.status(500).json({ message: error.message }); }
+  } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
 });
 
 router.post('/:id/like', protect, checkId, async (req, res) => {
@@ -235,7 +235,7 @@ router.post('/:id/like', protect, checkId, async (req, res) => {
     }
     if (!item) return notFound(res);
     res.json({ liked, likeCount: item.likeCount });
-  } catch (error) { res.status(500).json({ message: error.message }); }
+  } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
 });
 
 router.post('/:id/save', protect, checkId, async (req, res) => {
@@ -248,7 +248,7 @@ router.post('/:id/save', protect, checkId, async (req, res) => {
       if (!removed) return notFound(res);
     }
     res.json({ saved: !!added });
-  } catch (error) { res.status(500).json({ message: error.message }); }
+  } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
 });
 
 router.post('/:id/report', protect, reportPost(TravelMemory, { visibility: 'public' }));
@@ -258,7 +258,7 @@ router.post('/:id/inspire', protect, checkId, async (req, res) => {
     const item = await TravelMemory.findOneAndUpdate(publicMemory(req.params.id), { $inc: { aiCreationCount: 1 } }, { new: true });
     if (!item) return notFound(res);
     res.json({ aiCreationCount: item.aiCreationCount });
-  } catch (error) { res.status(500).json({ message: error.message }); }
+  } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
 });
 
 export default router;

@@ -24,7 +24,7 @@ router.get('/', async (req, res) => {
       .populate('creator', 'name avatar')
       .sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean();
     res.json({ items: items.map((item) => ({ ...item, likeCount: item.likes?.length || 0 })), page });
-  } catch (error) { res.status(500).json({ message: error.message }); }
+  } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
 });
 
 // Share only an image already owned by the signed-in user. Posts go live immediately.
@@ -39,7 +39,7 @@ router.post('/', protect, async (req, res) => {
     if (existing) return res.status(409).json({ message: 'You have already shared this image.' });
     const post = await CommunityPost.create({ creator: req.user._id, generatedImage: image._id, imageUrl: image.imageUrl, promptText: image.promptText, caption, status: 'approved' });
     res.status(201).json({ message: 'Shared.', postId: post._id, status: post.status });
-  } catch (error) { res.status(500).json({ message: error.message }); }
+  } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
 });
 
 router.post('/:id/report', protect, reportPost(CommunityPost));
@@ -48,7 +48,7 @@ router.get('/mine', protect, async (req, res) => {
   try {
     const items = await CommunityPost.find({ creator: req.user._id }).sort({ createdAt: -1 }).lean();
     res.json({ items: items.map((item) => ({ ...item, likeCount: item.likes?.length || 0 })) });
-  } catch (error) { res.status(500).json({ message: error.message }); }
+  } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
 });
 
 router.post('/:id/like', protect, async (req, res) => {
@@ -61,7 +61,7 @@ router.post('/:id/like', protect, async (req, res) => {
     else post.likes.push(req.user._id);
     await post.save();
     res.json({ liked: index < 0, likeCount: post.likes.length });
-  } catch (error) { res.status(500).json({ message: error.message }); }
+  } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
 });
 
 router.get('/admin/all', protect, async (req, res) => {
@@ -72,7 +72,7 @@ router.get('/admin/all', protect, async (req, res) => {
     if (req.query.seed !== '1') query.isSeed = { $ne: true }; // automation posts stay out of moderation unless ?seed=1
     const items = await CommunityPost.find(query).select('+reports').populate('creator', 'name email avatar').sort({ createdAt: -1 }).limit(500).lean();
     res.json({ items: items.map((item) => ({ ...item, likeCount: item.likes?.length || 0 })) });
-  } catch (error) { res.status(500).json({ message: error.message }); }
+  } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
 });
 
 router.patch('/admin/:id/moderate', protect, async (req, res) => {
@@ -83,7 +83,7 @@ router.patch('/admin/:id/moderate', protect, async (req, res) => {
     const post = await CommunityPost.findByIdAndUpdate(req.params.id, { $set: { status: action === 'approve' ? 'approved' : 'rejected', moderatedAt: new Date(), ...(action === 'approve' && { openReports: 0 }) } }, { new: true });
     if (!post) return res.status(404).json({ message: 'Community post not found.' });
     res.json({ success: true, status: post.status });
-  } catch (error) { res.status(500).json({ message: error.message }); }
+  } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
 });
 
 export default router;

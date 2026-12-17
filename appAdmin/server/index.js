@@ -65,7 +65,7 @@ async function ensureTestUser() {
     testUserSetupPromise = (async () => {
       let user = await User.findOne({ email });
       if (!user) {
-        user = await User.create({ name: 'Prompt Foundry Tester', email, password, credits: 0, dailyCredits: 0 });
+        user = await User.create({ name: 'Prompt Foundry Tester', email, password, credits: 0 });
         console.log(`Created dedicated free testing account: ${email}`);
       } else {
         const passwordMatches = await user.comparePassword(password);

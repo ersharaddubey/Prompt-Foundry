@@ -55,7 +55,7 @@ async function ensureSeedUsers() {
     const email = `seed.${p.key}@${SEED_EMAIL_DOMAIN}`;
     const user = await User.findOneAndUpdate(
       { email },
-      { $setOnInsert: { name: p.name, email, avatar: p.avatar, profileId: p.profileId, credits: 0, dailyCredits: 0 } },
+      { $setOnInsert: { name: p.name, email, avatar: p.avatar, profileId: p.profileId, credits: 0 } },
       { upsert: true, new: true },
     );
     users.push(user);

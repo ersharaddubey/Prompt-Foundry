@@ -34,7 +34,7 @@ export default function Register() {
             <Sparkles size={28} className="text-white" />
           </div>
           <h1 className="text-2xl font-bold">Create account</h1>
-          <p className="text-gray-400 text-sm mt-1">Get 50 free credits to start</p>
+          <p className="text-gray-400 text-sm mt-1">Create your account to get started</p>
         </div>
 
         <form onSubmit={handleSubmit} className="bg-dark-800 border border-dark-600 rounded-2xl p-6 space-y-4">
