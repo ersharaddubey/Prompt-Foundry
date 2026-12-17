@@ -1,6 +1,4 @@
-import crypto from 'node:crypto';
 import User from '../models/User.js';
-import ReferralClaim from '../models/ReferralClaim.js';
 
 export const REFERRAL_CREDITS = 24;
 
@@ -11,19 +9,11 @@ export async function addAdFreeHours(userId, hours) {
   ]);
 }
 
-const hashDevice = (id) => crypto.createHash('sha256').update(id).digest('hex');
-
-export async function rewardReferrer(newUser, referralCode, deviceId) {
+export async function rewardReferrer(newUser, referralCode) {
   const code = String(referralCode || '').trim().toLowerCase().replace(/^@/, '');
-  if (!code || typeof deviceId !== 'string' || deviceId.length < 8) return;
+  if (!code) return;
   const referrer = await User.findOne({ profileId: code }).select('_id isBlocked');
   if (!referrer || referrer.isBlocked || referrer._id.equals(newUser._id)) return;
-  try {
-    await ReferralClaim.create({ deviceHash: hashDevice(deviceId), referrer: referrer._id });
-  } catch (e) {
-    if (e.code === 11000) return; // this device was already counted
-    throw e;
-  }
   await addAdFreeHours(referrer._id, REFERRAL_CREDITS);
   await User.updateOne({ _id: referrer._id }, { $inc: { credits: REFERRAL_CREDITS } });
 }

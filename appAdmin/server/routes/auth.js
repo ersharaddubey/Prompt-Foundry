@@ -73,7 +73,7 @@ const generateToken = (id) => {
 // Register
 router.post('/register', registerLimit, async (req, res) => {
   try {
-    const { name, email, password, referralCode, deviceId } = req.body;
+    const { name, email, password, referralCode } = req.body;
 
     if (!areStrings(name, email, password)) {
       return res.status(400).json({ message: 'Please fill all fields' });
@@ -87,7 +87,7 @@ router.post('/register', registerLimit, async (req, res) => {
     const user = await User.create({ name, email, password });
     await ensureProfileId(user);
     // A referral problem must never fail the signup itself.
-    await rewardReferrer(user, referralCode, deviceId).catch((e) => console.error('Referral reward failed:', e.message));
+    await rewardReferrer(user, referralCode).catch((e) => console.error('Referral reward failed:', e.message));
 
     res.status(201).json({
       _id: user._id,
