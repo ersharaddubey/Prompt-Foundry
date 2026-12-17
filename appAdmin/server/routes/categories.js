@@ -10,6 +10,7 @@ const router = express.Router();
 router.get('/', async (req, res) => {
   try {
     const categories = await Category.find({ isActive: true }).sort({ order: 1, name: 1 });
+    res.set('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=600');
     res.json(categories);
   } catch (error) {
     res.status(500).json({ message: 'Something went wrong. Please try again.' });

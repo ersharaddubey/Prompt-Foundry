@@ -3,6 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 import api, { setUnauthorizedHandler } from '../api/client';
 import { Alert, AppState } from 'react-native';
 import { installReferralCode, markInstallUsed } from '../utils/referral';
+import { clearUserCache } from '../utils/cache';
 
 const AuthContext = createContext(null);
 
@@ -40,6 +41,7 @@ export function AuthProvider({ children }) {
       await SecureStore.deleteItemAsync('token');
       await SecureStore.deleteItemAsync('user');
       setUser(null);
+      clearUserCache();
       Alert.alert('Session expired', 'Please log in again.');
       ending = false;
     });
@@ -79,9 +81,8 @@ export function AuthProvider({ children }) {
   };
 
   const logout = async () => {
-    try {
-    } catch (e) {}
     setUser(null);
+    clearUserCache();
     await SecureStore.deleteItemAsync('user');
     await SecureStore.deleteItemAsync('token');
   };
@@ -98,6 +99,7 @@ export function AuthProvider({ children }) {
   const deleteAccount = async () => {
     await api.delete('/auth/account');
     setUser(null);
+    clearUserCache();
     await SecureStore.deleteItemAsync('user');
     await SecureStore.deleteItemAsync('token');
   };

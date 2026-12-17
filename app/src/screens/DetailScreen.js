@@ -1,21 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  Image,
-  ScrollView,
-  TouchableOpacity,
-  StyleSheet,
-  ActivityIndicator,
-  Alert,
-  Dimensions,
-} from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Dimensions } from 'react-native';
+import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import * as SecureStore from 'expo-secure-store';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import api from '../api/client';
+import { getCached, setCached } from '../utils/cache';
 import { COLORS } from '../constants/config';
 import { useAuth } from '../context/AuthContext';
 
@@ -26,9 +18,9 @@ export default function DetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user, updateUser } = useAuth();
-  const [prompt, setPrompt] = useState(null);
+  const [prompt, setPrompt] = useState(() => getCached(`prompt:${id}`) || null);
   const [related, setRelated] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !getCached(`prompt:${id}`));
   const [copied, setCopied] = useState(false);
 
   const favIds = new Set(
@@ -41,6 +33,8 @@ export default function DetailScreen() {
       try {
         const { data } = await api.get(`/prompts/${id}`);
         setPrompt(data);
+        setCached(`prompt:${id}`, data, { persist: false });
+        setLoading(false);
         if (user?._id) {
           const key = `pf_recent_${user._id}`;
           const raw = await SecureStore.getItemAsync(key);
@@ -56,7 +50,7 @@ export default function DetailScreen() {
           (rel.data.prompts || []).filter((p) => p._id !== data._id).slice(0, 4)
         );
       } catch (e) {
-        Alert.alert('Error', 'Could not load prompt');
+        if (!getCached(`prompt:${id}`)) Alert.alert('Error', 'Could not load prompt');
       } finally {
         setLoading(false);
       }
@@ -145,7 +139,7 @@ export default function DetailScreen() {
         <Image
           source={{ uri: prompt.imageUrl }}
           style={styles.hero}
-          resizeMode="cover"
+          contentFit="cover"
         />
 
         <View style={styles.body}>

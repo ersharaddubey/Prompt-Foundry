@@ -1,6 +1,7 @@
 import { COLORS } from '../constants/config';
 import React, { useEffect, useRef } from 'react';
-import { View, Text, Image, TouchableOpacity, Pressable, StyleSheet, Modal, Animated, Alert, Linking } from 'react-native';
+import { View, Text, TouchableOpacity, Pressable, StyleSheet, Modal, Animated, Alert, Linking } from 'react-native';
+import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../api/client';
@@ -66,7 +67,7 @@ export default function StoryViewer({ viewer, setViewer, myId, onClose, onSlideD
   return (
     <Modal visible={!!viewer} animationType="fade" statusBarTranslucent onRequestClose={close}>
       {viewer && slide && <View style={styles.viewer}>
-        <Image source={{ uri: slide.imageUrl }} style={styles.viewerImage} resizeMode="contain" />
+        <Image source={{ uri: slide.imageUrl }} style={styles.viewerImage} contentFit="contain" />
         <View style={styles.tapZones}>
           <Pressable style={styles.tapPrev} onPress={goPrev} accessibilityLabel="Previous photo" />
           <Pressable style={styles.tapNext} onPress={goNext} accessibilityLabel="Next photo" />

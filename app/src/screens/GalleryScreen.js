@@ -1,9 +1,11 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, Image, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl, Alert, Share } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl, Alert, Share } from 'react-native';
+import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../api/client';
+import { getCached, setCached, userKey } from '../utils/cache';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
 
@@ -11,30 +13,37 @@ export default function GalleryScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [items, setItems] = useState(() => getCached(userKey(user?._id, 'gallery')) || []);
+  const [loading, setLoading] = useState(() => !getCached(userKey(user?._id, 'gallery')));
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     if (!user) { setItems([]); setLoading(false); setRefreshing(false); return; }
     try {
       const { data } = await api.get('/generate/gallery', { params: { page: 1, limit: 60 } });
-      setItems(Array.isArray(data?.items) ? data.items : []);
+      const next = Array.isArray(data?.items) ? data.items : [];
+      setCached(userKey(user._id, 'gallery'), next);
+      setItems(next);
     } catch (e) {
-      Alert.alert('Gallery unavailable', e.response?.data?.message || e.message || 'Could not load your images.');
+      if (!getCached(userKey(user._id, 'gallery'))) Alert.alert('Gallery unavailable', e.response?.data?.message || e.message || 'Could not load your images.');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
   }, [user]);
 
-  useFocusEffect(useCallback(() => { setLoading(true); load(); }, [load]));
+  useFocusEffect(useCallback(() => {
+    const saved = getCached(userKey(user?._id, 'gallery'));
+    setItems(saved || []);
+    setLoading(!saved);
+    load();
+  }, [load]));
 
   const remove = (item) => {
     Alert.alert('Delete image?', 'This image will be removed from your Prompt Foundry Gallery.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: async () => {
-        try { await api.delete('/generate/gallery/' + item._id); setItems((prev) => prev.filter((x) => x._id !== item._id)); }
+        try { await api.delete('/generate/gallery/' + item._id); const next = items.filter((x) => x._id !== item._id); setCached(userKey(user._id, 'gallery'), next); setItems(next); }
         catch (e) { Alert.alert('Delete failed', e.response?.data?.message || e.message); }
       } },
     ]);

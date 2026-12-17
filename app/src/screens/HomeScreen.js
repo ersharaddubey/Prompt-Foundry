@@ -1,24 +1,13 @@
-import React, { useState, useEffect, useCallback, useMemo, memo } from 'react';
-import {
-  View,
-  Text,
-  Image,
-  TouchableOpacity,
-  StyleSheet,
-  TextInput,
-  ActivityIndicator,
-  Dimensions,
-  RefreshControl,
-  FlatList,
-  ScrollView,
-  Platform,
-} from 'react-native';
+import React, { useState, useEffect, useCallback, useMemo, useRef, memo } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, TextInput, ActivityIndicator, AppState, Dimensions, RefreshControl, FlatList, ScrollView, Platform } from 'react-native';
+import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
 import AdBanner from '../components/AdBanner';
 import api from '../api/client';
+import { activeStories, getCached, setCached, userKey } from '../utils/cache';
 import { groupStoriesForViewer, ownerIdOf } from '../utils/storyGroups';
 import Avatar from '../components/Avatar';
 import StoryViewer from '../components/StoryViewer';
@@ -48,7 +37,7 @@ const PromptCard = memo(function PromptCard({ item, onPress, height }) {
       <Image
         source={{ uri: item.imageUrl }}
         style={styles.cardImg}
-        resizeMode="cover"
+        contentFit="cover"
       />
       <View style={styles.cardInfo}>
         <BlurView intensity={45} tint="dark" style={StyleSheet.absoluteFill} />
@@ -68,26 +57,33 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
 
-  const [prompts, setPrompts] = useState([]);
-  const [categories, setCategories] = useState(['All']);
+  const [prompts, setPrompts] = useState(() => getCached('prompts:All')?.prompts || []);
+  const [categories, setCategories] = useState(() => getCached('categories') || ['All']);
   const [category, setCategory] = useState('All');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !getCached('prompts:All'));
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
-  const [stories, setStories] = useState([]);
-  const [adSlides, setAdSlides] = useState([]);
+  const [stories, setStories] = useState(() => activeStories(getCached(userKey(user?._id, 'stories'))));
+  const [adSlides, setAdSlides] = useState(() => getCached('adSlides') || []);
+  const reqId = useRef(0);
+  const refreshingList = useRef(false);
 
   const bottomPad = 70 + Math.max(insets.bottom, Platform.OS === 'android' ? 12 : 0);
 
   const fetchStories = useCallback(async () => {
     if (!user?._id) { setStories([]); return; }
+    const key = userKey(user._id, 'stories');
+    const saved = getCached(key);
+    if (saved) setStories(activeStories(saved));
     try {
       const { data } = await api.get('/stories');
-      setStories(Array.isArray(data?.items) ? data.items : []);
+      const items = Array.isArray(data?.items) ? data.items : [];
+      setCached(key, items);
+      setStories(items);
     } catch (_) {
       // Keep Home usable if the Stories service is temporarily unavailable.
     }
@@ -97,10 +93,12 @@ export default function HomeScreen() {
     try {
       const { data } = await api.get('/banners', { params: { placement: 'stories' } });
       const far = new Date(Date.now() + 864e5).toISOString();
-      setAdSlides((Array.isArray(data) ? data : []).filter((b) => b?.imageUrl).map((b) => ({
+      const slides = (Array.isArray(data) ? data : []).filter((b) => b?.imageUrl).map((b) => ({
         _id: `ad-${b._id}`, isAd: true, imageUrl: b.imageUrl, linkUrl: b.linkUrl, caption: b.title || '', expiresAt: far,
-      })));
-    } catch (_) { setAdSlides([]); }
+      }));
+      setCached('adSlides', slides);
+      setAdSlides(slides);
+    } catch (_) {}
   }, []);
 
   useFocusEffect(useCallback(() => {
@@ -120,16 +118,28 @@ export default function HomeScreen() {
       const names = (Array.isArray(data) ? data : [])
         .map((c) => (c && c.name ? String(c.name) : null))
         .filter(Boolean);
-      setCategories(['All', ...Array.from(new Set(names))]);
+      const next = ['All', ...Array.from(new Set(names))];
+      setCached('categories', next);
+      setCategories(next);
     } catch (_) {}
   };
 
   const fetchPrompts = useCallback(
     async (p = 1, reset = false, term = search) => {
+      const id = reset ? ++reqId.current : reqId.current;
+      // Search results cache nahi hote, sirf har category ka pehla page.
+      const key = p === 1 && !term.trim() ? `prompts:${category}` : null;
+      const saved = key ? getCached(key) : null;
       try {
         if (reset) {
-          setLoading(true);
+          refreshingList.current = true;
           setError('');
+          if (saved) {
+            setPrompts(saved.prompts);
+            setHasMore(1 < saved.pages);
+            setPage(1);
+          }
+          setLoading(!saved);
         } else {
           setLoadingMore(true);
         }
@@ -142,6 +152,8 @@ export default function HomeScreen() {
           },
         });
         const list = data && Array.isArray(data.prompts) ? data.prompts : [];
+        if (key) setCached(key, { prompts: list, pages: data.pages || 1 });
+        if (id !== reqId.current) return;
         if (reset || p === 1) {
           setPrompts(list);
         } else {
@@ -155,15 +167,29 @@ export default function HomeScreen() {
         setHasMore(p < (data.pages || 1));
         setPage(p);
       } catch (e) {
-        setError(e.message || 'Failed to load');
+        if (id === reqId.current) setError(e.message || 'Failed to load');
       } finally {
-        setLoading(false);
         setLoadingMore(false);
-        setRefreshing(false);
+        if (id === reqId.current) {
+          if (reset) refreshingList.current = false;
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
     },
     [category, search]
   );
+
+  // App wapas khulne par list chupchap update hoti hai (sirf jab user pehle page par ho).
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && page === 1 && !search.trim()) {
+        fetchPrompts(1, true);
+        fetchCategories();
+      }
+    });
+    return () => sub.remove();
+  }, [page, search, fetchPrompts]);
 
   useEffect(() => {
     fetchCategories();
@@ -181,7 +207,7 @@ export default function HomeScreen() {
   const onSearch = () => fetchPrompts(1, true);
 
   const loadMore = useCallback(() => {
-    if (!loadingMore && hasMore && !loading) {
+    if (!loadingMore && hasMore && !loading && !refreshingList.current) {
       fetchPrompts(page + 1, false);
     }
   }, [loadingMore, hasMore, loading, page, fetchPrompts]);
@@ -199,7 +225,9 @@ export default function HomeScreen() {
 
   const openDetail = useCallback(
     (item) => {
-      if (item?._id) router.push('/detail/' + item._id);
+      if (!item?._id) return;
+      setCached(`prompt:${item._id}`, item, { persist: false });
+      router.push('/detail/' + item._id);
     },
     [router]
   );
@@ -239,7 +267,7 @@ export default function HomeScreen() {
           {ownGroups.map((group, i) => (
             <TouchableOpacity key={group.batchKey} style={styles.homeStoryItem} onPress={() => openStory(group)} activeOpacity={0.85}>
               <View style={[styles.homeStoryRing, styles.homeStoryRingActive]}>
-                <Image source={{ uri: group.cover.imageUrl }} style={styles.homeStoryImage} resizeMode="cover" />
+                <Image source={{ uri: group.cover.imageUrl }} style={styles.homeStoryImage} contentFit="cover" />
                 {group.slides.length > 1 && <View style={styles.homeStoryBadge}><Text style={styles.homeStoryBadgeText}>{group.slides.length}</Text></View>}
               </View>
               <Text style={styles.homeStoryLabel} numberOfLines={1}>{ownGroups.length > 1 ? `Story ${ownGroups.length - i}` : 'Your story'}</Text>
@@ -248,7 +276,7 @@ export default function HomeScreen() {
           {adSlides.length > 0 && (
             <TouchableOpacity key="sponsored" style={styles.homeStoryItem} onPress={openAd} activeOpacity={0.85}>
               <View style={[styles.homeStoryRing, styles.homeStoryRingAd]}>
-                <Image source={{ uri: adSlides[0].imageUrl }} style={styles.homeStoryImage} resizeMode="cover" />
+                <Image source={{ uri: adSlides[0].imageUrl }} style={styles.homeStoryImage} contentFit="cover" />
                 <View style={styles.adTag}><Text style={styles.adTagText}>Ad</Text></View>
               </View>
               <Text style={styles.homeStoryLabel} numberOfLines={1}>Sponsored</Text>
@@ -257,7 +285,7 @@ export default function HomeScreen() {
           {otherGroups.map((group) => (
             <TouchableOpacity key={group.ownerId} style={styles.homeStoryItem} onPress={() => openStory(group)} activeOpacity={0.85}>
               <View style={[styles.homeStoryRing, styles.homeStoryRingActive]}>
-                <Image source={{ uri: group.cover.imageUrl }} style={styles.homeStoryImage} resizeMode="cover" />
+                <Image source={{ uri: group.cover.imageUrl }} style={styles.homeStoryImage} contentFit="cover" />
                 {group.slides.length > 1 && <View style={styles.homeStoryBadge}><Text style={styles.homeStoryBadgeText}>{group.slides.length}</Text></View>}
               </View>
               <Text style={styles.homeStoryLabel} numberOfLines={1}>{group.owner?.name || 'Creator'}</Text>

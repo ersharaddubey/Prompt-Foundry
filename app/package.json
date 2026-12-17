@@ -30,6 +30,7 @@
     "expo-device": "~59.0.0",
     "expo-file-system": "~59.0.2",
     "expo-font": "~59.0.1",
+    "expo-image": "~59.0.2",
     "expo-image-manipulator": "~59.0.0",
     "expo-image-picker": "~59.0.1",
     "expo-linear-gradient": "~59.0.0",

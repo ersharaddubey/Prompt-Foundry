@@ -1,9 +1,7 @@
 import * as Sentry from '@sentry/react-native';
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-  View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView,
-  Image, ActivityIndicator, Alert, Platform, Modal, Share,
-} from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Alert, Platform, Modal, Share } from 'react-native';
+import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -16,6 +14,7 @@ import * as SecureStore from 'expo-secure-store';
 import { saveGenerationHistory } from '../utils/generationFeatures';
 import { WebView } from 'react-native-webview';
 import api from '../api/client';
+import { getCached, setCached } from '../utils/cache';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
 import { showInterstitial } from '../utils/appaloo';
@@ -38,7 +37,7 @@ export default function GenerateScreen() {
   const [browserVisible, setBrowserVisible] = useState(false);
   const [browserUrl, setBrowserUrl] = useState('');
   const [browserLoading, setBrowserLoading] = useState(true);
-  const [stylePresets, setStylePresets] = useState([]);
+  const [stylePresets, setStylePresets] = useState(() => getCached('styles') || []);
   const [selectedStyleId, setSelectedStyleId] = useState('');
 
   useEffect(() => {
@@ -51,9 +50,10 @@ export default function GenerateScreen() {
     (async () => {
       try {
         const { data } = await api.get('/styles');
-        if (!cancelled) setStylePresets(Array.isArray(data?.items) ? data.items : []);
+        const next = Array.isArray(data?.items) ? data.items : [];
+        setCached('styles', next);
+        if (!cancelled) setStylePresets(next);
       } catch (_) {
-        if (!cancelled) setStylePresets([]);
       }
     })();
     return () => { cancelled = true; };
@@ -376,7 +376,7 @@ export default function GenerateScreen() {
         {result && (
           <View style={styles.resultWrap}>
             <Text style={styles.resultTitle}>Your generated image</Text>
-            <Image source={{ uri: result }} style={styles.resultImg} resizeMode="contain" />
+            <Image source={{ uri: result }} style={styles.resultImg} contentFit="contain" />
             <TouchableOpacity style={styles.shareBtn} onPress={() => shareResult(result)}>
               <Text style={styles.shareBtnText}>Share image</Text>
             </TouchableOpacity>

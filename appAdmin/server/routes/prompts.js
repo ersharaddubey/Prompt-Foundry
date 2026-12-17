@@ -121,6 +121,8 @@ router.get('/', async (req, res) => {
       .limit(parseInt(limit));
     const total = await Prompt.countDocuments(query);
 
+    // Vercel CDN: 60s fresh, fir purana turant dekar background me update.
+    res.set('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=600');
     res.json({
       prompts,
       total,

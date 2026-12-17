@@ -1,20 +1,12 @@
 import React, { useState, useCallback } from 'react';
-import {
-  View,
-  Text,
-  FlatList,
-  StyleSheet,
-  ActivityIndicator,
-  TouchableOpacity,
-  Image,
-  RefreshControl,
-  Dimensions,
-} from 'react-native';
+import { View, Text, FlatList, StyleSheet, ActivityIndicator, TouchableOpacity, RefreshControl, Dimensions } from 'react-native';
+import { Image } from 'expo-image';
 import { useRouter, useFocusEffect } from 'expo-router';
 import AdBanner from '../components/AdBanner';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api from '../api/client';
+import { getCached, setCached, userKey } from '../utils/cache';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
 
@@ -26,8 +18,8 @@ export default function FavoritesScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const [isFocused, setIsFocused] = useState(false);
-  const [prompts, setPrompts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [prompts, setPrompts] = useState(() => getCached(userKey(user?._id, 'favorites')) || []);
+  const [loading, setLoading] = useState(() => !getCached(userKey(user?._id, 'favorites')));
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
@@ -38,9 +30,11 @@ export default function FavoritesScreen() {
     }
     try {
       const { data } = await api.get('/user/favorites');
-      setPrompts(Array.isArray(data) ? data : []);
+      const next = Array.isArray(data) ? data : [];
+      setCached(userKey(user._id, 'favorites'), next);
+      setPrompts(next);
     } catch (e) {
-      setPrompts([]);
+      if (!getCached(userKey(user._id, 'favorites'))) setPrompts([]);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -50,7 +44,9 @@ export default function FavoritesScreen() {
   useFocusEffect(
     useCallback(() => {
       setIsFocused(true);
-      setLoading(true);
+      const saved = getCached(userKey(user?._id, 'favorites'));
+      setPrompts(saved || []);
+      setLoading(!saved);
       load();
       return () => setIsFocused(false);
     }, [load])

@@ -1,6 +1,7 @@
 import AdBanner from '../components/AdBanner';
 import React, { useState } from 'react';
-import { View, Text, Image, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Alert } from 'react-native';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -77,7 +78,7 @@ export default function ImageEditorScreen() {
           <Ionicons name="cloud-upload-outline" size={24} color={COLORS.primary} />
           <Text style={styles.chooseText}>{source ? 'Choose a different image' : 'Choose image from device'}</Text>
         </TouchableOpacity>
-        {source && <Image source={{ uri: source.uri }} style={styles.preview} resizeMode="contain" />}
+        {source && <Image source={{ uri: source.uri }} style={styles.preview} contentFit="contain" />}
         <Text style={styles.section}>Choose an edit</Text>
         {OPERATIONS.map((item) => (
           <TouchableOpacity key={item.id} style={[styles.option, operation === item.id && styles.optionActive]} onPress={() => setOperation(item.id)}>
@@ -96,7 +97,7 @@ export default function ImageEditorScreen() {
         {result?.imageUrl && (
           <View style={styles.result}>
             <Text style={styles.section}>Edited image</Text>
-            <Image source={{ uri: result.imageUrl }} style={styles.preview} resizeMode="contain" />
+            <Image source={{ uri: result.imageUrl }} style={styles.preview} contentFit="contain" />
             <TouchableOpacity style={styles.openGallery} onPress={() => router.push('/gallery')}>
               <Text style={styles.applyText}>Open Gallery</Text>
             </TouchableOpacity>

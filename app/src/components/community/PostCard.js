@@ -1,5 +1,6 @@
 import React, { memo, useRef, useState } from 'react';
-import { View, Text, Image, TouchableOpacity, TouchableWithoutFeedback, Animated, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, TouchableWithoutFeedback, Animated, StyleSheet } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import Avatar from '../Avatar';
 import { COLORS } from '../../constants/config';
@@ -63,7 +64,7 @@ function PostCard({ item, rank, rankIcon, badge, onLike, onSave, onComment, onRe
 
       <TouchableWithoutFeedback onPress={onImagePress}>
         <View style={styles.imageWrap}>
-          <Image source={{ uri: item.imageUrl }} style={styles.image} resizeMode="cover" />
+          <Image source={{ uri: item.imageUrl }} style={styles.image} contentFit="cover" />
           {!!rank && (
             <View style={styles.rank}>
               <Ionicons name={rankIcon || 'flame'} size={12} color={COLORS.text} />

@@ -1,11 +1,13 @@
 import AdBanner from '../components/AdBanner';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Image, FlatList, ScrollView, TouchableOpacity, StyleSheet, TextInput, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, FlatList, ScrollView, TouchableOpacity, StyleSheet, TextInput, Alert, ActivityIndicator } from 'react-native';
+import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import api from '../api/client';
+import { getCached, setCached, userKey } from '../utils/cache';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
 import PostCard from '../components/community/PostCard';
@@ -37,8 +39,8 @@ export default function CommunityScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
-  const [featured, setFeatured] = useState([]);
-  const [newCreators, setNewCreators] = useState([]);
+  const [featured, setFeatured] = useState(() => getCached('creators:featured') || []);
+  const [newCreators, setNewCreators] = useState(() => getCached('creators:new') || []);
   const [commentsFor, setCommentsFor] = useState(null);
   const [toast, setToast] = useState('');
 
@@ -78,6 +80,7 @@ export default function CommunityScreen() {
   }, []);
 
   const creatorFilterId = creatorFilter?._id;
+  const feedKey = creatorFilterId ? null : userKey(userId, mode === 'feed' ? `community:feed:${section}` : `community:${mode}`);
   const fetchPage = useCallback(async (targetPage) => {
     if (mode === 'mine') {
       const { data } = await api.get('/community/mine');
@@ -99,6 +102,7 @@ export default function CommunityScreen() {
     try {
       const res = await fetchPage(1);
       if (id !== reqId.current) return;
+      if (feedKey) setCached(feedKey, res);
       setItems((res.items || []).map(normalize));
       setPage(1);
       setHasMore(!!res.hasMore);
@@ -111,22 +115,27 @@ export default function CommunityScreen() {
     } finally {
       if (id === reqId.current) { setLoading(false); setRefreshing(false); }
     }
-  }, [fetchPage, normalize]);
+  }, [fetchPage, normalize, feedKey]);
 
   const loadCreators = useCallback(async () => {
     const [feat, fresh] = await Promise.all([
-      api.get('/community/creators', { params: { type: 'featured', limit: 12 } }).then((r) => r.data?.items || [], () => []),
-      api.get('/community/creators', { params: { type: 'new', limit: 12 } }).then((r) => r.data?.items || [], () => []),
+      api.get('/community/creators', { params: { type: 'featured', limit: 12 } }).then((r) => r.data?.items || [], () => null),
+      api.get('/community/creators', { params: { type: 'new', limit: 12 } }).then((r) => r.data?.items || [], () => null),
     ]);
-    setFeatured(feat);
-    setNewCreators(fresh);
+    if (feat) { setCached('creators:featured', feat); setFeatured(feat); }
+    if (fresh) { setCached('creators:new', fresh); setNewCreators(fresh); }
   }, []);
 
   useEffect(() => {
     if (mode === 'share') return;
-    setItems([]);
+    const saved = feedKey ? getCached(feedKey) : null;
+    setItems((saved?.items || []).map(normalize));
+    setHasMore(!!saved?.hasMore);
+    setPage(1);
+    setError('');
+    setLoading(!saved);
     loadedAt.current = Date.now();
-    load();
+    load({ silent: !!saved });
   }, [mode, section, creatorFilter?._id, userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { loadCreators(); }, [loadCreators, userId]);

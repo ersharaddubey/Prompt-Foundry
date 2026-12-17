@@ -22,6 +22,7 @@ import { AVATARS, AVATAR_PREFIX, parseAvatar } from '../constants/avatars';
 import { useAuth } from '../context/AuthContext';
 import { loadProgress } from '../utils/doorProgress';
 import api from '../api/client';
+import { getCached, setCached, userKey } from '../utils/cache';
 import { COLORS, API_URL } from '../constants/config';
 import { companionForLevel } from '../constants/profileCompanions';
 import { referralLink, PLAY_URL } from '../utils/referral';
@@ -42,7 +43,7 @@ export default function ProfileScreen() {
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [creatorStats, setCreatorStats] = useState({ images: 0, saved: 0, loading: true });
+  const [creatorStats, setCreatorStats] = useState(() => getCached(userKey(user?._id, 'stats')) || { images: 0, saved: 0, loading: true });
 
   useEffect(() => {
     let active = true;
@@ -52,7 +53,9 @@ export default function ProfileScreen() {
       api.get('/user/favorites'),
     ]).then(([gallery, favorites]) => {
       if (!active) return;
-      setCreatorStats({ images: Number(gallery.data?.total ?? gallery.data?.items?.length ?? 0), saved: Array.isArray(favorites.data) ? favorites.data.length : 0, loading: false });
+      const stats = { images: Number(gallery.data?.total ?? gallery.data?.items?.length ?? 0), saved: Array.isArray(favorites.data) ? favorites.data.length : 0, loading: false };
+      setCached(userKey(user._id, 'stats'), stats);
+      setCreatorStats(stats);
     }).catch(() => { if (active) setCreatorStats((s) => ({ ...s, loading: false })); });
     return () => { active = false; };
   }, [user]);
@@ -411,21 +414,6 @@ export default function ProfileScreen() {
         >
           <Ionicons name="information-circle-outline" size={22} color={COLORS.primary} />
           <Text style={styles.menuText}>About</Text>
-          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.menuItem}
-          onPress={() =>
-            Alert.alert(
-              'Rate the app',
-              'Enjoying Prompt Foundry? A short rating helps more creators find us.',
-              [{ text: 'OK' }]
-            )
-          }
-        >
-          <Ionicons name="star-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>Rate App</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 

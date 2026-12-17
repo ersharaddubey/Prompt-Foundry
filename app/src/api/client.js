@@ -7,7 +7,11 @@ const api = axios.create({
   timeout: 30000,
 });
 
+// Public lists bina token ke jaati hain, taaki Vercel CDN se turant mil sakein.
+const PUBLIC_GETS = ['/prompts', '/categories'];
+
 api.interceptors.request.use(async (config) => {
+  if (config.method === 'get' && PUBLIC_GETS.includes(config.url)) return config;
   try {
     const token = await SecureStore.getItemAsync('token');
     if (token) {

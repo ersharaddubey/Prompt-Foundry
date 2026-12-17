@@ -1,5 +1,5 @@
 import React from 'react';
-import { View } from 'react-native';
+import { AppState, View } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -7,7 +7,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as Sentry from '@sentry/react-native';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
-import AppLoader from '../src/components/AppLoader';
+import { hydrateCache } from '../src/utils/cache';
+import { prefetchAll } from '../src/utils/prefetch';
 import { COLORS } from '../src/constants/config';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -20,17 +21,25 @@ Sentry.init({
 });
 
 
-function LaunchGate() {
-  const { loading } = useAuth();
-  const [minDone, setMinDone] = React.useState(false);
-  const [gone, setGone] = React.useState(false);
+// Session aur saved data padhte hi app khul jata hai, koi forced loader nahi.
+function AppGate({ children }) {
+  const { loading, user } = useAuth();
+  const [cacheReady, setCacheReady] = React.useState(false);
+  const ready = !loading && cacheReady;
+
   React.useEffect(() => {
-    SplashScreen.hideAsync().catch(() => {});
-    const t = setTimeout(() => setMinDone(true), 1600);
-    return () => clearTimeout(t);
+    hydrateCache().finally(() => setCacheReady(true));
   }, []);
-  if (gone) return null;
-  return <AppLoader visible={loading || !minDone} onHidden={() => setGone(true)} />;
+
+  React.useEffect(() => {
+    if (!ready) return undefined;
+    SplashScreen.hideAsync().catch(() => {});
+    prefetchAll(user?._id);
+    const sub = AppState.addEventListener('change', (state) => state === 'active' && prefetchAll(user?._id));
+    return () => sub.remove();
+  }, [ready, user?._id]);
+
+  return ready ? children : null;
 }
 
 function RootLayout() {
@@ -38,6 +47,7 @@ function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <AuthProvider>
+          <AppGate>
           <View style={{ flex: 1, backgroundColor: COLORS.bg }}>
           <StatusBar style="light" />
           <Stack
@@ -62,8 +72,8 @@ function RootLayout() {
             <Stack.Screen name="login" options={{ presentation: 'modal' }} />
             <Stack.Screen name="forgot-password" options={{ presentation: 'modal' }} />
           </Stack>
-          <LaunchGate />
           </View>
+          </AppGate>
         </AuthProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

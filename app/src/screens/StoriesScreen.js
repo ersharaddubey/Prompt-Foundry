@@ -1,11 +1,13 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { View, Text, Image, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, TextInput, Modal, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, TextInput, Modal, ScrollView } from 'react-native';
+import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../api/client';
+import { activeStories, getCached, setCached, userKey } from '../utils/cache';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
 import { groupStoriesForViewer, ownerIdOf, timeLeft, MAX_STORY_IMAGES } from '../utils/storyGroups';
@@ -17,8 +19,8 @@ export default function StoriesScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const [stories, setStories] = useState([]);
-  const [gallery, setGallery] = useState([]);
+  const [stories, setStories] = useState(() => activeStories(getCached(userKey(user?._id, 'stories'))));
+  const [gallery, setGallery] = useState(() => getCached(userKey(user?._id, 'gallery')) || []);
   const [people, setPeople] = useState([]);
   // Everything chosen for the next Story, in order. Phone and Gallery images can be mixed.
   const [picked, setPicked] = useState([]);
@@ -29,7 +31,7 @@ export default function StoriesScreen() {
   const [creating, setCreating] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [progressText, setProgressText] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !getCached(userKey(user?._id, 'stories')));
   const [viewer, setViewer] = useState(null); // { ownerId, slides, index }
   const myId = String(user?._id || '');
   const groups = useMemo(() => groupStoriesForViewer(stories, myId).all, [stories, myId]);
@@ -41,14 +43,22 @@ export default function StoriesScreen() {
         api.get('/stories'),
         api.get('/generate/gallery', { params: { page: 1, limit: 60 } }),
       ]);
+      setCached(userKey(user._id, 'stories'), storyRes.data?.items || []);
+      setCached(userKey(user._id, 'gallery'), galleryRes.data?.items || []);
       setStories(storyRes.data?.items || []);
       setGallery(galleryRes.data?.items || []);
     } catch (e) {
-      Alert.alert('Stories unavailable', e.response?.data?.message || e.message);
+      if (!getCached(userKey(user._id, 'stories'))) Alert.alert('Stories unavailable', e.response?.data?.message || e.message);
     } finally { setLoading(false); }
   }, [user?._id]);
 
-  useFocusEffect(useCallback(() => { setLoading(true); load(); }, [load]));
+  useFocusEffect(useCallback(() => {
+    const saved = getCached(userKey(user?._id, 'stories'));
+    setStories(activeStories(saved));
+    setGallery(getCached(userKey(user?._id, 'gallery')) || []);
+    setLoading(!saved);
+    load();
+  }, [load]));
 
   // ---------- choosing images ----------
   const choosePhoneImages = async () => {
@@ -213,7 +223,7 @@ export default function StoriesScreen() {
               const count = group.slides.length;
               return (
                 <TouchableOpacity key={group.batchKey} style={[styles.storyTile, index === 0 && styles.storyTileFeature]} onPress={() => openGroup(group)} activeOpacity={0.9}>
-                  <Image source={{ uri: group.cover.imageUrl }} style={styles.storyTileImage} resizeMode="cover" />
+                  <Image source={{ uri: group.cover.imageUrl }} style={styles.storyTileImage} contentFit="cover" />
                   <View style={styles.storyTileShade} />
                   {count > 1 && <View style={styles.tileSegments}>
                     {group.slides.slice(0, MAX_STORY_IMAGES).map((s) => <View key={String(s._id)} style={styles.tileSegment} />)}
@@ -247,7 +257,7 @@ export default function StoriesScreen() {
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pickedRow}>
                 {picked.map((item, i) => (
                   <View key={item.key} style={styles.pickedItem}>
-                    <Image source={{ uri: item.uri }} style={styles.pickedImage} resizeMode="cover" />
+                    <Image source={{ uri: item.uri }} style={styles.pickedImage} contentFit="cover" />
                     <View style={styles.pickedNumber}><Text style={styles.pickedNumberText}>{i + 1}</Text></View>
                     <TouchableOpacity style={styles.pickedRemove} onPress={() => removePicked(item.key)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                       <Ionicons name="close" size={14} color={COLORS.onPrimary} />
@@ -264,7 +274,7 @@ export default function StoriesScreen() {
                 const on = idx >= 0;
                 return (
                   <TouchableOpacity key={String(item._id)} onPress={() => toggleGalleryImage(item)} style={[styles.imagePick, on && styles.imageSelected]} activeOpacity={0.85}>
-                    <Image source={{ uri: item.imageUrl }} style={styles.pickImage} resizeMode="cover" />
+                    <Image source={{ uri: item.imageUrl }} style={styles.pickImage} contentFit="cover" />
                     {on && <View style={styles.pickOrder}><Text style={styles.pickOrderText}>{idx + 1}</Text></View>}
                   </TouchableOpacity>
                 );
