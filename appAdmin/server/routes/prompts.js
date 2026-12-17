@@ -247,16 +247,24 @@ router.post('/bulk-delete', adminGuard, async (req, res) => {
 });
 
 
-// Community face: any logged-in user can refresh the main prompt image (e.g. after sharing a public Story).
+// Community face: only if this user owns a gallery image that was generated FROM this prompt.
 router.post('/:id/community-face', protect, async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid prompt id' });
     const imageUrl = String(req.body?.imageUrl || '').trim();
-    if (!imageUrl.startsWith('https://')) return res.status(400).json({ message: 'A valid https image URL is required.' });
-    // Only allow images the user already has in their Prompt Foundry gallery.
-    const owned = await GeneratedImage.findOne({ user: req.user._id, imageUrl }).select('_id').lean();
+    if (!imageUrl.startsWith('https://') && !imageUrl.startsWith('http://')) {
+      return res.status(400).json({ message: 'A valid image URL is required.' });
+    }
+    // Must be this user's gallery image AND linked to THIS catalog prompt.
+    const owned = await GeneratedImage.findOne({
+      user: req.user._id,
+      imageUrl,
+      sourcePromptId: req.params.id,
+    }).select('_id imageUrl sourcePromptId expiresAt').lean();
     if (!owned) {
-      return res.status(400).json({ message: 'Image must come from your Prompt Foundry Gallery.' });
+      return res.status(400).json({
+        message: 'Image must be in your gallery and must have been created from this same prompt.',
+      });
     }
     const prompt = await Prompt.findByIdAndUpdate(
       req.params.id,
@@ -264,7 +272,14 @@ router.post('/:id/community-face', protect, async (req, res) => {
       { new: true }
     );
     if (!prompt) return res.status(404).json({ message: 'Prompt not found' });
-    res.json({ ok: true, prompt: { _id: prompt._id, imageUrl: prompt.imageUrl, title: prompt.title } });
+    // Personal gallery copy expires in 24h; the prompt keeps the public face permanently.
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    await GeneratedImage.updateOne({ _id: owned._id }, { $set: { expiresAt } });
+    res.json({
+      ok: true,
+      prompt: { _id: prompt._id, imageUrl: prompt.imageUrl, title: prompt.title },
+      galleryExpiresAt: expiresAt,
+    });
   } catch (error) {
     res.status(500).json({ message: error.message || 'Could not update prompt image.' });
   }
