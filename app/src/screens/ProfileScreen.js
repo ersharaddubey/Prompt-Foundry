@@ -35,6 +35,7 @@ export default function ProfileScreen() {
   const bottomPad = 70 + Math.max(insets.bottom, Platform.OS === 'android' ? 16 : 8);
 
   const [editOpen, setEditOpen] = useState(false);
+  const [creditsOpen, setCreditsOpen] = useState(false);
   const [editProfileId, setEditProfileId] = useState('');
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [editName, setEditName] = useState('');
@@ -108,18 +109,6 @@ export default function ProfileScreen() {
     Share.share({
       message: `Prompt Foundry 🎨 ${referralLink(code)}`,
     });
-  };
-
-  const showCredits = () => {
-    const minutes = Math.ceil(adFreeMsLeft(user) / 60000);
-    const status = minutes
-      ? `Ad-free time left: ${Math.floor(minutes / 60)}h ${minutes % 60}m`
-      : 'Ads are currently on.';
-    Alert.alert(
-      'Credits',
-      `${status}\n\nInvite a friend: when they install the app from your link and create their first account, you get 24 credits = 24 hours without ads. It starts automatically.`,
-      [{ text: 'Close', style: 'cancel' }, { text: 'Invite', onPress: inviteFriends }]
-    );
   };
 
   const rateApp = () =>
@@ -395,7 +384,7 @@ export default function ProfileScreen() {
 
         <TouchableOpacity
           style={styles.menuItem}
-          onPress={showCredits}
+          onPress={() => setCreditsOpen(true)}
         >
           <Ionicons name="diamond-outline" size={22} color={COLORS.primary} />
           <Text style={styles.menuText}>Credits & Usage</Text>
@@ -484,6 +473,43 @@ export default function ProfileScreen() {
         </View>
       </Modal>
 
+      <Modal visible={creditsOpen} animationType="slide" transparent onRequestClose={() => setCreditsOpen(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { maxHeight: '85%', paddingBottom: Math.max(insets.bottom, 16) }]}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Credits & Usage</Text>
+              <TouchableOpacity onPress={() => setCreditsOpen(false)}>
+                <Ionicons name="close" size={24} color={COLORS.muted} />
+              </TouchableOpacity>
+            </View>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              <Text style={styles.inputLabel}>Ad-free time</Text>
+              <Text style={styles.modalTitle}>
+                {adFreeMsLeft(user)
+                  ? `${Math.floor(Math.ceil(adFreeMsLeft(user) / 60000) / 60)}h ${Math.ceil(adFreeMsLeft(user) / 60000) % 60}m left`
+                  : 'Ads are on'}
+              </Text>
+              <Text style={styles.inputLabel}>Rules</Text>
+              {[
+                'Apna link dost ko bhejein.',
+                'Dost link par click karke app download kare.',
+                'Us install par naye email se pehla account banaye.',
+                'Aapko 24 credit = 24 ghante bina ads, turant shuru.',
+                'Bacha hua time ho to naye 24 ghante usme jud jaate hain.',
+                'Logout karke dusra account banane par reward nahi milta.',
+                'Referral abhi sirf Android par chalta hai.',
+              ].map((rule, index) => (
+                <Text key={rule} style={styles.ruleText}>{`${index + 1}. ${rule}`}</Text>
+              ))}
+              <Text style={styles.inputLabel}>Your refer link</Text>
+              <Text style={styles.emailReadonly} selectable>{referralLink(user.profileId)}</Text>
+              <TouchableOpacity style={styles.saveBtn} onPress={inviteFriends}>
+                <Text style={styles.saveBtnText}>Share link</Text>
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
       <Modal visible={editOpen} animationType="slide" transparent onRequestClose={() => setEditOpen(false)}>
         <View style={styles.modalOverlay}>
           <View style={[styles.modalCard, { paddingBottom: Math.max(insets.bottom, 16) }]}>
@@ -698,6 +724,7 @@ const styles = StyleSheet.create({
   modalTitle: { color: COLORS.text, fontSize: 18, fontWeight: '700' },
   modalAvatarWrap: { alignItems: 'center', marginBottom: 20 },
   changePhotoText: { color: COLORS.primary, fontSize: 13, fontWeight: '600', marginTop: 8 },
+  ruleText: { color: COLORS.text, fontSize: 14, lineHeight: 21, marginBottom: 6 },
   inputLabel: { color: COLORS.muted, fontSize: 12, fontWeight: '600', marginBottom: 6, marginTop: 10 },
   input: {
     backgroundColor: COLORS.cardStrong, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12,
