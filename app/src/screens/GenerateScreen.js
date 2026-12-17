@@ -13,14 +13,13 @@ import * as Clipboard from 'expo-clipboard';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as MediaLibrary from 'expo-media-library';
 import * as SecureStore from 'expo-secure-store';
-import { STYLE_PRESETS, saveGenerationHistory } from '../utils/generationFeatures';
+import { saveGenerationHistory } from '../utils/generationFeatures';
 import { WebView } from 'react-native-webview';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
 import { showInterstitial } from '../utils/appaloo';
 
-const RATIOS = ['1:1', '3:4', '4:3', '9:16', '16:9'];
 const EXTERNAL_PROVIDERS = ['Grok', 'Gemini', 'ChatGPT Images', 'Bing Image Creator', 'Adobe Firefly', 'Leonardo AI', 'Ideogram', 'Krea', 'Canva AI', 'Playground'];import { completeDoor } from '../utils/doorProgress';
 
 export default function GenerateScreen() {
@@ -29,8 +28,7 @@ export default function GenerateScreen() {
   const params = useLocalSearchParams();
   const { user } = useAuth();
   const [prompt, setPrompt] = useState('');
-  const [selectedStyle, setSelectedStyle] = useState('');
-  const [ratio, setRatio] = useState('3:4');
+  const ratio = '3:4'; // metadata only; size is chosen inside the external LLM
   const [queueMessage, setQueueMessage] = useState('');
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
@@ -340,29 +338,6 @@ export default function GenerateScreen() {
           onChangeText={setPrompt}
           textAlignVertical="top"
         />
-        <Text style={styles.label}>Style presets</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
-          {STYLE_PRESETS.map((style) => (
-            <TouchableOpacity key={style.id} style={[styles.ratioChip, selectedStyle === style.id && styles.ratioActive]} onPress={() => {
-              setSelectedStyle(style.id);
-              setPrompt((current) => {
-                const previous = STYLE_PRESETS.find((item) => item.id === selectedStyle);
-                const cleaned = previous?.suffix ? current.replace(previous.suffix, '').trim() : current;
-                return [cleaned, style.suffix].filter(Boolean).join(' ');
-              });
-            }}>
-              <Text style={[styles.ratioText, selectedStyle === style.id && styles.ratioTextActive]}>{style.label}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-        <Text style={styles.label}>Aspect ratio</Text>
-        <View style={styles.ratioRow}>
-          {RATIOS.map((item) => (
-            <TouchableOpacity key={item} style={[styles.ratioChip, ratio === item && styles.ratioActive]} onPress={() => setRatio(item)}>
-              <Text style={[styles.ratioText, ratio === item && styles.ratioTextActive]}>{item}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
 
         {!!error && <View style={styles.errorBox}><Text style={styles.errorText}>{error}</Text></View>}
         {!!queueMessage && <Text style={styles.queueMessage}>{queueMessage}</Text>}

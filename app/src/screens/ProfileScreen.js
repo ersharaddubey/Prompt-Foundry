@@ -292,12 +292,6 @@ export default function ProfileScreen() {
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/image-editor')}>
-          <Ionicons name="color-wand-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>Image Editor</Text>
-          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
-        </TouchableOpacity>
-
         <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/generation-history')}>
           <Ionicons name="time-outline" size={22} color={COLORS.primary} />
           <Text style={styles.menuText}>Generation History</Text>
