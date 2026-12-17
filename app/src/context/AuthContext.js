@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import api, { setUnauthorizedHandler } from '../api/client';
-import { Alert } from 'react-native';
+import { Alert, AppState } from 'react-native';
+import { deviceId } from '../utils/referral';
 
 const AuthContext = createContext(null);
 
@@ -44,6 +45,18 @@ export function AuthProvider({ children }) {
     return () => setUnauthorizedHandler(null);
   }, []);
 
+  // Referral rewards arrive while the app is closed or in the background.
+  useEffect(() => {
+    if (!user?._id) return undefined;
+    const refresh = () =>
+      api.get('/auth/me')
+        .then(({ data }) => updateUser({ credits: data.credits, adFreeUntil: data.adFreeUntil }))
+        .catch(() => {});
+    refresh();
+    const sub = AppState.addEventListener('change', (state) => state === 'active' && refresh());
+    return () => sub.remove();
+  }, [user?._id]);
+
   const saveUser = async (data) => {
     setUser(data);
     await SecureStore.setItemAsync('user', JSON.stringify(data));
@@ -56,8 +69,8 @@ export function AuthProvider({ children }) {
     return data;
   };
 
-  const register = async (name, email, password) => {
-    const { data } = await api.post('/auth/register', { name, email, password });
+  const register = async (name, email, password, referralCode) => {
+    const { data } = await api.post('/auth/register', { name, email, password, referralCode, deviceId: await deviceId() });
     await saveUser(data);
     return data;
   };
@@ -72,6 +85,7 @@ export function AuthProvider({ children }) {
 
   const updateUser = async (partial) => {
     setUser((prev) => {
+      if (!prev) return prev;
       const next = { ...(prev || {}), ...partial };
       SecureStore.setItemAsync('user', JSON.stringify(next)).catch(() => {});
       return next;

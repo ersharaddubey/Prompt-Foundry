@@ -1,4 +1,4 @@
-import { CrossIndieBanner } from '@crossindie/react-native';
+import AdBanner from '../components/AdBanner';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Image, FlatList, ScrollView, TouchableOpacity, StyleSheet, TextInput, Alert, ActivityIndicator } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -294,7 +294,7 @@ export default function CommunityScreen() {
   const header = (
     <View>
       <View style={{ alignItems: 'center', paddingVertical: 6 }}>
-        <CrossIndieBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" visible />
+        <AdBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" visible />
       </View>
 
       {mode === 'feed' && !!creatorFilter && (

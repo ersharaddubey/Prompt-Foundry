@@ -37,6 +37,7 @@ const userSchema = new mongoose.Schema(
       type: Number,
       default: 0, // no free credits on register
     },
+    adFreeUntil: { type: Date, default: null },
     dailyCredits: {
       type: Number,
       default: 0,
