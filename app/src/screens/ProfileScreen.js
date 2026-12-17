@@ -261,6 +261,33 @@ export default function ProfileScreen() {
           </View>
         </View>
 
+        {/* ——— Challenges & Community ——— */}
+        <Text style={styles.menuSection}>Challenges & Community</Text>
+
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/doors')}>
+          <Ionicons name="calendar-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Blue Tick Challenge</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/hidden-side')}>
+          <Ionicons name="planet-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Your Hidden Side</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/community')}>
+          <Ionicons name="globe-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Creator Community</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/stories')}>
+          <Ionicons name="albums-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Stories</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
         <View style={styles.statsRow}>
           <TouchableOpacity style={[styles.statCard, { flex: 1 }]} onPress={() => router.push('/gallery')} activeOpacity={0.8}>
             <Ionicons name="images-outline" size={22} color={COLORS.primary} />
@@ -328,33 +355,6 @@ export default function ProfileScreen() {
         >
           <Ionicons name="people-outline" size={22} color={COLORS.primary} />
           <Text style={styles.menuText}>Followers & Following</Text>
-          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
-        </TouchableOpacity>
-
-        {/* ——— Challenges & Community ——— */}
-        <Text style={styles.menuSection}>Challenges & Community</Text>
-
-        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/doors')}>
-          <Ionicons name="calendar-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>Blue Tick Challenge</Text>
-          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/hidden-side')}>
-          <Ionicons name="planet-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>Your Hidden Side</Text>
-          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/community')}>
-          <Ionicons name="globe-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>Creator Community</Text>
-          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/stories')}>
-          <Ionicons name="albums-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>Stories</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
