@@ -229,7 +229,7 @@ export default function GenerateScreen() {
     function addImportButton(){
       if(!document.body || document.getElementById('pf-import-image')) return;
       var btn=document.createElement('button');btn.id='pf-import-image';btn.textContent='Use generated image in Prompt Foundry';
-      btn.style='position:fixed;z-index:2147483647;bottom:18px;left:5%;width:90%;padding:15px;border:0;border-radius:14px;background:#C9CED4;color:#0E1114;font-weight:700;font-size:14px;box-shadow:0 4px 18px #0008';
+      btn.style='position:fixed;z-index:2147483647;top:10px;bottom:auto;left:5%;width:90%;padding:11px;border:0;border-radius:14px;background:#C9CED4;color:#0E1114;font-weight:700;font-size:13px;box-shadow:0 4px 18px #0008';
       btn.onclick=function(){
         var imgs=Array.from(document.images).filter(function(im){var r=im.getBoundingClientRect();return im.src && r.width>180 && r.height>180 && r.bottom>0 && r.top<innerHeight;});
         imgs.sort(function(a,b){return (b.naturalWidth*b.naturalHeight)-(a.naturalWidth*a.naturalHeight);});
@@ -407,7 +407,7 @@ export default function GenerateScreen() {
                   </TouchableOpacity>
                 ))}
               </ScrollView>
-              <Text style={styles.providerFootnote}>External generators open inside this app. Sign in on their website, review the prompt, then use the bottom import button on the page to bring an image back.</Text>
+              <Text style={styles.providerFootnote}>External generators open inside this app. Sign in on their website, review the prompt, then use the import button at the top of the page to bring an image back.</Text>
             </View>
           </View>
         </Modal>
