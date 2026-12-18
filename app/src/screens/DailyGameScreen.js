@@ -154,7 +154,7 @@ export default function DailyGameScreen() {
         <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: insets.bottom + 24 }}>
           <View style={styles.statsRow}>
             <View style={styles.stat}><Text style={styles.statNum}>{state.streak}</Text><Text style={styles.statLabel}>Streak</Text></View>
-            <View style={styles.stat}><Text style={styles.statNum}>{state.bestStreak}</Text><Text style={styles.statLabel}>Best</Text></View>
+            <View style={styles.stat}><Text style={styles.statNum}>{`❄️${state.freezes || 0}`}</Text><Text style={styles.statLabel}>Freeze</Text></View>
             <View style={styles.stat}><Text style={styles.statNum}>{state.totalPoints}</Text><Text style={styles.statLabel}>Points</Text></View>
             <View style={styles.stat}><Text style={styles.statNum}>{state.perfectDays}</Text><Text style={styles.statLabel}>Perfect</Text></View>
           </View>
@@ -163,6 +163,11 @@ export default function DailyGameScreen() {
             <View style={styles.card}>
               <Text style={styles.question}>{state.streakAtRisk ? 'Keep your streak alive 🔥' : 'Ready?'}</Text>
               <Text style={styles.help}>{t.intro}</Text>
+              {state.freezesNeeded > 0 && (
+                <Text style={styles.notice}>{`❄️ You missed ${state.freezesNeeded === 1 ? 'a day' : `${state.freezesNeeded} days`}. Play today and ${state.freezesNeeded === 1 ? 'a freeze' : `${state.freezesNeeded} freezes`} will save your ${state.streak}-day streak.`}</Text>
+              )}
+              <Text style={styles.help}>{`Best streak: ${state.bestStreak}`}</Text>
+              <Text style={styles.help}>❄️ Streak Freeze: earn one every 7 streak days (max 2). It saves your streak if you miss a day, automatically.</Text>
               <Text style={styles.help}>Points: 10 per correct answer, speed bonus up to 20, streak bonus up to 14, and 10 for a perfect score.</Text>
               <TouchableOpacity style={styles.button} onPress={start}>
                 <Text style={styles.buttonText}>{t.start}</Text>
@@ -179,6 +184,9 @@ export default function DailyGameScreen() {
                   {`Answers ${result.breakdown.base} + Speed ${result.breakdown.speed} + Streak ${result.breakdown.streak}${result.breakdown.perfect ? ` + Perfect ${result.breakdown.perfect}` : ''}`}
                 </Text>
               )}
+              {result?.freezeSpent > 0 && <Text style={styles.notice}>{`❄️ ${result.freezeSpent} freeze${result.freezeSpent > 1 ? 's' : ''} used. Your streak is saved!`}</Text>}
+              {result?.freezeEarned > 0 && <Text style={styles.notice}>🎁 You earned a Streak Freeze for reaching a 7-day streak.</Text>}
+              {result?.streakLost > 0 && <Text style={[styles.notice, { color: COLORS.danger }]}>{`Your ${result.streakLost}-day streak ended. A new one starts today.`}</Text>}
               {result?.review?.map((r, i) => (
                 <Text key={r.id} style={[styles.help, { color: r.yours === r.right ? COLORS.success : COLORS.danger }]}>
                   {`${i + 1}. ${r.yours === r.right ? '✅' : '❌'} ${r.right}${r.yours && r.yours !== r.right ? `  (you: ${r.yours})` : r.yours ? '' : `  (${t.timeUp})`}`}
@@ -235,6 +243,7 @@ const styles = StyleSheet.create({
   big: { color: COLORS.text, fontSize: 40, fontWeight: '800', textAlign: 'center' },
   question: { color: COLORS.text, fontSize: 24, fontWeight: '700' },
   help: { color: COLORS.textSecondary, fontSize: 16, lineHeight: 24 },
+  notice: { color: COLORS.text, fontSize: 16, lineHeight: 24, fontWeight: '700' },
   dots: { flexDirection: 'row', gap: 6 },
   dot: { flex: 1, height: 6, borderRadius: 3, backgroundColor: COLORS.cardStrong },
   dotOn: { backgroundColor: COLORS.primary },

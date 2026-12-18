@@ -10,6 +10,8 @@ const dailyGameSchema = new mongoose.Schema({
   totalPoints: { type: Number, default: 0, min: 0, index: true },
   gamesPlayed: { type: Number, default: 0, min: 0 },
   perfectDays: { type: Number, default: 0, min: 0 },
+  freezes: { type: Number, default: 0, min: 0, max: 2 },
+  freezesUsed: { type: Number, default: 0, min: 0 },
   todayKey: { type: String, default: '', index: true },
   todayScore: { type: Number, default: 0 },
   todayCorrect: { type: Number, default: 0 },
