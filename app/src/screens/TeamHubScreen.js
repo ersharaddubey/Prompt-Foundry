@@ -32,6 +32,7 @@ import { referralLink, PLAY_URL } from '../utils/referral';
 import { getTeamRules } from '../constants/teamRules';
 import { CHALLENGE_LANGUAGES, useChallengeLang } from '../utils/challengeLang';
 import { getCached, setCached } from '../utils/cache';
+import { randomSquadName, cleanSquadName } from '../utils/teamNames';
 
 export default function TeamHubScreen() {
   const router = useRouter();
@@ -41,6 +42,7 @@ export default function TeamHubScreen() {
   const [tab, setTab] = useState(tabParam === 'manage' ? 'manage' : 'hub');
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
+  const [squadName, setSquadName] = useState(() => randomSquadName());
   const [teams, setTeams] = useState([]);
   const [progress, setProgress] = useState(null);
   // Rules pehle: user ne rules padh liye (persisted) tabhi Create/Join dikhega.
@@ -104,17 +106,20 @@ export default function TeamHubScreen() {
 
   const hasSquad = (teams || []).length > 0 || !!team;
 
-  const shareInvite = () => {
-    if (!team) return;
+  // Kisi bhi squad ko share karo (naam + code). Creator ka naam kabhi share nahi hota.
+  const shareSquad = (g) => {
+    if (!g) return;
     const link = referralLink(profileCode) || PLAY_URL;
+    const doors = g.opened ?? opened;
     Share.share({
       message:
-        `Join my Blue Tick squad "${team.name}"\n` +
-        `Code: ${team.code}\n` +
-        `${opened}/100 doors · shared progress\n` +
+        `Join my Blue Tick squad "${g.name}" 🔥\n` +
+        `Code: ${g.code}\n` +
+        `${doors}/100 doors · shared progress\n` +
         `Request to join — admin approves.\n${link}`,
     }).catch(() => {});
   };
+  const shareInvite = () => shareSquad(team);
 
   const rulesCard = (
     <View style={styles.card}>
@@ -147,7 +152,10 @@ export default function TeamHubScreen() {
         <Text style={styles.sectionCount}>{teams.length}</Text>
       </View>
       {teams.map((g) => (
-        <View key={g.id} style={styles.squadRow}>
+        <View key={g.id} style={[styles.squadRow, g.isActive && styles.squadRowActive]}>
+          <View style={styles.squadBadge}>
+            <Text style={styles.squadBadgeText}>{(g.name || '?').trim().charAt(0).toUpperCase()}</Text>
+          </View>
           <View style={{ flex: 1 }}>
             <View style={styles.rowBetween}>
               <Text style={styles.squadName} numberOfLines={1}>{g.name}</Text>
@@ -162,8 +170,17 @@ export default function TeamHubScreen() {
               {g.isAdmin ? ' · Admin' : ''}
             </Text>
           </View>
+          <TouchableOpacity
+            style={styles.shareIconBtn}
+            onPress={() => shareSquad(g)}
+            accessibilityLabel={`Share ${g.name}`}
+            hitSlop={8}
+          >
+            <Ionicons name="share-social-outline" size={18} color={COLORS.primary} />
+          </TouchableOpacity>
           <TouchableOpacity style={styles.smallBtn} onPress={() => playSquad(g)} disabled={busy}>
-            <Text style={styles.smallBtnText}>▶ Play</Text>
+            <Ionicons name="play" size={12} color={COLORS.onPrimary} />
+            <Text style={styles.smallBtnText}>Play</Text>
           </TouchableOpacity>
         </View>
       ))}
@@ -335,27 +352,53 @@ export default function TeamHubScreen() {
                 {/* Two big action cards */}
                     <View style={styles.actionCards}>
                       {/* CREATE */}
-                      <TouchableOpacity
-                        style={styles.createCard}
-                        disabled={busy}
-                        onPress={() =>
-                          run(() => createTeam(`${name}'s squad`), 'Squad created. Share the code!')
-                        }
-                        activeOpacity={0.9}
-                      >
+                      <View style={styles.createCard}>
                         <View style={styles.createIconCircle}>
                           <Ionicons name="add" size={28} color={COLORS.onPrimary} />
                         </View>
                         <Text style={styles.createTitle}>Create Squad</Text>
                         <Text style={styles.createSub}>
-                          Start a new team. You become Admin. Share code to invite friends.
+                          Naam khud rakho ya random Gen-Z naam lo. Aapka asli naam group me nahi dikhega.
                         </Text>
-                        <View style={styles.createCta}>
+
+                        <View style={styles.nameRow}>
+                          <TextInput
+                            style={styles.nameInput}
+                            placeholder="Squad name"
+                            placeholderTextColor={COLORS.placeholder}
+                            value={squadName}
+                            onChangeText={(t) => setSquadName(t.slice(0, 30))}
+                            maxLength={30}
+                            autoCorrect={false}
+                          />
+                          <TouchableOpacity
+                            style={styles.diceBtn}
+                            onPress={() => setSquadName(randomSquadName())}
+                            accessibilityLabel="Random squad name"
+                            hitSlop={8}
+                          >
+                            <Ionicons name="dice-outline" size={22} color={COLORS.primary} />
+                          </TouchableOpacity>
+                        </View>
+                        <Text style={styles.nameHint}>{cleanSquadName(squadName).length}/30 · 🎲 se random naam</Text>
+
+                        <TouchableOpacity
+                          style={[styles.createCta, (busy || cleanSquadName(squadName).length < 2) && { opacity: 0.5 }]}
+                          disabled={busy || cleanSquadName(squadName).length < 2}
+                          onPress={() =>
+                            run(async () => {
+                              const data = await createTeam(cleanSquadName(squadName));
+                              setSquadName(randomSquadName());
+                              return data;
+                            }, 'Squad created. Share the code!')
+                          }
+                          activeOpacity={0.9}
+                        >
                           <Text style={styles.createCtaText}>Create</Text>
                           <Ionicons name="arrow-forward" size={16} color={COLORS.onPrimary} />
-                        </View>
-                      </TouchableOpacity>
-    
+                        </TouchableOpacity>
+                      </View>
+
                       {/* JOIN */}
                       <View style={styles.joinCard}>
                         <View style={styles.joinHeader}>
@@ -889,7 +932,68 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingVertical: 6,
+    padding: 10,
+    marginTop: 8,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  squadRowActive: {
+    borderColor: COLORS.primary,
+    backgroundColor: 'rgba(99, 140, 255, 0.08)',
+  },
+  squadBadge: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  squadBadgeText: {
+    color: COLORS.onPrimary,
+    fontWeight: '900',
+    fontSize: 16,
+  },
+  shareIconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 4,
+  },
+  nameInput: {
+    flex: 1,
+    color: COLORS.text,
+    fontWeight: '800',
+    fontSize: 15,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+  },
+  diceBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  nameHint: {
+    color: COLORS.muted,
+    fontSize: 11,
+    marginTop: -4,
   },
   rowBetween: {
     flexDirection: 'row',
@@ -919,15 +1023,17 @@ const styles = StyleSheet.create({
     fontSize: 10,
   },
   smallBtn: {
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: COLORS.primary,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    height: 36,
   },
   smallBtnText: {
-    color: COLORS.primary,
-    fontWeight: '700',
+    color: COLORS.onPrimary,
+    fontWeight: '800',
     fontSize: 12,
   },
 
