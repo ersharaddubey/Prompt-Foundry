@@ -66,7 +66,7 @@ export default function Admin() {
 
   // Notifications
   const [notifications, setNotifications] = useState([]);
-  const [notifForm, setNotifForm] = useState({ title: '', body: '', scheduleMode: 'now', scheduledAt: '' });
+  const [notifForm, setNotifForm] = useState({ title: '', body: '' });
   const [notifSaving, setNotifSaving] = useState(false);
 
   useEffect(() => {
@@ -136,7 +136,7 @@ export default function Admin() {
 
   const fetchNotifications = async () => {
     try {
-      const { data } = await api.get('/notifications');
+      const { data } = await api.get('/admin/notifications');
       setNotifications(data || []);
     } catch (e) {
       console.error(e);
@@ -345,35 +345,21 @@ export default function Admin() {
       setMessage('Title and message dono chahiye');
       return;
     }
-    if (notifForm.scheduleMode === 'later' && !notifForm.scheduledAt) {
-      setMessage('Schedule ke liye date/time select karo');
-      return;
-    }
+    if (!window.confirm('Ye message sabhi users ko jayega. Bhejna hai?')) return;
     setNotifSaving(true);
     setMessage('');
     try {
-      await api.post('/notifications', {
+      const { data } = await api.post('/admin/notifications', {
         title: notifForm.title.trim(),
         body: notifForm.body.trim(),
-        scheduledAt: notifForm.scheduleMode === 'later' ? new Date(notifForm.scheduledAt).toISOString() : null,
       });
-      setMessage(notifForm.scheduleMode === 'later' ? 'Notification schedule ho gaya' : 'Notification bhej diya');
-      setNotifForm({ title: '', body: '', scheduleMode: 'now', scheduledAt: '' });
+      setMessage(`Bhej diya: ${data.recipients} users ke Notifications me, ${data.sentCount} phones par push`);
+      setNotifForm({ title: '', body: '' });
       fetchNotifications();
     } catch (err) {
       setMessage(err.response?.data?.message || 'Failed');
     } finally {
       setNotifSaving(false);
-    }
-  };
-
-  const cancelNotification = async (id) => {
-    if (!window.confirm('Ye scheduled notification cancel karna hai?')) return;
-    try {
-      await api.delete(`/notifications/${id}`);
-      fetchNotifications();
-    } catch (e) {
-      setMessage(e.response?.data?.message || 'Failed');
     }
   };
 
@@ -570,14 +556,18 @@ export default function Admin() {
             >
               <h3 className="font-semibold text-white flex items-center gap-2">
                 <Bell size={18} className="text-violet-400" />
-                Send Push Notification
+                Send Message to All Users
               </h3>
+              <p className="text-xs text-gray-500">
+                Message sabhi users ke phone par push aayega aur app ke Notifications tab me bhi dikhega.
+              </p>
               <div>
                 <label className="text-xs text-gray-400">Title *</label>
                 <input
                   value={notifForm.title}
                   onChange={(e) => setNotifForm({ ...notifForm, title: e.target.value })}
-                  placeholder="e.g. 50% OFF today only!"
+                  maxLength={80}
+                  placeholder="e.g. New feature is live!"
                   className="w-full mt-1 px-3 py-2.5 bg-dark-900 border border-dark-600 rounded-xl text-sm text-white"
                   required
                 />
@@ -587,53 +577,18 @@ export default function Admin() {
                 <textarea
                   value={notifForm.body}
                   onChange={(e) => setNotifForm({ ...notifForm, body: e.target.value })}
-                  rows={2}
+                  maxLength={500}
+                  rows={3}
                   className="w-full mt-1 px-3 py-2.5 bg-dark-900 border border-dark-600 rounded-xl text-sm text-white resize-none"
                   required
                 />
               </div>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setNotifForm({ ...notifForm, scheduleMode: 'now' })}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium border ${
-                    notifForm.scheduleMode === 'now'
-                      ? 'bg-violet-600 border-violet-500 text-white'
-                      : 'bg-dark-900 border-dark-600 text-gray-400'
-                  }`}
-                >
-                  <Send size={14} /> Send now
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setNotifForm({ ...notifForm, scheduleMode: 'later' })}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium border ${
-                    notifForm.scheduleMode === 'later'
-                      ? 'bg-violet-600 border-violet-500 text-white'
-                      : 'bg-dark-900 border-dark-600 text-gray-400'
-                  }`}
-                >
-                  <Clock size={14} /> Schedule
-                </button>
-              </div>
-              {notifForm.scheduleMode === 'later' && (
-                <div>
-                  <label className="text-xs text-gray-400">Send at</label>
-                  <input
-                    type="datetime-local"
-                    value={notifForm.scheduledAt}
-                    onChange={(e) => setNotifForm({ ...notifForm, scheduledAt: e.target.value })}
-                    className="w-full mt-1 px-3 py-2.5 bg-dark-900 border border-dark-600 rounded-xl text-sm text-white"
-                    required
-                  />
-                </div>
-              )}
               <button
                 type="submit"
                 disabled={notifSaving}
-                className="px-5 py-2.5 bg-violet-600 hover:bg-violet-500 text-white rounded-xl text-sm font-medium disabled:opacity-50"
+                className="flex items-center gap-2 px-5 py-2.5 bg-violet-600 hover:bg-violet-500 text-white rounded-xl text-sm font-medium disabled:opacity-50"
               >
-                {notifSaving ? 'Saving…' : notifForm.scheduleMode === 'later' ? 'Schedule' : 'Send Now'}
+                <Send size={14} /> {notifSaving ? 'Sending…' : 'Send to all'}
               </button>
             </form>
 
@@ -643,58 +598,27 @@ export default function Admin() {
                   <tr className="bg-dark-800 text-left text-gray-400">
                     <th className="px-4 py-3">Title</th>
                     <th className="px-4 py-3">Message</th>
-                    <th className="px-4 py-3">When</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3">Sent</th>
-                    <th className="px-4 py-3 text-right">Action</th>
+                    <th className="px-4 py-3">Sent at</th>
+                    <th className="px-4 py-3">In app</th>
+                    <th className="px-4 py-3">Push</th>
                   </tr>
                 </thead>
                 <tbody>
                   {notifications.map((n) => (
                     <tr key={n._id} className="border-t border-dark-700">
                       <td className="px-4 py-3 text-white font-medium max-w-[160px] truncate">{n.title}</td>
-                      <td className="px-4 py-3 text-gray-400 max-w-[220px] truncate">{n.body}</td>
-                      <td className="px-4 py-3 text-gray-400 text-xs">
-                        {n.status === 'scheduled' && n.scheduledAt
-                          ? new Date(n.scheduledAt).toLocaleString()
-                          : n.sentAt
-                          ? new Date(n.sentAt).toLocaleString()
-                          : new Date(n.createdAt).toLocaleString()}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={`text-xs px-2 py-0.5 rounded-full ${
-                            n.status === 'sent'
-                              ? 'bg-green-900/40 text-green-400'
-                              : n.status === 'scheduled'
-                              ? 'bg-amber-900/40 text-amber-400'
-                              : n.status === 'cancelled'
-                              ? 'bg-gray-700 text-gray-400'
-                              : 'bg-red-900/40 text-red-400'
-                          }`}
-                        >
-                          {n.status}
-                        </span>
-                      </td>
+                      <td className="px-4 py-3 text-gray-400 max-w-[260px] truncate">{n.body}</td>
+                      <td className="px-4 py-3 text-gray-400 text-xs">{new Date(n.createdAt).toLocaleString()}</td>
+                      <td className="px-4 py-3 text-gray-400">{n.recipients} users</td>
                       <td className="px-4 py-3 text-gray-400">
-                        {n.status === 'sent' || n.status === 'failed' ? `${n.sentCount}/${n.sentCount + n.failedCount}` : '—'}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        {n.status === 'scheduled' && (
-                          <button
-                            onClick={() => cancelNotification(n._id)}
-                            className="p-2 rounded-lg bg-dark-700 hover:bg-red-900/50 text-gray-300 hover:text-red-400"
-                          >
-                            <Trash2 size={15} />
-                          </button>
-                        )}
+                        {n.sentCount}/{n.sentCount + n.failedCount}
                       </td>
                     </tr>
                   ))}
                   {notifications.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
-                        No notifications yet
+                      <td colSpan={5} className="px-4 py-8 text-center text-gray-500">
+                        No messages sent yet
                       </td>
                     </tr>
                   )}
