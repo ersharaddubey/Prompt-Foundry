@@ -1,5 +1,4 @@
 import express from 'express';
-import mongoose from 'mongoose';
 import DoorProgress from '../models/DoorProgress.js';
 import { protect } from '../middleware/auth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
@@ -9,6 +8,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const PENALTY = 5;
 const MILESTONES = [10, 25, 50, 100];
 const THEMES = ['#3978E8', '#8B5CF6', '#EC4899', '#F97316', '#14B8A6', '#EAB308', '#EF4444', '#64748B'];
+const SHARE_PLATFORMS = new Set(['whatsapp', 'instagram', 'other']);
 
 const wrap = (fn) => (req, res) => fn(req, res).catch((error) => {
   console.error('Blue Tick progress error:', error.message);
@@ -30,6 +30,8 @@ const prevDayKey = (key) => {
 const serialize = (p, extras = {}) => {
   const totalCompleted = p.totalCompleted || 0;
   const level = Math.floor(totalCompleted / 100) + 1;
+  const today = dayKey();
+  const platformsToday = p.shareRecoverDay === today ? (p.shareRecoverPlatforms || []) : [];
   return {
     opened: p.opened,
     pending: p.pending,
@@ -46,10 +48,14 @@ const serialize = (p, extras = {}) => {
     hoursLeft: extras.hoursLeft ?? null,
     milestoneJustHit: extras.milestoneJustHit ?? null,
     milestonesClaimed: p.milestonesClaimed || [],
+    recoverableDays: p.recoverableDays || 0,
+    freezeTokens: p.freezeTokens || 0,
+    sharePlatformsToday: platformsToday,
+    canShareRecover: (p.recoverableDays || 0) > 0,
+    streakBeforeBreak: p.streakBeforeBreak || 0,
   };
 };
 
-/** Soft penalty: first missed day only flags a warning; from the 2nd missed day, close 5 doors per day. */
 async function applyIdlePenalty(p) {
   if (!p.lastAt || p.pending || p.opened >= 100) return { softWarning: false };
   const idleMs = Date.now() - new Date(p.lastAt).getTime();
@@ -64,13 +70,30 @@ async function applyIdlePenalty(p) {
     return { softWarning: true };
   }
 
-  const closableDays = missed - 1;
-  const before = p.opened;
-  p.opened = Math.max(0, p.opened - closableDays * PENALTY);
+  let hardDays = missed - 1;
+  const freeze = p.freezeTokens || 0;
+  const usedFreeze = Math.min(freeze, hardDays);
+  if (usedFreeze > 0) {
+    p.freezeTokens = freeze - usedFreeze;
+    hardDays -= usedFreeze;
+  }
+
+  if (hardDays <= 0) {
+    p.lastAt = new Date(new Date(p.lastAt).getTime() + missed * DAY);
+    p.softWarnedAt = null;
+    await p.save();
+    return { softWarning: false };
+  }
+
+  if ((p.streak || 0) > 0) {
+    p.streakBeforeBreak = p.streak;
+  }
+  p.opened = Math.max(0, p.opened - hardDays * PENALTY);
   p.lastAt = new Date(new Date(p.lastAt).getTime() + missed * DAY);
   p.softWarnedAt = null;
   p.streak = 0;
-  if (p.opened !== before) await p.save();
+  p.recoverableDays = (p.recoverableDays || 0) + hardDays;
+  await p.save();
   return { softWarning: false };
 }
 
@@ -150,6 +173,39 @@ router.patch('/theme', protect, wrap(async (req, res) => {
   if (p.themeAwardedAtTotal === total) return res.status(409).json({ message: 'This milestone theme has already been selected.' });
   p.themeColor = color;
   p.themeAwardedAtTotal = total;
+  await p.save();
+  res.json(serialize(p));
+}));
+
+router.post('/share-recover', protect, rateLimit({ name: 'blue-tick-share', max: 20, windowMs: 60 * 60 * 1000, key: (req) => String(req.user?._id) }), wrap(async (req, res) => {
+  const platform = String(req.body?.platform || '').toLowerCase().trim();
+  if (!SHARE_PLATFORMS.has(platform)) {
+    return res.status(400).json({ message: 'Share on whatsapp, instagram, or other.' });
+  }
+  const p = await getProgress(req.user._id);
+  if (!(p.recoverableDays > 0)) {
+    return res.status(409).json({ message: 'Nothing to recover. No closed doors pending share recovery.' });
+  }
+
+  const today = dayKey();
+  if (p.shareRecoverDay !== today) {
+    p.shareRecoverDay = today;
+    p.shareRecoverPlatforms = [];
+  }
+  const used = p.shareRecoverPlatforms || [];
+  if (used.includes(platform)) {
+    return res.status(409).json({ message: `You already recovered with ${platform} today. Share on another app for 1 more day.` });
+  }
+
+  p.shareRecoverPlatforms = [...used, platform];
+  p.recoverableDays = Math.max(0, (p.recoverableDays || 0) - 1);
+  p.opened = Math.min(100, (p.opened || 0) + PENALTY);
+  const target = p.streakBeforeBreak || 0;
+  if (target > 0) {
+    p.streak = Math.min(target, (p.streak || 0) + 1);
+    p.longestStreak = Math.max(p.longestStreak || 0, p.streak);
+  }
+  p.lastAt = new Date();
   await p.save();
   res.json(serialize(p));
 }));
