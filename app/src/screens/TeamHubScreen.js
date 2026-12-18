@@ -190,30 +190,42 @@ export default function TeamHubScreen() {
               ))
             )}
 
-            {team?.isAdmin && (
+            {team && (
               <View style={styles.card}>
-                <Text style={styles.cardLabel}>ADMIN</Text>
+                <Text style={styles.cardLabel}>{team.isAdmin ? 'ADMIN' : 'TEAM RULES'}</Text>
                 <Text style={styles.hint}>
-                  Remove only after 3 strikes (inactive hard misses). Transfer admin if needed.
+                  {team.isAdmin
+                    ? '• Members need 3 strikes (inactive hard misses) before you can remove them.\n• You cannot remove yourself — use Leave team.\n• Transfer admin anytime if needed.'
+                    : '• Admin can remove any member after 3 strikes.\n• You can remove the admin only after they have 3 strikes.\n• Admin cannot remove themselves — they must Leave.'}
                 </Text>
-                {(team.members || []).map((m) => (
-                  <View key={m.id} style={styles.reqRow}>
-                    <Text style={styles.reqName}>
-                      {m.name} · ⚠ {m.strikes || 0}
-                      {m.isActive ? ' · active' : ''}
-                    </Text>
-                    {m.id !== String(user?._id) && (m.strikes || 0) >= 3 && (
-                      <TouchableOpacity onPress={() => run(() => removeTeamMember(m.id), 'Removed')}>
-                        <Text style={{ color: '#F87171', fontWeight: '800' }}>Remove</Text>
-                      </TouchableOpacity>
-                    )}
-                    {m.id !== String(user?._id) && (
-                      <TouchableOpacity onPress={() => run(() => transferAdmin(m.id), 'Admin transferred')}>
-                        <Text style={{ color: COLORS.primary, fontWeight: '800' }}>Make admin</Text>
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                ))}
+                {(team.members || []).map((m) => {
+                  const isSelf = m.id === String(user?._id);
+                  const isAdminMember = m.id === String(team.ownerId || '');
+                  const canRemove =
+                    !isSelf &&
+                    (m.strikes || 0) >= 3 &&
+                    (team.isAdmin || isAdminMember); // admin removes anyone; members can remove admin only
+                  const canTransfer = team.isAdmin && !isSelf;
+                  return (
+                    <View key={m.id} style={styles.reqRow}>
+                      <Text style={styles.reqName}>
+                        {m.name} · ⚠ {m.strikes || 0}
+                        {m.isActive ? ' · active' : ''}
+                        {isAdminMember ? ' · Admin' : ''}
+                      </Text>
+                      {canRemove && (
+                        <TouchableOpacity onPress={() => run(() => removeTeamMember(m.id), 'Removed')}>
+                          <Text style={{ color: '#F87171', fontWeight: '800' }}>Remove</Text>
+                        </TouchableOpacity>
+                      )}
+                      {canTransfer && (
+                        <TouchableOpacity onPress={() => run(() => transferAdmin(m.id), 'Admin transferred')}>
+                          <Text style={{ color: COLORS.primary, fontWeight: '800' }}>Make admin</Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  );
+                })}
               </View>
             )}
 
