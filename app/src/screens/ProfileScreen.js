@@ -273,6 +273,12 @@ export default function ProfileScreen() {
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/daily-game')}>
+          <Ionicons name="game-controller-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Daily Game Challenge</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
         <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/hidden-side')}>
           <Ionicons name="planet-outline" size={22} color={COLORS.primary} />
           <Text style={styles.menuText}>Your Hidden Side</Text>
