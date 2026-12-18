@@ -49,6 +49,16 @@ function teamMemberPayload(team) {
     id: String(m.user),
     name: m.name || 'Member',
     joinedAt: m.joinedAt,
+    strikes: m.strikes || 0,
+    isActive: !!m.isActive,
+  }));
+}
+
+function joinRequestPayload(team) {
+  return (team.joinRequests || []).map((r) => ({
+    id: String(r.user),
+    name: r.name || 'Player',
+    at: r.at,
   }));
 }
 
@@ -103,8 +113,10 @@ const serializeTeam = (team, userId, extras = {}) => {
       name: team.name,
       code: team.code,
       ownerId: String(team.owner),
+      isAdmin: String(team.owner) === String(userId),
       members,
       memberCount: members.length,
+      joinRequests: String(team.owner) === String(userId) ? joinRequestPayload(team) : [],
       pendingBy: team.pendingBy ? String(team.pendingBy) : null,
       shareRecover: {
         need,
@@ -178,13 +190,45 @@ async function applyIdlePenaltyDoc(p, isTeam) {
   if (isTeam) {
     p.shareRecoverDay = null;
     p.shareRecoverBy = [];
+    for (const m of p.members || []) {
+      if (!m.isActive) {
+        m.strikes = (m.strikes || 0) + hardDays;
+      }
+    }
   }
   await p.save();
   return { softWarning: false };
 }
 
+async function findUserTeams(userId) {
+  return DoorTeam.find({ 'members.user': userId });
+}
+
 async function findUserTeam(userId) {
-  return DoorTeam.findOne({ 'members.user': userId });
+  const teams = await findUserTeams(userId);
+  if (!teams.length) return null;
+  const active = teams.find((t) => (t.members || []).some((m) => String(m.user) === String(userId) && m.isActive));
+  return active || teams[0];
+}
+
+function memberEntry(team, userId) {
+  return (team.members || []).find((m) => String(m.user) === String(userId));
+}
+
+async function setMemberActive(userId, teamId) {
+  const teams = await findUserTeams(userId);
+  for (const t of teams) {
+    let changed = false;
+    for (const m of t.members || []) {
+      const should = String(t._id) === String(teamId) && String(m.user) === String(userId);
+      if (m.isActive !== should) {
+        m.isActive = should;
+        changed = true;
+      }
+    }
+    if (changed) await t.save();
+  }
+  return DoorTeam.findById(teamId);
 }
 
 async function getSoloProgress(userId) {
@@ -220,9 +264,6 @@ function detectMilestone(totalCompleted, claimed) {
 
 router.post('/team/create', protect, rateLimit({ name: 'blue-tick-team', max: 10, windowMs: 60 * 60 * 1000, key: (req) => String(req.user?._id) }), wrap(async (req, res) => {
   const uid = req.user._id;
-  const existing = await findUserTeam(uid);
-  if (existing) return res.status(409).json({ message: 'You are already in a team. Leave it first.' });
-
   const name = String(req.body?.name || `${req.user.name || 'Team'}'s squad`).trim().slice(0, 40);
   let code = makeTeamCode();
   for (let i = 0; i < 5; i++) {
@@ -235,28 +276,132 @@ router.post('/team/create', protect, rateLimit({ name: 'blue-tick-team', max: 10
     name,
     code,
     owner: uid,
-    members: [{ user: uid, name: req.user.name || 'Member', joinedAt: new Date() }],
+    members: [{ user: uid, name: req.user.name || 'Member', joinedAt: new Date(), isActive: true, strikes: 0 }],
   });
 
   await DoorProgress.deleteMany({ user: uid });
+  await setMemberActive(uid, team._id);
 
   res.status(201).json(serializeTeam(team, uid));
 }));
 
 router.post('/team/join', protect, rateLimit({ name: 'blue-tick-team-join', max: 20, windowMs: 60 * 60 * 1000, key: (req) => String(req.user?._id) }), wrap(async (req, res) => {
   const uid = req.user._id;
-  const existing = await findUserTeam(uid);
-  if (existing) return res.status(409).json({ message: 'You are already in a team. Leave it first.' });
-
   const code = String(req.body?.code || '').toUpperCase().trim();
   if (!code || code.length < 4) return res.status(400).json({ message: 'Enter a valid team code.' });
 
   const team = await DoorTeam.findOne({ code });
   if (!team) return res.status(404).json({ message: 'Team not found. Check the code.' });
 
-  team.members.push({ user: uid, name: req.user.name || 'Member', joinedAt: new Date() });
+  if ((team.members || []).some((m) => String(m.user) === String(uid))) {
+    return res.status(409).json({ message: 'You are already in this team.' });
+  }
+  if ((team.joinRequests || []).some((r) => String(r.user) === String(uid))) {
+    return res.status(409).json({ message: 'Join request already sent. Wait for approval.' });
+  }
+
+  team.joinRequests = [...(team.joinRequests || []), { user: uid, name: req.user.name || 'Player', at: new Date() }];
   await team.save();
-  await DoorProgress.deleteMany({ user: uid });
+  res.json({ message: 'Join request sent. Team admin will approve.', code: team.code, name: team.name });
+}));
+
+router.post('/team/approve', protect, wrap(async (req, res) => {
+  const uid = req.user._id;
+  const targetId = String(req.body?.userId || '');
+  const team = await findUserTeam(uid);
+  if (!team || String(team.owner) !== String(uid)) {
+    return res.status(403).json({ message: 'Only team admin can approve joins.' });
+  }
+  const reqEntry = (team.joinRequests || []).find((r) => String(r.user) === targetId);
+  if (!reqEntry) return res.status(404).json({ message: 'Join request not found.' });
+
+  team.joinRequests = (team.joinRequests || []).filter((r) => String(r.user) !== targetId);
+  team.members.push({
+    user: reqEntry.user,
+    name: reqEntry.name || 'Member',
+    joinedAt: new Date(),
+    isActive: false,
+    strikes: 0,
+  });
+  await team.save();
+  await DoorProgress.deleteMany({ user: targetId });
+  res.json(serializeTeam(team, uid));
+}));
+
+router.post('/team/reject', protect, wrap(async (req, res) => {
+  const uid = req.user._id;
+  const targetId = String(req.body?.userId || '');
+  const team = await findUserTeam(uid);
+  if (!team || String(team.owner) !== String(uid)) {
+    return res.status(403).json({ message: 'Only team admin can reject joins.' });
+  }
+  team.joinRequests = (team.joinRequests || []).filter((r) => String(r.user) !== targetId);
+  await team.save();
+  res.json(serializeTeam(team, uid));
+}));
+
+router.get('/team/list', protect, wrap(async (req, res) => {
+  const uid = req.user._id;
+  const teams = await findUserTeams(uid);
+  res.json({
+    teams: teams.map((t) => {
+      const me = memberEntry(t, uid);
+      return {
+        id: String(t._id),
+        name: t.name,
+        code: t.code,
+        opened: t.opened,
+        streak: t.streak,
+        memberCount: (t.members || []).length,
+        isAdmin: String(t.owner) === String(uid),
+        isActive: !!(me && me.isActive),
+        strikes: me?.strikes || 0,
+      };
+    }),
+  });
+}));
+
+router.post('/team/set-active', protect, wrap(async (req, res) => {
+  const uid = req.user._id;
+  const teamId = String(req.body?.teamId || '');
+  const team = await DoorTeam.findOne({ _id: teamId, 'members.user': uid });
+  if (!team) return res.status(404).json({ message: 'Team not found.' });
+  await setMemberActive(uid, teamId);
+  const fresh = await DoorTeam.findById(teamId);
+  res.json(serializeTeam(fresh, uid));
+}));
+
+router.post('/team/remove-member', protect, wrap(async (req, res) => {
+  const uid = req.user._id;
+  const targetId = String(req.body?.userId || '');
+  const team = await findUserTeam(uid);
+  if (!team || String(team.owner) !== String(uid)) {
+    return res.status(403).json({ message: 'Only admin can remove members.' });
+  }
+  const target = memberEntry(team, targetId);
+  if (!target) return res.status(404).json({ message: 'Member not found.' });
+  if ((target.strikes || 0) < 3) {
+    return res.status(409).json({ message: 'Member needs 3 strikes (from inactive hard misses) before remove.' });
+  }
+  team.members = (team.members || []).filter((m) => String(m.user) !== targetId);
+  team.shareRecoverBy = (team.shareRecoverBy || []).filter((s) => String(s.user) !== targetId);
+  await team.save();
+  res.json(serializeTeam(team, uid));
+}));
+
+router.post('/team/transfer-admin', protect, wrap(async (req, res) => {
+  const uid = req.user._id;
+  const targetId = String(req.body?.userId || '');
+  const team = await findUserTeam(uid);
+  if (!team) return res.status(404).json({ message: 'Not in a team.' });
+  const admin = memberEntry(team, team.owner);
+  const isAdmin = String(team.owner) === String(uid);
+  if (!isAdmin && (admin?.strikes || 0) < 1) {
+    return res.status(403).json({ message: 'Only admin can transfer, unless admin has strikes.' });
+  }
+  if (!memberEntry(team, targetId)) return res.status(404).json({ message: 'Target not in team.' });
+  team.owner = targetId;
+  await team.save();
   res.json(serializeTeam(team, uid));
 }));
 
@@ -359,9 +504,7 @@ router.post('/complete', protect, rateLimit({ name: 'blue-tick-complete', max: 6
     let adFreeHoursGranted = null;
     if (milestoneJustHit && MILESTONE_ADFREE_HOURS[milestoneJustHit]) {
       adFreeHoursGranted = MILESTONE_ADFREE_HOURS[milestoneJustHit];
-      await Promise.all(
-        memberIds(team).map((id) => addAdFreeHours(id, adFreeHoursGranted).catch(() => {}))
-      );
+      await Promise.all(memberIds(team).map((id) => addAdFreeHours(id, adFreeHoursGranted).catch(() => {})));
     }
     return res.json(serializeTeam(team, uid, { milestoneJustHit, adFreeHoursGranted }));
   }
@@ -511,7 +654,6 @@ router.post('/bonus', protect, rateLimit({ name: 'blue-tick-bonus', max: 10, win
 
 router.post('/reset', protect, rateLimit({ name: 'blue-tick-reset', max: 5, windowMs: 60 * 60 * 1000, key: (req) => String(req.user?._id) }), wrap(async (req, res) => {
   const uid = req.user._id;
-
   const teams = await DoorTeam.find({ 'members.user': uid });
   for (const team of teams) {
     team.members = (team.members || []).filter((m) => String(m.user) !== String(uid));
@@ -527,7 +669,6 @@ router.post('/reset', protect, rateLimit({ name: 'blue-tick-reset', max: 5, wind
     team.shareRecoverBy = (team.shareRecoverBy || []).filter((s) => String(s.user) !== String(uid));
     await team.save();
   }
-
   await DoorProgress.deleteMany({ user: uid });
   const p = await DoorProgress.create({ user: uid });
   res.json(serializeSolo(p));
