@@ -66,7 +66,6 @@
       "expo-status-bar",
       "expo-web-browser"
     ],
-    "owner": "ersharaddubey",
     "extra": {
       "router": {
         "asyncRoutes": {
@@ -74,10 +73,11 @@
         }
       },
       "eas": {
-        "projectId": "1d330ed5-8ff4-4778-84dd-4d37802208e2"
+        "projectId": "bbf50db3-0c40-40b4-b7f8-b3c12bb82a5a"
       }
     },
     "icon": "./assets/icon.png",
-    "backgroundColor": "#0E1114"
+    "backgroundColor": "#0E1114",
+    "owner": "rhodeotech"
   }
 }
