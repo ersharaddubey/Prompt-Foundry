@@ -5,6 +5,51 @@ import { COLORS, GLASS } from '../constants/config';
 import { PENALTY } from '../utils/doorProgress';
 import { referralLink, PLAY_URL } from '../utils/referral';
 
+function buildShareMessage({ done, name, streak, longest, opened, recoverable, code }) {
+  const link = referralLink(code) || PLAY_URL;
+
+  if (done) {
+    const streakLine =
+      longest >= 7
+        ? `\n🔥 Best streak: ${longest} days`
+        : '';
+    return (
+      `✅ ${name} earned the Prompt Foundry Blue Tick!\n` +
+      `100-door challenge complete.${streakLine}\n` +
+      `Join the challenge 👇\n${link}`
+    );
+  }
+
+  if (recoverable > 0) {
+    return (
+      `😅 Almost lost my Blue Tick streak… recovering now!\n` +
+      `${name} is on the 100-door challenge (${Math.min(opened, 100)}/100).\n` +
+      `Join me 👇\n${link}`
+    );
+  }
+
+  if (streak >= 7) {
+    return (
+      `🔥 ${streak}-day streak on Prompt Foundry Blue Tick!\n` +
+      `${name} · ${Math.min(opened, 100)}/100 doors open\n` +
+      `Can you beat this? 👇\n${link}`
+    );
+  }
+
+  if (opened >= 25) {
+    return (
+      `🚪 ${Math.min(opened, 100)}/100 doors done on the Blue Tick challenge!\n` +
+      `${name} is grinding for the verified tick ✅\n` +
+      `Join the 100-door challenge 👇\n${link}`
+    );
+  }
+
+  return (
+    `Join me on Prompt Foundry — AI prompts & Blue Tick 100-door challenge 🔥\n` +
+    `${link}`
+  );
+}
+
 export default function BlueTickCard({ progress, user, onRecovered, sharing, setSharing }) {
   const done = progress?.completed;
   const streak = progress?.streak || 0;
@@ -17,9 +62,15 @@ export default function BlueTickCard({ progress, user, onRecovered, sharing, set
   const name = user?.name || 'Creator';
   const code = user?.profileId || '';
 
-  const shareMessage = done
-    ? `${name} earned the Prompt Foundry Blue Tick ✅ — 100-door challenge complete!\n${referralLink(code) || PLAY_URL}`
-    : `Join me on Prompt Foundry — AI prompts & Blue Tick challenge 🔥\n${referralLink(code) || PLAY_URL}`;
+  const shareMessage = buildShareMessage({
+    done,
+    name,
+    streak,
+    longest,
+    opened,
+    recoverable,
+    code,
+  });
 
   const doShare = async (platform) => {
     if (sharing) return;
@@ -44,6 +95,9 @@ export default function BlueTickCard({ progress, user, onRecovered, sharing, set
       setSharing?.(false);
     }
   };
+
+  const showStreakShare = !done && recoverable <= 0 && streak >= 7;
+  const showProgressShare = !done && recoverable <= 0 && opened >= 10 && !showStreakShare;
 
   return (
     <View style={styles.card}>
@@ -117,7 +171,21 @@ export default function BlueTickCard({ progress, user, onRecovered, sharing, set
       {done && recoverable <= 0 && (
         <TouchableOpacity style={styles.shareWide} onPress={() => doShare('other')} disabled={!!sharing}>
           <Ionicons name="share-outline" size={18} color="#fff" />
-          <Text style={styles.shareText}>Share my Blue Tick</Text>
+          <Text style={styles.shareText}>Share my Blue Tick ✅</Text>
+        </TouchableOpacity>
+      )}
+
+      {showStreakShare && (
+        <TouchableOpacity style={[styles.shareWide, styles.streakShare]} onPress={() => doShare('other')} disabled={!!sharing}>
+          <Ionicons name="flame" size={18} color="#fff" />
+          <Text style={styles.shareText}>Share {streak}-day streak 🔥</Text>
+        </TouchableOpacity>
+      )}
+
+      {showProgressShare && (
+        <TouchableOpacity style={[styles.shareWide, styles.progressShare]} onPress={() => doShare('other')} disabled={!!sharing}>
+          <Ionicons name="share-outline" size={18} color="#fff" />
+          <Text style={styles.shareText}>Share progress ({Math.min(opened, 100)}/100)</Text>
         </TouchableOpacity>
       )}
 
@@ -192,4 +260,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 12,
   },
+  streakShare: { backgroundColor: '#F97316' },
+  progressShare: { backgroundColor: '#6366F1' },
 });
