@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, Share, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -10,6 +10,7 @@ import Avatar from '../components/Avatar';
 import { useChallengeLang } from '../utils/challengeLang';
 import { loadLeaderboard, loadToday, submitAnswers } from '../utils/dailyGame';
 import { referralLink } from '../utils/referral';
+import { shareText } from '../utils/share';
 
 const SECONDS_PER_QUESTION = 15;
 
@@ -112,9 +113,9 @@ export default function DailyGameScreen() {
   const share = () => {
     const r = state?.result;
     if (!r) return;
-    Share.share({
-      message: `Daily Game Challenge 🎯 I scored ${r.score} pts (${r.correct}/${r.total})${state.streak > 1 ? ` with a ${state.streak}-day streak 🔥` : ''}. Can you beat me? ${referralLink(user?.profileId)}`,
-    });
+    shareText(
+      `Daily Game Challenge 🎯 I scored ${r.score} pts (${r.correct}/${r.total})${state.streak > 1 ? ` with a ${state.streak}-day streak 🔥` : ''}. Can you beat me? ${referralLink(user?.profileId)}`
+    ).catch(() => {});
   };
 
   const q = state?.questions?.[index];
