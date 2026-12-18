@@ -23,7 +23,11 @@ const wrap = (fn) => (req, res) => fn(req, res).catch((e) => {
 async function notify(userId, title, body) {
   try {
     const user = await User.findById(userId).select('pushTokens');
-    await sendExpoPush(user?.pushTokens || [], { title, body, data: { screen: 'follow' } });
+    // A slow push service must not hold up the follow request (Vercel waits for the response).
+    await Promise.race([
+      sendExpoPush(user?.pushTokens || [], { title, body, data: { screen: 'follow' } }),
+      new Promise((resolve) => setTimeout(resolve, 2000)),
+    ]);
   } catch (e) {
     console.error('Follow push failed:', e.message);
   }

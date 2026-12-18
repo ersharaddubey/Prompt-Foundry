@@ -4,6 +4,15 @@ apply plugin: "com.facebook.react"
 
 def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
 
+// app.json is the single source of truth for versionCode / versionName.
+def expoConfig = new groovy.json.JsonSlurper().parseText(new File(projectRoot, "app.json").text).expo
+
+// Release signing: set these in ~/.gradle/gradle.properties (or as environment variables):
+//   PF_STORE_FILE=/Users/you/keystores/promptfoundry-eas.jks
+//   PF_STORE_PASSWORD=...  PF_KEY_ALIAS=...  PF_KEY_PASSWORD=...
+def pfProp = { String name -> findProperty(name) ?: System.getenv(name) }
+def hasReleaseKey = pfProp('PF_STORE_FILE') && pfProp('PF_STORE_PASSWORD') && pfProp('PF_KEY_ALIAS') && pfProp('PF_KEY_PASSWORD')
+
 /**
  * This is the configuration block to customize your React Native Android app.
  * By default you don't need to apply any configuration, just uncomment the lines you need.
@@ -94,8 +103,8 @@ android {
         applicationId 'com.promptfoundry.app'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 54
-        versionName "1.1.2"
+        versionCode expoConfig.android.versionCode as int
+        versionName expoConfig.version
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
     }
@@ -106,15 +115,27 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        if (hasReleaseKey) {
+            release {
+                storeFile file(pfProp('PF_STORE_FILE'))
+                storePassword pfProp('PF_STORE_PASSWORD')
+                keyAlias pfProp('PF_KEY_ALIAS')
+                keyPassword pfProp('PF_KEY_PASSWORD')
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            // Uses the PF_* release key when configured; otherwise falls back to debug (NOT accepted by Play Store).
+            if (hasReleaseKey) {
+                signingConfig signingConfigs.release
+            } else {
+                signingConfig signingConfigs.debug
+                logger.warn('WARNING: PF_STORE_FILE / PF_STORE_PASSWORD / PF_KEY_ALIAS / PF_KEY_PASSWORD not set - release is signed with the DEBUG key.')
+            }
             def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'
             shrinkResources enableShrinkResources.toBoolean()
             minifyEnabled enableMinifyInReleaseBuilds

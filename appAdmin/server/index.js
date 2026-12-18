@@ -83,7 +83,9 @@ async function ensureTestUser() {
   await testUserSetupPromise;
 }
 
-app.use(cors());
+// Set CORS_ORIGINS (comma separated, e.g. your admin panel URL) to restrict browsers; the mobile app sends no Origin.
+const corsOrigins = String(process.env.CORS_ORIGINS || '').split(',').map((x) => x.trim()).filter(Boolean);
+app.use(cors(corsOrigins.length ? { origin: corsOrigins } : undefined));
 app.use(express.json({ limit: '15mb' }));
 app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 

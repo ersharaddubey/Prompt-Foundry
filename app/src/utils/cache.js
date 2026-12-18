@@ -23,7 +23,7 @@ export function hydrateCache() {
           try {
             const raw = await FileSystem.readAsStringAsync(DIR + name);
             memory.set(decodeURIComponent(name.replace(/\.json$/, '')), JSON.parse(raw));
-          } catch (_) {}
+          } catch (e) { if (__DEV__) console.warn('Cache read failed:', name, e?.message); }
         }));
       } catch (_) {}
     })();
@@ -36,7 +36,7 @@ export const getCached = (key) => memory.get(key);
 export function setCached(key, data, { persist = true } = {}) {
   if (data === undefined) return;
   memory.set(key, data);
-  if (persist) enqueue(key, () => FileSystem.writeAsStringAsync(fileFor(key), JSON.stringify(data)));
+  if (persist) enqueue(key, () => FileSystem.writeAsStringAsync(fileFor(key), JSON.stringify(data)).catch((e) => { if (__DEV__) console.warn('Cache write failed:', key, e?.message); }));
 }
 
 export const userKey = (userId, name) => `u:${userId || 'guest'}:${name}`;
