@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Share, Linking, TextInput, Alert } from 'react-native';
+import { useRouter } from 'expo-router';
+import { View, Text, TouchableOpacity, StyleSheet, Share, Linking, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, GLASS } from '../constants/config';
-import { PENALTY, createTeam, joinTeam, leaveTeam, resetChallenge } from '../utils/doorProgress';
+import { PENALTY, leaveTeam, resetChallenge } from '../utils/doorProgress';
 import { referralLink, PLAY_URL } from '../utils/referral';
 
 function buildShareMessage({ done, name, streak, longest, opened, recoverable, code, team }) {
@@ -78,9 +79,8 @@ export default function BlueTickCard({ progress, user, onRecovered, onProgress, 
   const isTeam = progress?.mode === 'team' && team;
   const shareRecover = team?.shareRecover;
 
-  const [joinCode, setJoinCode] = useState('');
+  const router = useRouter();
   const [teamBusy, setTeamBusy] = useState(false);
-  const [showTeamForm, setShowTeamForm] = useState(false);
 
   const shareMessage = buildShareMessage({
     done, name, streak, longest, opened, recoverable, code, team,
@@ -289,41 +289,10 @@ export default function BlueTickCard({ progress, user, onRecovered, onProgress, 
       )}
 
       {!isTeam && !done && (
-        <View style={styles.teamForm}>
-          <TouchableOpacity onPress={() => setShowTeamForm((v) => !v)}>
-            <Text style={styles.teamFormToggle}>
-              {showTeamForm ? 'Hide team options' : '👥 Play as a team'}
-            </Text>
-          </TouchableOpacity>
-          {showTeamForm && (
-            <>
-              <TouchableOpacity
-                style={styles.shareWide}
-                disabled={teamBusy}
-                onPress={() => runTeam(() => createTeam(`${name}'s squad`))}
-              >
-                <Text style={styles.shareText}>Create team</Text>
-              </TouchableOpacity>
-              <View style={styles.joinRow}>
-                <TextInput
-                  style={styles.joinInput}
-                  placeholder="Team code"
-                  placeholderTextColor={COLORS.muted}
-                  autoCapitalize="characters"
-                  value={joinCode}
-                  onChangeText={setJoinCode}
-                />
-                <TouchableOpacity
-                  style={styles.joinBtn}
-                  disabled={teamBusy || joinCode.trim().length < 4}
-                  onPress={() => runTeam(() => joinTeam(joinCode.trim()))}
-                >
-                  <Text style={styles.shareText}>Join</Text>
-                </TouchableOpacity>
-              </View>
-            </>
-          )}
-        </View>
+        <TouchableOpacity style={styles.shareWide} onPress={() => router.push('/team-hub')}>
+          <Ionicons name="people" size={18} color="#fff" />
+          <Text style={styles.shareText}>👥 Play as a team — rules, create & join</Text>
+        </TouchableOpacity>
       )}
 
       {!done && recoverable <= 0 && code && !isTeam ? (
@@ -444,26 +413,6 @@ const styles = StyleSheet.create({
   },
   leaveBtn: { backgroundColor: 'rgba(248,113,113,0.12)' },
   teamBtnText: { color: COLORS.text, fontWeight: '700', fontSize: 12 },
-  teamForm: { gap: 10 },
-  teamFormToggle: { color: COLORS.primary, fontWeight: '800', fontSize: 14 },
-  joinRow: { flexDirection: 'row', gap: 8 },
-  joinInput: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.15)',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    color: COLORS.text,
-    fontWeight: '700',
-    letterSpacing: 1,
-  },
-  joinBtn: {
-    backgroundColor: '#6366F1',
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    justifyContent: 'center',
-  },
   resetBtn: { alignItems: 'center', paddingVertical: 8 },
   resetText: { color: '#F87171', fontWeight: '700', fontSize: 12 },
 });

@@ -29,6 +29,9 @@ import {
   loadProgress,
 } from '../utils/doorProgress';
 import { referralLink, PLAY_URL } from '../utils/referral';
+import { getTeamRules } from '../constants/teamRules';
+import { CHALLENGE_LANGUAGES, useChallengeLang } from '../utils/challengeLang';
+import { getCached, setCached } from '../utils/cache';
 
 export default function TeamHubScreen() {
   const router = useRouter();
@@ -40,6 +43,12 @@ export default function TeamHubScreen() {
   const [code, setCode] = useState('');
   const [teams, setTeams] = useState([]);
   const [progress, setProgress] = useState(null);
+  // Rules pehle: user ne rules padh liye (persisted) tabhi Create/Join dikhega.
+  const [rulesRead, setRulesRead] = useState(() => !!getCached('teamRulesRead'));
+  const [showRules, setShowRules] = useState(false);
+  const { lang, choose: chooseLang } = useChallengeLang();
+  const rules = getTeamRules(lang);
+  const acceptRules = () => { setCached('teamRulesRead', true); setRulesRead(true); setShowRules(false); };
 
   const reload = useCallback(async () => {
     if (!user?._id) return;
@@ -90,6 +99,65 @@ export default function TeamHubScreen() {
         `Request to join — admin approves.\n${link}`,
     }).catch(() => {});
   };
+
+  const rulesCard = (
+    <View style={styles.card}>
+      <View style={styles.sectionHead}>
+        <Ionicons name="book-outline" size={18} color={COLORS.primary} />
+        <Text style={styles.sectionTitle}>Team & Blue Tick rules</Text>
+      </View>
+      <View style={styles.langRow}>
+        {CHALLENGE_LANGUAGES.map((l) => (
+          <TouchableOpacity
+            key={l.code}
+            style={[styles.langChip, lang === l.code && styles.langChipOn]}
+            onPress={() => chooseLang(l.code)}
+          >
+            <Text style={[styles.langChipText, lang === l.code && { color: COLORS.onPrimary }]}>{l.label}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+      {rules.map((r, i) => (
+        <Text key={i} style={styles.ruleText}>{`${i + 1}. ${r}`}</Text>
+      ))}
+    </View>
+  );
+
+  const squadsCard = (teams || []).length > 0 && (
+    <View style={styles.card}>
+      <View style={styles.sectionHead}>
+        <Ionicons name="layers-outline" size={18} color={COLORS.primary} />
+        <Text style={styles.sectionTitle}>Your squads</Text>
+        <Text style={styles.sectionCount}>{teams.length}</Text>
+      </View>
+      {teams.map((g) => (
+        <View key={g.id} style={styles.squadRow}>
+          <View style={{ flex: 1 }}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.squadName} numberOfLines={1}>{g.name}</Text>
+              {g.isActive && (
+                <View style={styles.activePill}>
+                  <Text style={styles.activePillText}>ACTIVE</Text>
+                </View>
+              )}
+            </View>
+            <Text style={styles.squadMeta}>
+              {g.code} · {g.opened}/100 · 🔥 {g.streak}
+              {g.isAdmin ? ' · Admin' : ''}
+            </Text>
+          </View>
+          {!g.isActive && (
+            <TouchableOpacity
+              style={styles.smallBtn}
+              onPress={() => run(() => setActiveTeam(g.id), 'This squad is now active.')}
+            >
+              <Text style={styles.smallBtnText}>Set active</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      ))}
+    </View>
+  );
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -214,7 +282,7 @@ export default function TeamHubScreen() {
                 </TouchableOpacity>
               </View>
             ) : (
-              /* Empty / Create + Join — improved design */
+              /* Rules pehle -> phir Your squads + Create / Join */
               <>
                 {/* Hero empty state */}
                 <View style={styles.emptyHero}>
@@ -227,78 +295,110 @@ export default function TeamHubScreen() {
                   </Text>
                 </View>
 
-                {/* Two big action cards */}
-                <View style={styles.actionCards}>
-                  {/* CREATE */}
-                  <TouchableOpacity
-                    style={styles.createCard}
-                    disabled={busy}
-                    onPress={() =>
-                      run(() => createTeam(`${name}'s squad`), 'Squad created. Share the code!')
-                    }
-                    activeOpacity={0.9}
-                  >
-                    <View style={styles.createIconCircle}>
-                      <Ionicons name="add" size={28} color={COLORS.onPrimary} />
-                    </View>
-                    <Text style={styles.createTitle}>Create Squad</Text>
-                    <Text style={styles.createSub}>
-                      Start a new team. You become Admin. Share code to invite friends.
+                {!rulesRead ? (
+                  <>
+                    {rulesCard}
+                    <TouchableOpacity style={styles.primaryBtn} onPress={acceptRules} activeOpacity={0.9}>
+                      <Ionicons name="checkmark-circle-outline" size={18} color={COLORS.onPrimary} />
+                      <Text style={styles.primaryText}>Maine rules padh liye · I've read the rules</Text>
+                    </TouchableOpacity>
+                    <Text style={styles.hint}>
+                      Rules padhne ke baad Create Squad aur Join Squad ka option khulega.
                     </Text>
-                    <View style={styles.createCta}>
-                      <Text style={styles.createCtaText}>Create</Text>
-                      <Ionicons name="arrow-forward" size={16} color={COLORS.onPrimary} />
-                    </View>
-                  </TouchableOpacity>
+                  </>
+                ) : (
+                  <>
+                    {squadsCard}
 
-                  {/* JOIN */}
-                  <View style={styles.joinCard}>
-                    <View style={styles.joinHeader}>
-                      <View style={styles.joinIconCircle}>
-                        <Ionicons name="enter-outline" size={22} color={COLORS.primary} />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.joinTitle}>Join Squad</Text>
-                        <Text style={styles.joinSub}>
-                          Enter the code someone shared with you
-                        </Text>
-                      </View>
-                    </View>
+                    <TouchableOpacity style={styles.secondaryBtn} onPress={() => setShowRules((v) => !v)}>
+                      <Text style={styles.secondaryText}>{showRules ? 'Hide rules' : '📖 Read rules again'}</Text>
+                    </TouchableOpacity>
+                    {showRules && rulesCard}
 
-                    <View style={styles.joinInputRow}>
-                      <TextInput
-                        style={styles.joinInput}
-                        placeholder="SQUAD CODE"
-                        placeholderTextColor={COLORS.placeholder}
-                        autoCapitalize="characters"
-                        autoCorrect={false}
-                        value={code}
-                        onChangeText={setCode}
-                        maxLength={8}
-                      />
+                {/* Two big action cards */}
+                    <View style={styles.actionCards}>
+                      {/* CREATE */}
                       <TouchableOpacity
-                        style={[
-                          styles.joinCta,
-                          (busy || code.trim().length < 4) && styles.joinCtaDisabled,
-                        ]}
-                        disabled={busy || code.trim().length < 4}
+                        style={styles.createCard}
+                        disabled={busy}
                         onPress={() =>
-                          run(
-                            () => requestJoinTeam(code.trim()),
-                            'Request sent. Admin will approve.'
-                          )
+                          run(() => createTeam(`${name}'s squad`), 'Squad created. Share the code!')
                         }
                         activeOpacity={0.9}
                       >
-                        <Text style={styles.joinCtaText}>Join</Text>
+                        <View style={styles.createIconCircle}>
+                          <Ionicons name="add" size={28} color={COLORS.onPrimary} />
+                        </View>
+                        <Text style={styles.createTitle}>Create Squad</Text>
+                        <Text style={styles.createSub}>
+                          Start a new team. You become Admin. Share code to invite friends.
+                        </Text>
+                        <View style={styles.createCta}>
+                          <Text style={styles.createCtaText}>Create</Text>
+                          <Ionicons name="arrow-forward" size={16} color={COLORS.onPrimary} />
+                        </View>
                       </TouchableOpacity>
+    
+                      {/* JOIN */}
+                      <View style={styles.joinCard}>
+                        <View style={styles.joinHeader}>
+                          <View style={styles.joinIconCircle}>
+                            <Ionicons name="enter-outline" size={22} color={COLORS.primary} />
+                          </View>
+                          <View style={{ flex: 1 }}>
+                            <Text style={styles.joinTitle}>Join Squad</Text>
+                            <Text style={styles.joinSub}>
+                              Enter the code someone shared with you
+                            </Text>
+                          </View>
+                        </View>
+    
+                        <View style={styles.joinInputRow}>
+                          <TextInput
+                            style={styles.joinInput}
+                            placeholder="SQUAD CODE"
+                            placeholderTextColor={COLORS.placeholder}
+                            autoCapitalize="characters"
+                            autoCorrect={false}
+                            value={code}
+                            onChangeText={setCode}
+                            maxLength={8}
+                          />
+                          <TouchableOpacity
+                            style={[
+                              styles.joinCta,
+                              (busy || code.trim().length < 4) && styles.joinCtaDisabled,
+                            ]}
+                            disabled={busy || code.trim().length < 4}
+                            onPress={() =>
+                              run(
+                                () => requestJoinTeam(code.trim()),
+                                'Request sent. Admin will approve.'
+                              )
+                            }
+                            activeOpacity={0.9}
+                          >
+                            <Text style={styles.joinCtaText}>Join</Text>
+                          </TouchableOpacity>
+                        </View>
+    
+                        <Text style={styles.joinNote}>
+                          Admin approval required · Request stays pending until accepted
+                        </Text>
+                      </View>
                     </View>
+                      </>
+                )}
+              </>
+            )}
 
-                    <Text style={styles.joinNote}>
-                      Admin approval required · Request stays pending until accepted
-                    </Text>
-                  </View>
-                </View>
+            {/* Rules (always reachable) */}
+            {team && (
+              <>
+                <TouchableOpacity style={styles.secondaryBtn} onPress={() => setShowRules((v) => !v)}>
+                  <Text style={styles.secondaryText}>{showRules ? 'Hide rules' : '📖 Team & Blue Tick rules'}</Text>
+                </TouchableOpacity>
+                {showRules && rulesCard}
               </>
             )}
 
@@ -335,45 +435,8 @@ export default function TeamHubScreen() {
               </View>
             )}
 
-            {/* Your other squads quick list */}
-            {(teams || []).length > 0 && (
-              <View style={styles.card}>
-                <View style={styles.sectionHead}>
-                  <Ionicons name="layers-outline" size={18} color={COLORS.primary} />
-                  <Text style={styles.sectionTitle}>Your squads</Text>
-                </View>
-                {teams.map((g) => (
-                  <View key={g.id} style={styles.squadRow}>
-                    <View style={{ flex: 1 }}>
-                      <View style={styles.rowBetween}>
-                        <Text style={styles.squadName} numberOfLines={1}>
-                          {g.name}
-                        </Text>
-                        {g.isActive && (
-                          <View style={styles.activePill}>
-                            <Text style={styles.activePillText}>ACTIVE</Text>
-                          </View>
-                        )}
-                      </View>
-                      <Text style={styles.squadMeta}>
-                        {g.code} · {g.opened}/100 · 🔥 {g.streak}
-                        {g.isAdmin ? ' · Admin' : ''}
-                      </Text>
-                    </View>
-                    {!g.isActive && (
-                      <TouchableOpacity
-                        style={styles.smallBtn}
-                        onPress={() =>
-                          run(() => setActiveTeam(g.id), 'This squad is now active.')
-                        }
-                      >
-                        <Text style={styles.smallBtnText}>Set active</Text>
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                ))}
-              </View>
-            )}
+            {/* Your squads (active squad case) */}
+            {team && squadsCard}
           </>
         )}
 
@@ -877,6 +940,15 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
 
+  langRow: { flexDirection: 'row', gap: 8 },
+  langChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+  },
+  langChipOn: { backgroundColor: COLORS.primary },
+  langChipText: { color: COLORS.text, fontWeight: '700', fontSize: 12 },
   ruleText: {
     color: COLORS.muted,
     fontSize: 13,

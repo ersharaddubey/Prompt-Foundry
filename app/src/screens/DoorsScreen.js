@@ -23,7 +23,6 @@ export default function DoorsScreen() {
   const doors = doorsFor(user?._id || 'guest');
   const [progress, setProgress] = useState({ opened: 0, lastAt: 0, completed: false, streak: 0 });
   const [busy, setBusy] = useState(false);
-  const [showRules, setShowRules] = useState(null);
   const [milestone, setMilestone] = useState(null);
   const [sharing, setSharing] = useState(false);
   const savingRef = React.useRef(false);
@@ -188,9 +187,9 @@ export default function DoorsScreen() {
         </TouchableOpacity>
       )}
 
-      <TouchableOpacity style={styles.rulesToggle} onPress={() => setShowRules(!(showRules ?? open === 0))}>
+      <TouchableOpacity style={styles.rulesToggle} onPress={() => router.push('/team-hub')}>
         <Ionicons name="information-circle-outline" size={18} color={COLORS.primary} />
-        <Text style={styles.count}>{(showRules ?? open === 0) ? 'Hide rules' : 'How it works'}</Text>
+        <Text style={styles.count}>Rules & Team → Team Hub</Text>
       </TouchableOpacity>
 
       <TouchableOpacity style={styles.rulesToggle} onPress={() => setPickingLang(true)}>
@@ -212,12 +211,6 @@ export default function DoorsScreen() {
       </Modal>
 
       <FlatList
-        ListHeaderComponent={(showRules ?? open === 0) ? (
-          <View style={styles.rules}>
-            {t.rules.map((rule, i) => <Text key={rule} style={styles.rule}>{i + 1}. {rule}</Text>)}
-            <Text style={styles.rule}>{t.rules.length + 1}. Team mode: create/join anytime, unlimited members. Anyone plays — whole team advances. Rewards go to everyone. Leave = you restart at zero.</Text>
-          </View>
-        ) : null}
         data={doors}
         numColumns={3}
         keyExtractor={(d) => String(d.day)}
