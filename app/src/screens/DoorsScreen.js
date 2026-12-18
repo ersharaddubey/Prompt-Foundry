@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Modal, ScrollView, TouchableOpacity, View, KeyboardAvoidingView, Platform, Share, TextInput } from 'react-native';
 import { Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '../constants/config';
 import { useAuth } from '../context/AuthContext';
@@ -16,6 +16,7 @@ import { styles } from '../constants/doorsStyles';
 
 export default function DoorsScreen() {
   const router = useRouter();
+  const { team: teamParam } = useLocalSearchParams();
   const insets = useSafeAreaInsets();
   const [selected, setSelected] = useState(null);
   const { user } = useAuth();
@@ -135,6 +136,7 @@ export default function DoorsScreen() {
         sharing={sharing}
         setSharing={setSharing}
         onProgress={setProgress}
+        forceTeamOpen={teamParam === '1' || teamParam === 1}
         onRecovered={async (platform) => {
           try {
             const next = await shareRecover(platform);
@@ -213,7 +215,7 @@ export default function DoorsScreen() {
         ListHeaderComponent={(showRules ?? open === 0) ? (
           <View style={styles.rules}>
             {t.rules.map((rule, i) => <Text key={rule} style={styles.rule}>{i + 1}. {rule}</Text>)}
-            <Text style={styles.rule}>{t.rules.length + 1}. Team mode: create/join a team — anyone plays, whole team advances. Stick is on the team card; every member must share to clear it.</Text>
+            <Text style={styles.rule}>{t.rules.length + 1}. Team mode: create/join anytime, unlimited members. Anyone plays — whole team advances. Rewards go to everyone. Leave = you restart at zero.</Text>
           </View>
         ) : null}
         data={doors}
