@@ -375,16 +375,44 @@ router.post('/team/remove-member', protect, wrap(async (req, res) => {
   const uid = req.user._id;
   const targetId = String(req.body?.userId || '');
   const team = await findUserTeam(uid);
-  if (!team || String(team.owner) !== String(uid)) {
-    return res.status(403).json({ message: 'Only admin can remove members.' });
+  if (!team) return res.status(404).json({ message: 'Not in a team.' });
+  if (!memberEntry(team, uid)) {
+    return res.status(403).json({ message: 'You are not a member of this team.' });
+  }
+  // Admin cannot remove himself via this endpoint (use leave)
+  if (String(uid) === targetId) {
+    return res.status(400).json({ message: 'Cannot remove yourself. Use leave team instead.' });
   }
   const target = memberEntry(team, targetId);
   if (!target) return res.status(404).json({ message: 'Member not found.' });
   if ((target.strikes || 0) < 3) {
     return res.status(409).json({ message: 'Member needs 3 strikes (from inactive hard misses) before remove.' });
   }
+
+  const isOwner = String(team.owner) === String(uid);
+  const targetIsOwner = String(team.owner) === targetId;
+
+  // Rules:
+  // - Admin (owner) can remove any member with 3+ strikes
+  // - Team members can remove the admin only if admin has 3+ strikes
+  // - Admin himself cannot be removed by himself (blocked above)
+  if (!isOwner && !targetIsOwner) {
+    return res.status(403).json({ message: 'Only admin can remove other members. Team members can only remove the admin after 3 strikes.' });
+  }
+
   team.members = (team.members || []).filter((m) => String(m.user) !== targetId);
   team.shareRecoverBy = (team.shareRecoverBy || []).filter((s) => String(s.user) !== targetId);
+
+  // If admin was removed, transfer ownership to first remaining member
+  if (targetIsOwner && team.members.length > 0) {
+    team.owner = team.members[0].user;
+  }
+
+  if (team.members.length === 0) {
+    await DoorTeam.deleteOne({ _id: team._id });
+    return res.json({ message: 'Team deleted (no members left).' });
+  }
+
   await team.save();
   res.json(serializeTeam(team, uid));
 }));
