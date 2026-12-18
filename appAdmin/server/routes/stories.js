@@ -8,7 +8,7 @@ import GeneratedImage from '../models/GeneratedImage.js';
 import Story from '../models/Story.js';
 import User from '../models/User.js';
 import { protect } from '../middleware/auth.js';
-import { followingIds, followerIds } from '../lib/follow.js';
+import { followingIds, followerIds, blockedIds } from '../lib/follow.js';
 import { escapeRegex } from '../lib/regex.js';
 import { cronOrAdmin } from '../middleware/adminOnly.js';
 
@@ -146,23 +146,31 @@ async function cleanupDueStories(limit = 10) {
   for (const story of due) await removeStorySafely(story);
 }
 
+// Who may see a Story:
+// - the owner always sees their own;
+// - 'public' Stories are visible to everyone (followers or not), except across a block;
+// - 'selected' Stories only to the chosen followers.
+async function storyVisibility(userId) {
+  const [following, blocked] = await Promise.all([followingIds(userId), blockedIds(userId)]);
+  const notBlocked = blocked.length ? { $nin: blocked } : { $exists: true };
+  return {
+    $or: [
+      { owner: userId },
+      { audience: 'public', owner: notBlocked },
+      { audience: 'selected', eligibleViewerIds: userId, owner: blocked.length ? { $in: following, $nin: blocked } : { $in: following } },
+    ],
+  };
+}
+
 // Active stories visible to this viewer, plus the viewer's own stories.
 router.get('/', protect, async (req, res) => {
   try {
     await cleanupDueStories(10);
-    const now = new Date();
-    // Stories of the people I follow.
-    const following = await followingIds(req.user._id);
-    const filter = {
-      expiresAt: { $gt: now },
-      cleanupPending: { $ne: true },
-      $or: [
-        { owner: req.user._id },
-        { audience: 'public', owner: { $in: following } },
-        { audience: 'selected', eligibleViewerIds: req.user._id, owner: { $in: following } },
-      ],
-    };
-    const items = await Story.find(filter).populate('owner', 'name avatar profileId').sort({ createdAt: -1 }).limit(300).lean();
+    const filter = { expiresAt: { $gt: new Date() }, cleanupPending: { $ne: true }, ...(await storyVisibility(req.user._id)) };
+    const rows = await Story.find(filter).populate('owner', 'name avatar profileId isBlocked').sort({ createdAt: -1 }).limit(300).lean();
+    // Hide Stories of suspended accounts; never expose the flag to the client.
+    const items = rows.filter((r) => r.owner && (!r.owner.isBlocked || String(r.owner._id) === String(req.user._id)))
+      .map((r) => { const { isBlocked, ...owner } = r.owner; return { ...r, owner }; });
     res.json({ items });
   } catch (error) { res.status(500).json({ message: 'Could not load Stories.' }); }
 });
@@ -171,12 +179,11 @@ router.get('/', protect, async (req, res) => {
 router.post('/:id/view', protect, async (req, res) => {
   try {
     if (!validId(req.params.id)) return res.status(400).json({ message: 'Invalid Story.' });
-    const following = await followingIds(req.user._id);
     const story = await Story.findOne({
       _id: req.params.id,
       expiresAt: { $gt: new Date() },
       cleanupPending: { $ne: true },
-      $or: [{ owner: req.user._id }, { audience: 'public', owner: { $in: following } }, { audience: 'selected', eligibleViewerIds: req.user._id, owner: { $in: following } }],
+      ...(await storyVisibility(req.user._id)),
     });
     if (!story) return res.status(404).json({ message: 'Story is no longer available.' });
     if (String(story.owner) !== String(req.user._id)) {
