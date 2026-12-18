@@ -1,5 +1,7 @@
 import express from 'express';
 import DoorProgress from '../models/DoorProgress.js';
+import DoorTeam from '../models/DoorTeam.js';
+import User from '../models/User.js';
 import { protect } from '../middleware/auth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 import { addAdFreeHours } from '../lib/referral.js';
@@ -11,6 +13,7 @@ const MILESTONES = [10, 25, 50, 100];
 const MILESTONE_ADFREE_HOURS = { 10: 1, 25: 2, 50: 6, 100: 24 };
 const THEMES = ['#3978E8', '#8B5CF6', '#EC4899', '#F97316', '#14B8A6', '#EAB308', '#EF4444', '#64748B'];
 const SHARE_PLATFORMS = new Set(['whatsapp', 'instagram', 'other']);
+const MAX_TEAM = 6;
 
 const wrap = (fn) => (req, res) => fn(req, res).catch((error) => {
   console.error('Blue Tick progress error:', error.message);
@@ -29,12 +32,33 @@ const prevDayKey = (key) => {
   return dayKey(dt);
 };
 
-const serialize = (p, extras = {}) => {
+function makeTeamCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s = '';
+  for (let i = 0; i < 6; i++) s += chars[Math.floor(Math.random() * chars.length)];
+  return s;
+}
+
+function memberIds(team) {
+  return (team.members || []).map((m) => String(m.user));
+}
+
+function teamMemberPayload(team) {
+  return (team.members || []).map((m) => ({
+    id: String(m.user),
+    name: m.name || 'Member',
+    joinedAt: m.joinedAt,
+  }));
+}
+
+const serializeSolo = (p, extras = {}) => {
   const totalCompleted = p.totalCompleted || 0;
   const level = Math.floor(totalCompleted / 100) + 1;
   const today = dayKey();
   const platformsToday = p.shareRecoverDay === today ? (p.shareRecoverPlatforms || []) : [];
   return {
+    mode: 'solo',
+    team: null,
     opened: p.opened,
     pending: p.pending,
     lastAt: p.lastAt ? new Date(p.lastAt).getTime() : 0,
@@ -61,7 +85,61 @@ const serialize = (p, extras = {}) => {
   };
 };
 
-async function applyIdlePenalty(p) {
+const serializeTeam = (team, userId, extras = {}) => {
+  const totalCompleted = team.totalCompleted || 0;
+  const level = Math.floor(totalCompleted / 100) + 1;
+  const today = dayKey();
+  const sharesToday = team.shareRecoverDay === today ? (team.shareRecoverBy || []) : [];
+  const sharedIds = [...new Set(sharesToday.map((s) => String(s.user)))];
+  const members = teamMemberPayload(team);
+  const need = members.length;
+  const have = sharedIds.length;
+  const iShared = sharedIds.includes(String(userId));
+  return {
+    mode: 'team',
+    team: {
+      id: String(team._id),
+      name: team.name,
+      code: team.code,
+      ownerId: String(team.owner),
+      members,
+      memberCount: members.length,
+      pendingBy: team.pendingBy ? String(team.pendingBy) : null,
+      shareRecover: {
+        need,
+        have,
+        iShared,
+        sharedNames: members.filter((m) => sharedIds.includes(m.id)).map((m) => m.name),
+        waitingNames: members.filter((m) => !sharedIds.includes(m.id)).map((m) => m.name),
+      },
+    },
+    opened: team.opened,
+    pending: team.pending,
+    lastAt: team.lastAt ? new Date(team.lastAt).getTime() : 0,
+    totalCompleted,
+    completed: totalCompleted >= 100,
+    level,
+    cycleCompleted: totalCompleted % 100,
+    themeColor: team.themeColor,
+    needsThemeChoice: false,
+    streak: team.streak || 0,
+    longestStreak: team.longestStreak || 0,
+    softWarning: !!extras.softWarning,
+    hoursLeft: extras.hoursLeft ?? null,
+    milestoneJustHit: extras.milestoneJustHit ?? null,
+    milestonesClaimed: team.milestonesClaimed || [],
+    recoverableDays: team.recoverableDays || 0,
+    freezeTokens: team.freezeTokens || 0,
+    sharePlatformsToday: iShared ? ['team'] : [],
+    canShareRecover: (team.recoverableDays || 0) > 0 && !iShared,
+    streakBeforeBreak: team.streakBeforeBreak || 0,
+    bonusAvailable: extras.bonusAvailable ?? (team.lastBonusDay !== today),
+    lastBonusDay: team.lastBonusDay || null,
+    adFreeHoursGranted: extras.adFreeHoursGranted ?? null,
+  };
+};
+
+async function applyIdlePenaltyDoc(p, isTeam) {
   if (!p.lastAt || p.pending || p.opened >= 100) return { softWarning: false };
   const idleMs = Date.now() - new Date(p.lastAt).getTime();
   const missed = Math.floor(idleMs / DAY);
@@ -90,23 +168,34 @@ async function applyIdlePenalty(p) {
     return { softWarning: false };
   }
 
-  if ((p.streak || 0) > 0) {
-    p.streakBeforeBreak = p.streak;
-  }
+  if ((p.streak || 0) > 0) p.streakBeforeBreak = p.streak;
   p.opened = Math.max(0, p.opened - hardDays * PENALTY);
   p.lastAt = new Date(new Date(p.lastAt).getTime() + missed * DAY);
   p.softWarnedAt = null;
   p.streak = 0;
   p.recoverableDays = (p.recoverableDays || 0) + hardDays;
+  if (isTeam) {
+    p.shareRecoverDay = null;
+    p.shareRecoverBy = [];
+  }
   await p.save();
   return { softWarning: false };
 }
 
-async function getProgress(userId) {
+async function findUserTeam(userId) {
+  return DoorTeam.findOne({ 'members.user': userId });
+}
+
+async function getSoloProgress(userId) {
   let p = await DoorProgress.findOne({ user: userId });
   if (!p) p = await DoorProgress.create({ user: userId });
-  await applyIdlePenalty(p);
+  await applyIdlePenaltyDoc(p, false);
   return p;
+}
+
+async function getTeamProgress(team) {
+  await applyIdlePenaltyDoc(team, true);
+  return team;
 }
 
 function updateStreak(p) {
@@ -128,16 +217,112 @@ function detectMilestone(totalCompleted, claimed) {
   return null;
 }
 
+// —— Team management ——
+
+router.post('/team/create', protect, rateLimit({ name: 'blue-tick-team', max: 10, windowMs: 60 * 60 * 1000, key: (req) => String(req.user?._id) }), wrap(async (req, res) => {
+  const uid = req.user._id;
+  const existing = await findUserTeam(uid);
+  if (existing) return res.status(409).json({ message: 'You are already in a team. Leave it first.' });
+
+  const name = String(req.body?.name || `${req.user.name || 'Team'}'s squad`).trim().slice(0, 40);
+  let code = makeTeamCode();
+  for (let i = 0; i < 5; i++) {
+    const clash = await DoorTeam.findOne({ code });
+    if (!clash) break;
+    code = makeTeamCode();
+  }
+
+  const team = await DoorTeam.create({
+    name,
+    code,
+    owner: uid,
+    members: [{ user: uid, name: req.user.name || 'Member', joinedAt: new Date() }],
+  });
+
+  res.status(201).json(serializeTeam(team, uid));
+}));
+
+router.post('/team/join', protect, rateLimit({ name: 'blue-tick-team-join', max: 20, windowMs: 60 * 60 * 1000, key: (req) => String(req.user?._id) }), wrap(async (req, res) => {
+  const uid = req.user._id;
+  const existing = await findUserTeam(uid);
+  if (existing) return res.status(409).json({ message: 'You are already in a team. Leave it first.' });
+
+  const code = String(req.body?.code || '').toUpperCase().trim();
+  if (!code || code.length < 4) return res.status(400).json({ message: 'Enter a valid team code.' });
+
+  const team = await DoorTeam.findOne({ code });
+  if (!team) return res.status(404).json({ message: 'Team not found. Check the code.' });
+  if ((team.members || []).length >= MAX_TEAM) {
+    return res.status(409).json({ message: `Team is full (max ${MAX_TEAM}).` });
+  }
+
+  team.members.push({ user: uid, name: req.user.name || 'Member', joinedAt: new Date() });
+  await team.save();
+  res.json(serializeTeam(team, uid));
+}));
+
+router.post('/team/leave', protect, wrap(async (req, res) => {
+  const uid = req.user._id;
+  const team = await findUserTeam(uid);
+  if (!team) return res.status(404).json({ message: 'You are not in a team.' });
+
+  team.members = (team.members || []).filter((m) => String(m.user) !== String(uid));
+
+  if (team.members.length === 0) {
+    await DoorTeam.deleteOne({ _id: team._id });
+    const p = await getSoloProgress(uid);
+    return res.json(serializeSolo(p));
+  }
+
+  if (String(team.owner) === String(uid)) {
+    team.owner = team.members[0].user;
+  }
+  if (team.pendingBy && String(team.pendingBy) === String(uid)) {
+    team.pending = false;
+    team.pendingBy = null;
+  }
+  // Drop leaver from today's share list
+  team.shareRecoverBy = (team.shareRecoverBy || []).filter((s) => String(s.user) !== String(uid));
+  await team.save();
+
+  const p = await getSoloProgress(uid);
+  res.json(serializeSolo(p));
+}));
+
 router.get('/progress', protect, wrap(async (req, res) => {
-  const p = await getProgress(req.user._id);
+  const uid = req.user._id;
+  const team = await findUserTeam(uid);
+  if (team) {
+    await getTeamProgress(team);
+    const lastAt = team.lastAt ? new Date(team.lastAt).getTime() : 0;
+    const hoursLeft = lastAt ? Math.max(1, Math.ceil((lastAt + DAY - Date.now()) / 3600000)) : null;
+    const soft = !!(team.softWarnedAt && !team.pending && team.opened < 100);
+    return res.json(serializeTeam(team, uid, { softWarning: soft, hoursLeft }));
+  }
+  const p = await getSoloProgress(uid);
   const lastAt = p.lastAt ? new Date(p.lastAt).getTime() : 0;
   const hoursLeft = lastAt ? Math.max(1, Math.ceil((lastAt + DAY - Date.now()) / 3600000)) : null;
   const soft = !!(p.softWarnedAt && !p.pending && p.opened < 100);
-  res.json(serialize(p, { softWarning: soft, hoursLeft }));
+  res.json(serializeSolo(p, { softWarning: soft, hoursLeft }));
 }));
 
 router.post('/open', protect, rateLimit({ name: 'blue-tick-open', max: 30, windowMs: 60 * 60 * 1000, key: (req) => String(req.user?._id) }), wrap(async (req, res) => {
-  const p = await getProgress(req.user._id);
+  const uid = req.user._id;
+  const team = await findUserTeam(uid);
+  if (team) {
+    await getTeamProgress(team);
+    if (team.pending) return res.status(409).json({ message: 'Finish the current team task first (anyone can complete it).' });
+    if (team.opened >= 100) return res.status(409).json({ message: 'All 100 doors of this challenge are complete.' });
+    team.opened += 1;
+    team.pending = true;
+    team.pendingBy = uid;
+    team.lastAt = new Date();
+    team.softWarnedAt = null;
+    await team.save();
+    return res.json(serializeTeam(team, uid));
+  }
+
+  const p = await getSoloProgress(uid);
   if (p.pending) return res.status(409).json({ message: 'Finish your current task first.' });
   if (p.opened >= 100) return res.status(409).json({ message: 'All 100 doors of this challenge are complete.' });
   p.opened += 1;
@@ -145,13 +330,44 @@ router.post('/open', protect, rateLimit({ name: 'blue-tick-open', max: 30, windo
   p.lastAt = new Date();
   p.softWarnedAt = null;
   await p.save();
-  res.json(serialize(p));
+  res.json(serializeSolo(p));
 }));
 
 router.post('/complete', protect, rateLimit({ name: 'blue-tick-complete', max: 60, windowMs: 60 * 60 * 1000, key: (req) => String(req.user?._id) }), wrap(async (req, res) => {
   const day = Number(req.body?.day);
   if (!Number.isInteger(day) || day < 1 || day > 100) return res.status(400).json({ message: 'Invalid door number.' });
-  const p = await getProgress(req.user._id);
+  const uid = req.user._id;
+  const team = await findUserTeam(uid);
+
+  if (team) {
+    await getTeamProgress(team);
+    if (!team.pending || team.opened !== day) return res.status(409).json({ message: 'This door is not waiting for completion.' });
+    team.pending = false;
+    team.pendingBy = null;
+    team.totalCompleted += 1;
+    team.lastAt = new Date();
+    team.softWarnedAt = null;
+    updateStreak(team);
+
+    const milestoneJustHit = detectMilestone(team.totalCompleted, team.milestonesClaimed);
+    if (milestoneJustHit) {
+      team.milestonesClaimed = [...(team.milestonesClaimed || []), milestoneJustHit];
+    }
+    if (team.opened === 100) team.opened = 0;
+    await team.save();
+
+    let adFreeHoursGranted = null;
+    if (milestoneJustHit && MILESTONE_ADFREE_HOURS[milestoneJustHit]) {
+      adFreeHoursGranted = MILESTONE_ADFREE_HOURS[milestoneJustHit];
+      // Grant to every team member
+      await Promise.all(
+        memberIds(team).map((id) => addAdFreeHours(id, adFreeHoursGranted).catch(() => {}))
+      );
+    }
+    return res.json(serializeTeam(team, uid, { milestoneJustHit, adFreeHoursGranted }));
+  }
+
+  const p = await getSoloProgress(uid);
   if (!p.pending || p.opened !== day) return res.status(409).json({ message: 'This door is not waiting for completion.' });
   p.pending = false;
   p.totalCompleted += 1;
@@ -163,30 +379,35 @@ router.post('/complete', protect, rateLimit({ name: 'blue-tick-complete', max: 6
   if (milestoneJustHit) {
     p.milestonesClaimed = [...(p.milestonesClaimed || []), milestoneJustHit];
   }
-
   if (p.opened === 100) p.opened = 0;
   await p.save();
 
   let adFreeHoursGranted = null;
   if (milestoneJustHit && MILESTONE_ADFREE_HOURS[milestoneJustHit]) {
     adFreeHoursGranted = MILESTONE_ADFREE_HOURS[milestoneJustHit];
-    await addAdFreeHours(req.user._id, adFreeHoursGranted).catch((e) => console.error('Milestone ad-free failed:', e.message));
+    await addAdFreeHours(uid, adFreeHoursGranted).catch((e) => console.error('Milestone ad-free failed:', e.message));
   }
-
-  res.json(serialize(p, { milestoneJustHit, adFreeHoursGranted }));
+  res.json(serializeSolo(p, { milestoneJustHit, adFreeHoursGranted }));
 }));
 
 router.patch('/theme', protect, wrap(async (req, res) => {
   const color = String(req.body?.color || '').toUpperCase();
   if (!THEMES.includes(color)) return res.status(400).json({ message: 'Choose one of the available challenge colours.' });
-  const p = await getProgress(req.user._id);
+  const uid = req.user._id;
+  const team = await findUserTeam(uid);
+  if (team) {
+    team.themeColor = color;
+    await team.save();
+    return res.json(serializeTeam(team, uid));
+  }
+  const p = await getSoloProgress(uid);
   const total = p.totalCompleted || 0;
   if (!total || total % 100 !== 0) return res.status(403).json({ message: 'Theme colour unlocks after every 100 completed doors.' });
   if (p.themeAwardedAtTotal === total) return res.status(409).json({ message: 'This milestone theme has already been selected.' });
   p.themeColor = color;
   p.themeAwardedAtTotal = total;
   await p.save();
-  res.json(serialize(p));
+  res.json(serializeSolo(p));
 }));
 
 router.post('/share-recover', protect, rateLimit({ name: 'blue-tick-share', max: 20, windowMs: 60 * 60 * 1000, key: (req) => String(req.user?._id) }), wrap(async (req, res) => {
@@ -194,7 +415,46 @@ router.post('/share-recover', protect, rateLimit({ name: 'blue-tick-share', max:
   if (!SHARE_PLATFORMS.has(platform)) {
     return res.status(400).json({ message: 'Share on whatsapp, instagram, or other.' });
   }
-  const p = await getProgress(req.user._id);
+  const uid = req.user._id;
+  const team = await findUserTeam(uid);
+
+  if (team) {
+    await getTeamProgress(team);
+    if (!(team.recoverableDays > 0)) {
+      return res.status(409).json({ message: 'Nothing to recover. No closed doors pending share recovery.' });
+    }
+    const today = dayKey();
+    if (team.shareRecoverDay !== today) {
+      team.shareRecoverDay = today;
+      team.shareRecoverBy = [];
+    }
+    const already = (team.shareRecoverBy || []).some((s) => String(s.user) === String(uid));
+    if (already) {
+      return res.status(409).json({ message: 'You already shared for the team today. Wait for other members.' });
+    }
+    team.shareRecoverBy = [...(team.shareRecoverBy || []), { user: uid, platform, at: new Date() }];
+
+    const ids = memberIds(team);
+    const sharedIds = [...new Set(team.shareRecoverBy.map((s) => String(s.user)))];
+    const allShared = ids.every((id) => sharedIds.includes(id));
+
+    if (allShared) {
+      team.recoverableDays = Math.max(0, (team.recoverableDays || 0) - 1);
+      team.opened = Math.min(100, (team.opened || 0) + PENALTY);
+      const target = team.streakBeforeBreak || 0;
+      if (target > 0) {
+        team.streak = Math.min(target, (team.streak || 0) + 1);
+        team.longestStreak = Math.max(team.longestStreak || 0, team.streak);
+      }
+      team.lastAt = new Date();
+      team.shareRecoverBy = [];
+      team.shareRecoverDay = null;
+    }
+    await team.save();
+    return res.json(serializeTeam(team, uid));
+  }
+
+  const p = await getSoloProgress(uid);
   if (!(p.recoverableDays > 0)) {
     return res.status(409).json({ message: 'Nothing to recover. No closed doors pending share recovery.' });
   }
@@ -219,20 +479,35 @@ router.post('/share-recover', protect, rateLimit({ name: 'blue-tick-share', max:
   }
   p.lastAt = new Date();
   await p.save();
-  res.json(serialize(p));
+  res.json(serializeSolo(p));
 }));
 
 router.post('/bonus', protect, rateLimit({ name: 'blue-tick-bonus', max: 10, windowMs: 60 * 60 * 1000, key: (req) => String(req.user?._id) }), wrap(async (req, res) => {
-  const p = await getProgress(req.user._id);
+  const uid = req.user._id;
+  const team = await findUserTeam(uid);
   const today = dayKey();
+
+  if (team) {
+    await getTeamProgress(team);
+    if (team.lastBonusDay === today) {
+      return res.status(409).json({ message: 'Team daily bonus already claimed. Come back tomorrow.' });
+    }
+    team.lastBonusDay = today;
+    team.freezeTokens = (team.freezeTokens || 0) + 1;
+    await team.save();
+    await Promise.all(memberIds(team).map((id) => addAdFreeHours(id, 1).catch(() => {})));
+    return res.json(serializeTeam(team, uid, { bonusAvailable: false, bonusReward: { freeze: 1, adFreeHours: 1 } }));
+  }
+
+  const p = await getSoloProgress(uid);
   if (p.lastBonusDay === today) {
     return res.status(409).json({ message: 'Daily bonus already claimed. Come back tomorrow.' });
   }
   p.lastBonusDay = today;
   p.freezeTokens = (p.freezeTokens || 0) + 1;
   await p.save();
-  await addAdFreeHours(req.user._id, 1).catch(() => {});
-  res.json(serialize(p, { bonusAvailable: false, bonusReward: { freeze: 1, adFreeHours: 1 } }));
+  await addAdFreeHours(uid, 1).catch(() => {});
+  res.json(serializeSolo(p, { bonusAvailable: false, bonusReward: { freeze: 1, adFreeHours: 1 } }));
 }));
 
 export default router;
