@@ -146,30 +146,46 @@ async function cleanupDueStories(limit = 10) {
   for (const story of due) await removeStorySafely(story);
 }
 
+// Who may see a Story:
+// - the owner always sees their own;
+// - 'public' Stories are visible to everyone (followers or not), except across a block;
+// - 'selected' Stories only to the chosen followers.
+async function storyVisibility(userId) {
+  const [following, blocked] = await Promise.all([followingIds(userId), blockedIds(userId)]);
+  const notBlocked = blocked.length ? { $nin: blocked } : { $exists: true };
+  return {
+    $or: [
+      { owner: userId },
+      { audience: 'public', owner: notBlocked },
+      { audience: 'selected', eligibleViewerIds: userId, owner: blocked.length ? { $in: following, $nin: blocked } : { $in: following } },
+    ],
+  };
+}
+
 // Active stories visible to this viewer, plus the viewer's own stories.
 router.get('/', protect, async (req, res) => {
   try {
     await cleanupDueStories(10);
-    const now = new Date();
-    // Stories of the people I follow.
-    const following = await followingIds(req.user._id);
-    const filter = {
-      expiresAt: { $gt: now },
-      cleanupPending: { $ne: true },
-      $or: [
-        { owner: req.user._id },
-        { audience: 'public', owner: { $in: following } },
-        { audience: 'selected', eligibleViewerIds: req.user._id, owner: { $in: following } },
-      ],
-    };
-    const rows = await Story.find(filter).populate('owner', 'name avatar profileId').sort({ createdAt: -1 }).limit(300).lean();
+    const filter = { expiresAt: { $gt: new Date() }, cleanupPending: { $ne: true }, ...(await storyVisibility(req.user._id)) };
+    const [rows, following] = await Promise.all([
+      Story.find(filter).populate('owner', 'name avatar profileId isBlocked').sort({ createdAt: -1 }).limit(300).lean(),
+      followingIds(req.user._id),
+    ]);
+    const followed = new Set(following.map(String));
     const me = String(req.user._id);
-    // Owners get counts only; nobody receives the raw viewer/liker lists here.
-    const items = rows.map(({ viewedBy = [], likedBy = [], eligibleViewerIds, ...story }) => {
-      const mine = String(story.owner?._id || story.owner) === me;
+    // Hide Stories of suspended accounts; never expose that flag.
+    // Like Instagram: tell the app who I follow and which Stories I have already seen, so it can
+    // show followed people first and grey out seen rings. Viewer/liker lists stay private:
+    // owners get counts only, everyone else only their own liked/seen state.
+    const items = rows.filter((r) => r.owner && (!r.owner.isBlocked || String(r.owner._id) === me)).map((r) => {
+      const { isBlocked, ...owner } = r.owner;
+      const { viewedBy = [], likedBy = [], eligibleViewerIds, ...story } = r;
+      const mine = String(owner._id) === me;
+      const seen = mine || viewedBy.some((id) => String(id) === me);
+      const base = { ...story, owner, isFollowing: mine || followed.has(String(owner._id)), seen };
       return mine
-        ? { ...story, viewCount: viewedBy.length, likeCount: likedBy.length }
-        : { ...story, liked: likedBy.some((id) => String(id) === me) };
+        ? { ...base, viewCount: viewedBy.length, likeCount: likedBy.length }
+        : { ...base, liked: likedBy.some((id) => String(id) === me) };
     });
     res.json({ items });
   } catch (error) { res.status(500).json({ message: 'Could not load Stories.' }); }
@@ -179,12 +195,11 @@ router.get('/', protect, async (req, res) => {
 router.post('/:id/view', protect, async (req, res) => {
   try {
     if (!validId(req.params.id)) return res.status(400).json({ message: 'Invalid Story.' });
-    const following = await followingIds(req.user._id);
     const story = await Story.findOne({
       _id: req.params.id,
       expiresAt: { $gt: new Date() },
       cleanupPending: { $ne: true },
-      $or: [{ owner: req.user._id }, { audience: 'public', owner: { $in: following } }, { audience: 'selected', eligibleViewerIds: req.user._id, owner: { $in: following } }],
+      ...(await storyVisibility(req.user._id)),
     });
     if (!story) return res.status(404).json({ message: 'Story is no longer available.' });
     if (String(story.owner) !== String(req.user._id)) {

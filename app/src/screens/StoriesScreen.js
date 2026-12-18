@@ -284,7 +284,7 @@ export default function StoriesScreen() {
             <TextInput value={caption} onChangeText={setCaption} placeholder="Add a caption (optional)" placeholderTextColor={COLORS.placeholder} maxLength={240} style={styles.input} />
             <Text style={styles.formTitle}>Who can view?</Text>
             <View style={styles.audienceRow}>
-              <TouchableOpacity onPress={() => setAudience('public')} style={[styles.audience, audience === 'public' && styles.audienceActive]}><Ionicons name="people-outline" size={17} color={audience === 'public' ? COLORS.onPrimary : COLORS.text} /><Text style={[styles.audienceText, audience === 'public' && styles.audienceTextActive]}>All followers · 24h</Text></TouchableOpacity>
+              <TouchableOpacity onPress={() => setAudience('public')} style={[styles.audience, audience === 'public' && styles.audienceActive]}><Ionicons name="people-outline" size={17} color={audience === 'public' ? COLORS.onPrimary : COLORS.text} /><Text style={[styles.audienceText, audience === 'public' && styles.audienceTextActive]}>Everyone · 24h</Text></TouchableOpacity>
               <TouchableOpacity onPress={() => { setAudience('selected'); if (!people.length) loadPeople(); }} style={[styles.audience, audience === 'selected' && styles.audienceActive]}><Ionicons name="people-outline" size={17} color={audience === 'selected' ? COLORS.onPrimary : COLORS.text} /><Text style={[styles.audienceText, audience === 'selected' && styles.audienceTextActive]}>Selected followers</Text></TouchableOpacity>
             </View>
             {audience === 'selected' && <>
