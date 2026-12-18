@@ -2,11 +2,13 @@ import express from 'express';
 import DoorProgress from '../models/DoorProgress.js';
 import { protect } from '../middleware/auth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
+import { addAdFreeHours } from '../lib/referral.js';
 
 const router = express.Router();
 const DAY = 24 * 60 * 60 * 1000;
 const PENALTY = 5;
 const MILESTONES = [10, 25, 50, 100];
+const MILESTONE_ADFREE_HOURS = { 10: 1, 25: 2, 50: 6, 100: 24 };
 const THEMES = ['#3978E8', '#8B5CF6', '#EC4899', '#F97316', '#14B8A6', '#EAB308', '#EF4444', '#64748B'];
 const SHARE_PLATFORMS = new Set(['whatsapp', 'instagram', 'other']);
 
@@ -53,6 +55,9 @@ const serialize = (p, extras = {}) => {
     sharePlatformsToday: platformsToday,
     canShareRecover: (p.recoverableDays || 0) > 0,
     streakBeforeBreak: p.streakBeforeBreak || 0,
+    bonusAvailable: extras.bonusAvailable ?? (p.lastBonusDay !== today),
+    lastBonusDay: p.lastBonusDay || null,
+    adFreeHoursGranted: extras.adFreeHoursGranted ?? null,
   };
 };
 
@@ -161,7 +166,14 @@ router.post('/complete', protect, rateLimit({ name: 'blue-tick-complete', max: 6
 
   if (p.opened === 100) p.opened = 0;
   await p.save();
-  res.json(serialize(p, { milestoneJustHit }));
+
+  let adFreeHoursGranted = null;
+  if (milestoneJustHit && MILESTONE_ADFREE_HOURS[milestoneJustHit]) {
+    adFreeHoursGranted = MILESTONE_ADFREE_HOURS[milestoneJustHit];
+    await addAdFreeHours(req.user._id, adFreeHoursGranted).catch((e) => console.error('Milestone ad-free failed:', e.message));
+  }
+
+  res.json(serialize(p, { milestoneJustHit, adFreeHoursGranted }));
 }));
 
 router.patch('/theme', protect, wrap(async (req, res) => {
@@ -208,6 +220,19 @@ router.post('/share-recover', protect, rateLimit({ name: 'blue-tick-share', max:
   p.lastAt = new Date();
   await p.save();
   res.json(serialize(p));
+}));
+
+router.post('/bonus', protect, rateLimit({ name: 'blue-tick-bonus', max: 10, windowMs: 60 * 60 * 1000, key: (req) => String(req.user?._id) }), wrap(async (req, res) => {
+  const p = await getProgress(req.user._id);
+  const today = dayKey();
+  if (p.lastBonusDay === today) {
+    return res.status(409).json({ message: 'Daily bonus already claimed. Come back tomorrow.' });
+  }
+  p.lastBonusDay = today;
+  p.freezeTokens = (p.freezeTokens || 0) + 1;
+  await p.save();
+  await addAdFreeHours(req.user._id, 1).catch(() => {});
+  res.json(serialize(p, { bonusAvailable: false, bonusReward: { freeze: 1, adFreeHours: 1 } }));
 }));
 
 export default router;
