@@ -169,3 +169,50 @@ export async function notifyUser(userId, { title, body, data = {} }) {
     console.error('notifyUser failed:', e.message);
   }
 }
+
+/**
+ * Bahut saare tokens ko 100-100 ke chunk me bhejta hai (one-by-one se kaafi tez).
+ * Kisi chunk ka request fail ho (jaise alag Expo project ke tokens) to us chunk ko
+ * token-by-token bhejta hai. Kharab tokens (DeviceNotRegistered) band kar deta hai.
+ */
+export async function sendExpoPushBulk(tokens, { title, body, data = {} }) {
+  const valid = [...new Set(tokens || [])].filter((t) => Expo.isExpoPushToken(t));
+  if (!valid.length) return { sentCount: 0, failedCount: 0, error: 'No valid Expo push tokens found' };
+
+  let sentCount = 0;
+  let failedCount = 0;
+  let error = null;
+  const dead = [];
+
+  for (let i = 0; i < valid.length; i += 100) {
+    const chunk = valid.slice(i, i + 100);
+    const messages = chunk.map((to) => ({ to, sound: 'default', title, body, data, priority: 'high', channelId: 'default' }));
+    try {
+      const tickets = await expo.sendPushNotificationsAsync(messages);
+      tickets.forEach((ticket, idx) => {
+        if (ticket.status === 'ok') {
+          sentCount++;
+        } else {
+          failedCount++;
+          if (!error) error = ticket.message || ticket.details?.error || 'Push failed';
+          if (ticket.details?.error === 'DeviceNotRegistered') dead.push(chunk[idx]);
+        }
+      });
+    } catch (e) {
+      const r = await sendExpoPush(chunk, { title, body, data });
+      sentCount += r.sentCount;
+      failedCount += r.failedCount;
+      if (!error && r.error) error = r.error;
+    }
+  }
+
+  if (dead.length) {
+    try {
+      await DevicePushToken.updateMany({ token: { $in: dead } }, { $set: { active: false, lastSeenAt: new Date() } });
+      await User.updateMany({ pushTokens: { $in: dead } }, { $pull: { pushTokens: { $in: dead } } });
+    } catch (e) {
+      console.error('Failed to deactivate dead push tokens:', e.message);
+    }
+  }
+  return { sentCount, failedCount, error };
+}

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Menu, X, LayoutDashboard, Users, Images, FolderOpen, Upload,
+  Menu, X, LayoutDashboard, Users, Images, FolderOpen, Upload, Sparkles, Bell,
 } from 'lucide-react';
 
 const ITEMS = [
@@ -13,6 +13,7 @@ const ITEMS = [
   { id: 'stories', label: 'Stories', icon: Images },
   { id: 'gallery', label: 'User Galleries', icon: Images },
   { id: 'banners', label: 'Banners', icon: Images },
+  { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'wa', label: 'WhatsApp Import', icon: Upload },
 ];
 
