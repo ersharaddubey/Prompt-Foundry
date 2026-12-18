@@ -1,4 +1,4 @@
-export const API_URL = 'https://prompt-foundry-nine.vercel.app/api';
+export const API_URL = process.env.EXPO_PUBLIC_API_URL || 'https://prompt-foundry-nine.vercel.app/api';
 
 export const COLORS = {
   bg: '#0E1114',
