@@ -12,6 +12,7 @@ const storySchema = new mongoose.Schema({
   audience: { type: String, enum: ['public', 'selected'], required: true, index: true },
   eligibleViewerIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   viewedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  likedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   expiresAt: { type: Date, required: true, index: true },
   cleanupPending: { type: Boolean, default: false, index: true },
 }, { timestamps: true });

@@ -8,7 +8,7 @@ import GeneratedImage from '../models/GeneratedImage.js';
 import Story from '../models/Story.js';
 import User from '../models/User.js';
 import { protect } from '../middleware/auth.js';
-import { followingIds, followerIds } from '../lib/follow.js';
+import { followingIds, followerIds, blockedIds } from '../lib/follow.js';
 import { escapeRegex } from '../lib/regex.js';
 import { cronOrAdmin } from '../middleware/adminOnly.js';
 
@@ -162,7 +162,15 @@ router.get('/', protect, async (req, res) => {
         { audience: 'selected', eligibleViewerIds: req.user._id, owner: { $in: following } },
       ],
     };
-    const items = await Story.find(filter).populate('owner', 'name avatar profileId').sort({ createdAt: -1 }).limit(300).lean();
+    const rows = await Story.find(filter).populate('owner', 'name avatar profileId').sort({ createdAt: -1 }).limit(300).lean();
+    const me = String(req.user._id);
+    // Owners get counts only; nobody receives the raw viewer/liker lists here.
+    const items = rows.map(({ viewedBy = [], likedBy = [], eligibleViewerIds, ...story }) => {
+      const mine = String(story.owner?._id || story.owner) === me;
+      return mine
+        ? { ...story, viewCount: viewedBy.length, likeCount: likedBy.length }
+        : { ...story, liked: likedBy.some((id) => String(id) === me) };
+    });
     res.json({ items });
   } catch (error) { res.status(500).json({ message: 'Could not load Stories.' }); }
 });
@@ -189,6 +197,47 @@ router.post('/:id/view', protect, async (req, res) => {
     if (allViewed) await removeStorySafely(story);
     res.json({ viewed: true, removed: allViewed });
   } catch (error) { res.status(500).json({ message: 'Could not mark Story viewed.' }); }
+});
+
+// Like / unlike a Story I can see (not my own).
+router.post('/:id/like', protect, async (req, res) => {
+  try {
+    if (!validId(req.params.id)) return res.status(400).json({ message: 'Invalid Story.' });
+    const following = await followingIds(req.user._id);
+    const story = await Story.findOne({
+      _id: req.params.id,
+      owner: { $ne: req.user._id, $in: following },
+      expiresAt: { $gt: new Date() },
+      cleanupPending: { $ne: true },
+      $or: [{ audience: 'public' }, { audience: 'selected', eligibleViewerIds: req.user._id }],
+    }).select('_id');
+    if (!story) return res.status(404).json({ message: 'Story is no longer available.' });
+    const liked = req.body?.liked !== false;
+    await Story.updateOne({ _id: story._id }, liked ? { $addToSet: { likedBy: req.user._id } } : { $pull: { likedBy: req.user._id } });
+    res.json({ liked });
+  } catch (error) { res.status(500).json({ message: 'Could not update like.' }); }
+});
+
+// Owner only: who viewed / liked this Story, and whether I already follow them.
+router.get('/:id/viewers', protect, async (req, res) => {
+  try {
+    if (!validId(req.params.id)) return res.status(400).json({ message: 'Invalid Story.' });
+    const story = await Story.findOne({ _id: req.params.id, owner: req.user._id }).select('viewedBy likedBy').lean();
+    if (!story) return res.status(404).json({ message: 'Story not found.' });
+    const blocked = new Set((await blockedIds(req.user._id)).map(String));
+    const viewerIds = (story.viewedBy || []).filter((id) => !blocked.has(String(id)));
+    const likedSet = new Set((story.likedBy || []).map(String));
+    const followingSet = new Set((await followingIds(req.user._id)).map(String));
+    const users = await User.find({ _id: { $in: viewerIds } }).select('_id name avatar profileId').lean();
+    const byId = new Map(users.map((u) => [String(u._id), u]));
+    // Newest viewer first; people who liked come before people who only viewed.
+    const items = [...viewerIds].reverse().map((id) => byId.get(String(id))).filter(Boolean).map((u) => ({
+      _id: u._id, name: u.name, avatar: u.avatar, profileId: u.profileId,
+      liked: likedSet.has(String(u._id)),
+      following: followingSet.has(String(u._id)),
+    })).sort((a, b) => Number(b.liked) - Number(a.liked));
+    res.json({ viewCount: items.length, likeCount: items.filter((x) => x.liked).length, items });
+  } catch (error) { res.status(500).json({ message: 'Could not load viewers.' }); }
 });
 
 router.delete('/:id', protect, async (req, res) => {

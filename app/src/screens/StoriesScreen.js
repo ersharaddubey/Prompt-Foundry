@@ -318,7 +318,7 @@ export default function StoriesScreen() {
         </View>
       </Modal>
 
-      <StoryViewer viewer={viewer} setViewer={setViewer} myId={myId} onClose={onViewerClose} onSlideDeleted={(id) => setStories((c) => c.filter((x) => x._id !== id))} />
+      <StoryViewer viewer={viewer} setViewer={setViewer} myId={myId} onClose={onViewerClose} onSlideDeleted={(id) => setStories((c) => c.filter((x) => x._id !== id))} onLikeChange={(id, liked) => setStories((c) => c.map((x) => (String(x._id) === String(id) ? { ...x, liked } : x)))} />
     </View>
   );
 }

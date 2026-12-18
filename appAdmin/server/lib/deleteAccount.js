@@ -43,7 +43,7 @@ export async function deleteAccountData(userId) {
     GeneratedImage.deleteMany({ user: userId, isCached: false }),
     GenerationJob.deleteMany({ user: userId }),
     Story.deleteMany({ owner: userId }),
-    Story.updateMany({}, { $pull: { viewedBy: userId, eligibleViewerIds: userId } }),
+    Story.updateMany({}, { $pull: { viewedBy: userId, likedBy: userId, eligibleViewerIds: userId } }),
     CommunityPost.deleteMany({ creator: userId }),
     CommunityPost.updateMany({ likes: userId }, { $pull: { likes: userId } }),
     CommunityPost.updateMany({ 'reports.user': userId }, { $pull: { reports: { user: userId } } }),
