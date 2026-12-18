@@ -8,7 +8,8 @@ import { COLORS } from '../constants/config';
 import { useAuth } from '../context/AuthContext';
 import { doorsFor, doorText } from '../constants/doorChallenges';
 import { CHALLENGE_LANGUAGES, useChallengeLang } from '../utils/challengeLang';
-import { DAY, PENALTY, completeDoor, loadProgress, openNextDoor, milestoneLabel } from '../utils/doorProgress';
+import { DAY, PENALTY, completeDoor, loadProgress, openNextDoor, milestoneLabel, shareRecover } from '../utils/doorProgress';
+import BlueTickCard from '../components/BlueTickCard';
 import { showInterstitial } from '../utils/appaloo';
 import { COPY } from '../constants/doorsCopy';
 import { styles } from '../constants/doorsStyles';
@@ -23,6 +24,7 @@ export default function DoorsScreen() {
   const [busy, setBusy] = useState(false);
   const [showRules, setShowRules] = useState(null);
   const [milestone, setMilestone] = useState(null);
+  const [sharing, setSharing] = useState(false);
   const open = progress.opened;
   const pending = !!progress.pending;
   const [answer, setAnswer] = useState('');
@@ -107,24 +109,28 @@ export default function DoorsScreen() {
         <Text style={styles.count}>{`${doneCount}/100 done`}</Text>
       </View>
 
-      {(!!progress.streak || progress.softWarning) && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingBottom: 6 }}>
-          {!!progress.streak && <Text style={{ color: COLORS.text, fontWeight: '700' }}>🔥 {t.streak ? t.streak(progress.streak) : `${progress.streak} day streak`}</Text>}
-          {progress.softWarning && <Text style={{ color: '#F59E0B', fontWeight: '700' }}>⚠ Soft warning</Text>}
-        </View>
+      <BlueTickCard
+        progress={progress}
+        user={user}
+        sharing={sharing}
+        setSharing={setSharing}
+        onRecovered={async (platform) => {
+          try {
+            const next = await shareRecover(platform);
+            setProgress(next);
+            Alert.alert('Recovered!', `+${PENALTY} doors reopened · 1 day fixed via ${platform}.`);
+          } catch (e) {
+            Alert.alert('Could not recover', e.response?.data?.message || e.message);
+          }
+        }}
+      />
+
+      {progress.softWarning && (
+        <Text style={{ color: '#F59E0B', fontWeight: '700', paddingHorizontal: 16, paddingBottom: 6 }}>⚠ Soft warning — come back today so doors stay open</Text>
       )}
 
       <View style={styles.track}><View style={[styles.fill, { width: `${doneCount}%` }]} /></View>
       <Text style={styles.hint}>{hint}</Text>
-
-      {progress.completed && (
-        <TouchableOpacity
-          style={{ marginHorizontal: 16, marginBottom: 8, backgroundColor: '#1D9BF0', borderRadius: 12, padding: 12, alignItems: 'center' }}
-          onPress={() => Share.share({ message: `${user?.name || 'I'} earned the Prompt Foundry Blue Tick ✅` }).catch(() => {})}
-        >
-          <Text style={styles.buttonText}>Share blue tick</Text>
-        </TouchableOpacity>
-      )}
 
       <TouchableOpacity style={styles.rulesToggle} onPress={() => setShowRules(!(showRules ?? open === 0))}>
         <Ionicons name="information-circle-outline" size={18} color={COLORS.primary} />
