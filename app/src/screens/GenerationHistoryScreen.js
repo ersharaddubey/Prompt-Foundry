@@ -9,6 +9,7 @@ import * as SecureStore from 'expo-secure-store';
 import { GENERATION_HISTORY_KEY } from '../utils/generationFeatures';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
+import { thumb } from '../utils/thumb';
 
 export default function GenerationHistoryScreen() {
   const router = useRouter();
@@ -58,7 +59,7 @@ export default function GenerationHistoryScreen() {
         ListFooterComponent={<View style={{ alignItems: 'center', paddingVertical: 14 }}><AdBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" visible /></View>}
         renderItem={({ item }) => (
           <View style={styles.card}>
-            <Image source={{ uri: item.imageUrl }} style={styles.image} />
+            <Image source={{ uri: thumb(item.imageUrl, 400) }} style={styles.image} />
             <Text style={styles.prompt} numberOfLines={4}>{item.prompt || 'Image generation'}</Text>
             <Text style={styles.meta}>{item.provider || 'AI generator'} · {new Date(item.createdAt).toLocaleDateString()}</Text>
             <View style={styles.actions}>

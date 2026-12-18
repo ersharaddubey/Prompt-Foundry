@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import api from '../api/client';
 import { timeLeft } from '../utils/storyGroups';
 import Avatar from './Avatar';
+import { thumb } from '../utils/thumb';
 
 const SLIDE_MS = 6000;
 
@@ -131,7 +132,7 @@ export default function StoryViewer({ viewer, setViewer, myId, onClose, onSlideD
   return (
     <Modal visible={!!viewer} animationType="fade" statusBarTranslucent onRequestClose={close}>
       {viewer && slide && <View style={styles.viewer}>
-        <Image source={{ uri: slide.imageUrl }} style={styles.viewerImage} contentFit="contain" />
+        <Image source={{ uri: thumb(slide.imageUrl, 1080) }} style={styles.viewerImage} contentFit="contain" />
         <View style={styles.tapZones}>
           <Pressable style={styles.tapPrev} onPress={goPrev} accessibilityLabel="Previous photo" />
           <Pressable style={styles.tapNext} onPress={goNext} accessibilityLabel="Next photo" />

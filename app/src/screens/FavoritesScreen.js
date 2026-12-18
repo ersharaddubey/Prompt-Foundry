@@ -10,6 +10,7 @@ import { useReconnect } from '../utils/network';
 import { getCached, setCached, userKey } from '../utils/cache';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
+import { thumb } from '../utils/thumb';
 
 const { width } = Dimensions.get('window');
 const CARD_W = (width - 42) / 2;
@@ -120,7 +121,7 @@ export default function FavoritesScreen() {
               onPress={() => router.push('/detail/' + item._id)}
               activeOpacity={0.85}
             >
-              <Image source={{ uri: item.imageUrl }} style={styles.img} />
+              <Image source={{ uri: thumb(item.imageUrl, 400) }} style={styles.img} />
               <Text style={styles.cardTitle} numberOfLines={2}>
                 {item.title}
               </Text>

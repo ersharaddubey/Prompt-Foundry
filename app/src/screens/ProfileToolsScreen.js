@@ -8,6 +8,7 @@ import * as SecureStore from 'expo-secure-store';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
+import { thumb } from '../utils/thumb';
 
 export default function ProfileToolsScreen() {
   const { section = 'stats' } = useLocalSearchParams();
@@ -74,7 +75,7 @@ export default function ProfileToolsScreen() {
           ListEmptyComponent={<View style={styles.empty}><Ionicons name="time-outline" size={44} color={COLORS.muted} /><Text style={styles.emptyText}>No recently viewed prompts</Text><Text style={styles.subText}>Prompts you open will appear here.</Text></View>}
           renderItem={({ item }) => (
             <TouchableOpacity style={styles.recentRow} onPress={() => router.push('/detail/' + item._id)}>
-              <Image source={{ uri: item.imageUrl }} style={styles.thumb} />
+              <Image source={{ uri: thumb(item.imageUrl, 200) }} style={styles.thumb} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.rowTitle} numberOfLines={2}>{item.title}</Text>
                 <Text style={styles.subText}>{item.category || 'Prompt'} · {new Date(item.viewedAt).toLocaleDateString()}</Text>

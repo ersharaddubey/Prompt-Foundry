@@ -100,17 +100,33 @@ router.post('/save-from-url', protect, async (req, res) => {
       if (match?._id) promptRef = match._id;
     }
     const promptHash = crypto.createHash('sha256').update(`${req.user._id}|${imageUrl}|${Date.now()}`).digest('hex');
+    // Keep our own copy: external links expire or need a login. ImageKit fetches the URL itself.
+    let copy = null;
+    try {
+      const uploaded = await imagekit.upload({
+        file: imageUrl,
+        fileName: `pf-${Date.now()}-${crypto.randomBytes(5).toString('hex')}.jpg`,
+        folder: '/prompt-foundry/imported',
+        useUniqueFileName: true,
+        tags: ['prompt-foundry', 'imported'],
+      });
+      if (uploaded?.fileType === 'image') copy = uploaded;
+      else if (uploaded?.fileId) await removeFile(uploaded.fileId);
+    } catch (error) {
+      console.error('Import copy failed, keeping external link:', error?.message || error);
+    }
+
     const saved = await GeneratedImage.create({
       promptHash,
       promptText,
-      imageUrl,
+      imageUrl: copy?.url || imageUrl,
       model: String(req.body?.provider || 'external').slice(0, 40),
       ratio,
       user: req.user._id,
       isCached: false,
       sourcePromptId: promptRef,
-      storageProvider: 'external',
-      storagePath: '',
+      storageProvider: copy ? 'imagekit' : 'external',
+      storagePath: copy?.filePath || '',
     });
     res.status(201).json({ success: true, imageId: saved._id, imageUrl: saved.imageUrl, sourcePromptId: saved.sourcePromptId });
   } catch (error) {
