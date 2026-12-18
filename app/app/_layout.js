@@ -71,6 +71,7 @@ function RootLayout() {
             <Stack.Screen name="community" />
             <Stack.Screen name="hidden-side" />
             <Stack.Screen name="doors" />
+            <Stack.Screen name="daily-game" />
             <Stack.Screen name="stories" options={{ presentation: "card" }} />
             <Stack.Screen name="login" options={{ presentation: 'modal' }} />
             <Stack.Screen name="forgot-password" options={{ presentation: 'modal' }} />
