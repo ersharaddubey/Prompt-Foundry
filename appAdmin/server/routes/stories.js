@@ -167,10 +167,23 @@ router.get('/', protect, async (req, res) => {
   try {
     await cleanupDueStories(10);
     const filter = { expiresAt: { $gt: new Date() }, cleanupPending: { $ne: true }, ...(await storyVisibility(req.user._id)) };
-    const rows = await Story.find(filter).populate('owner', 'name avatar profileId isBlocked').sort({ createdAt: -1 }).limit(300).lean();
-    // Hide Stories of suspended accounts; never expose the flag to the client.
-    const items = rows.filter((r) => r.owner && (!r.owner.isBlocked || String(r.owner._id) === String(req.user._id)))
-      .map((r) => { const { isBlocked, ...owner } = r.owner; return { ...r, owner }; });
+    const [rows, following] = await Promise.all([
+      Story.find(filter).populate('owner', 'name avatar profileId isBlocked').sort({ createdAt: -1 }).limit(300).lean(),
+      followingIds(req.user._id),
+    ]);
+    const followed = new Set(following.map(String));
+    const me = String(req.user._id);
+    // Hide Stories of suspended accounts; never expose that flag.
+    // Like Instagram: tell the app who I follow and which Stories I have already seen, so it can
+    // show followed people first and grey out seen rings. Viewer lists stay private to the owner.
+    const items = rows.filter((r) => r.owner && (!r.owner.isBlocked || String(r.owner._id) === me)).map((r) => {
+      const { isBlocked, ...owner } = r.owner;
+      const mine = String(owner._id) === me;
+      const seen = mine || (r.viewedBy || []).some((id) => String(id) === me);
+      const base = { ...r, owner, isFollowing: mine || followed.has(String(owner._id)), seen };
+      if (!mine) { delete base.viewedBy; delete base.eligibleViewerIds; }
+      return base;
+    });
     res.json({ items });
   } catch (error) { res.status(500).json({ message: 'Could not load Stories.' }); }
 });

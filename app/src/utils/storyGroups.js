@@ -40,7 +40,11 @@ export function groupStoriesForViewer(items = [], myId = '') {
       expiresAt: slides.reduce((min, x) => (new Date(x.expiresAt) < new Date(min) ? x.expiresAt : min), slides[0].expiresAt),
     };
   }).sort((a, b) => new Date(b.latest.createdAt) - new Date(a.latest.createdAt));
-  const otherGroups = groupStories(others).map((g) => ({ ...g, batchKey: g.ownerId }));
+  // Instagram-style order: people I follow with unseen Stories, then followed but seen, then everyone else (unseen first).
+  const rank = (g) => (g.following ? 0 : 2) + (g.seen ? 1 : 0);
+  const otherGroups = groupStories(others)
+    .map((g) => ({ ...g, batchKey: g.ownerId, following: g.slides.some((x) => x.isFollowing), seen: g.slides.every((x) => x.seen) }))
+    .sort((a, b) => rank(a) - rank(b) || new Date(b.latest.createdAt) - new Date(a.latest.createdAt));
   return { ownGroups, otherGroups, all: [...ownGroups, ...otherGroups] };
 }
 

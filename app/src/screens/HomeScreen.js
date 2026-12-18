@@ -292,7 +292,7 @@ export default function HomeScreen() {
           )}
           {otherGroups.map((group) => (
             <TouchableOpacity key={group.ownerId} style={styles.homeStoryItem} onPress={() => openStory(group)} activeOpacity={0.85}>
-              <View style={[styles.homeStoryRing, styles.homeStoryRingActive]}>
+              <View style={[styles.homeStoryRing, group.seen ? styles.homeStoryRingSeen : styles.homeStoryRingActive]}>
                 <Image source={{ uri: group.cover.imageUrl }} style={styles.homeStoryImage} contentFit="cover" />
                 {group.slides.length > 1 && <View style={styles.homeStoryBadge}><Text style={styles.homeStoryBadgeText}>{group.slides.length}</Text></View>}
               </View>
@@ -469,6 +469,7 @@ const styles = StyleSheet.create({
   homeStoryItem: { width: 68, alignItems: 'center' },
   homeStoryRing: { width: 62, height: 62, borderRadius: 31, padding: 3, borderWidth: 1.5, borderColor: COLORS.border, backgroundColor: COLORS.card, alignItems: 'center', justifyContent: 'center' },
   homeStoryRingActive: { borderWidth: 2.5, borderColor: COLORS.primary },
+  homeStoryRingSeen: { borderWidth: 2, borderColor: COLORS.muted },
   homeStoryRingAd: { borderWidth: 2.5, borderColor: '#E1306C' },
   adTag: { position: 'absolute', left: -2, bottom: -4, paddingHorizontal: 6, height: 16, borderRadius: 8, backgroundColor: '#E1306C', borderWidth: 2, borderColor: COLORS.card, alignItems: 'center', justifyContent: 'center' },
   adTagText: { color: COLORS.onPrimary, fontSize: 9, fontWeight: '800' },
