@@ -10,6 +10,15 @@ const PERFECT_BONUS = 10;
 const STREAK_BONUS_PER_DAY = 2;
 const STREAK_BONUS_CAP = 7; // streak bonus stops growing after 7 days
 const MAX_SPEED_BONUS = 20;
+const FREEZE_EVERY = 7; // a streak freeze is earned every 7th streak day
+const MAX_FREEZES = 2;
+
+// Whole days between two IST day keys (YYYY-MM-DD).
+const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
+// Days fully missed since the last play (0 = played yesterday or today).
+const missedDays = (p, today) => (p.lastPlayedKey ? Math.max(0, daysBetween(p.lastPlayedKey, today) - 1) : 0);
+// Streak survives if played yesterday/today, or if enough freezes cover every missed day.
+const streakAlive = (p, today) => p.streak > 0 && !!p.lastPlayedKey && (p.lastPlayedKey === today || missedDays(p, today) <= (p.freezes || 0));
 
 const wrap = (fn) => (req, res) => fn(req, res).catch((error) => {
   console.error('Daily Game error:', error.message);
@@ -21,18 +30,22 @@ async function getRow(userId) {
 }
 
 const serialize = (p, today) => {
-  const alive = p.lastPlayedKey === today || p.lastPlayedKey === yesterdayKey();
+  const alive = streakAlive(p, today);
   const playedToday = p.lastPlayedKey === today;
+  const missed = playedToday ? 0 : missedDays(p, today);
   return {
     dayKey: today,
     playedToday,
     streak: alive ? p.streak : 0,
+    freezes: p.freezes || 0,
+    // playing today will spend this many freezes to save the streak
+    freezesNeeded: alive && missed > 0 ? missed : 0,
     bestStreak: p.bestStreak,
     totalPoints: p.totalPoints,
     gamesPlayed: p.gamesPlayed,
     perfectDays: p.perfectDays,
     // streak is at risk when played yesterday but not yet today
-    streakAtRisk: !playedToday && p.lastPlayedKey === yesterdayKey() && p.streak > 0,
+    streakAtRisk: !playedToday && p.streak > 0 && missed === 0 && p.lastPlayedKey === yesterdayKey(),
     result: playedToday ? { score: p.todayScore, correct: p.todayCorrect, total: 5, seconds: Math.round(p.todayMs / 1000) } : null,
   };
 };
@@ -67,7 +80,13 @@ router.post('/submit', protect, rateLimit({ name: 'daily-game-submit', max: 20, 
   const seconds = ms / 1000;
   // Faster full runs earn up to 20 bonus points; no timer on record means no speed bonus.
   const speed = startedOk ? Math.round(Math.max(0, MAX_SPEED_BONUS - seconds / 6) * (correct / qs.length)) : 0;
-  const nextStreak = p.lastPlayedKey === yesterdayKey() ? p.streak + 1 : 1;
+  // Missed days are covered by freezes (1 per day) when there are enough; otherwise the streak restarts at 1.
+  const missed = missedDays(p, today);
+  const freezesSpent = p.streak > 0 && missed > 0 && missed <= (p.freezes || 0) ? missed : 0;
+  const keepsStreak = p.streak > 0 && (missed === 0 || freezesSpent > 0);
+  const nextStreak = keepsStreak ? p.streak + 1 : 1;
+  const freezeEarned = nextStreak % FREEZE_EVERY === 0 && (p.freezes || 0) - freezesSpent < MAX_FREEZES ? 1 : 0;
+  const nextFreezes = (p.freezes || 0) - freezesSpent + freezeEarned;
   const streakBonus = correct > 0 ? Math.min(nextStreak, STREAK_BONUS_CAP) * STREAK_BONUS_PER_DAY : 0;
   const perfect = correct === qs.length;
   const score = correct * POINTS_PER_CORRECT + speed + streakBonus + (perfect ? PERFECT_BONUS : 0);
@@ -76,8 +95,8 @@ router.post('/submit', protect, rateLimit({ name: 'daily-game-submit', max: 20, 
   const updated = await DailyGame.findOneAndUpdate(
     { _id: p._id, lastPlayedKey: { $ne: today } },
     {
-      $set: { lastPlayedKey: today, streak: nextStreak, bestStreak: Math.max(p.bestStreak, nextStreak), todayKey: today, todayScore: score, todayCorrect: correct, todayMs: ms },
-      $inc: { totalPoints: score, gamesPlayed: 1, perfectDays: perfect ? 1 : 0 },
+      $set: { lastPlayedKey: today, streak: nextStreak, bestStreak: Math.max(p.bestStreak, nextStreak), freezes: nextFreezes, todayKey: today, todayScore: score, todayCorrect: correct, todayMs: ms },
+      $inc: { totalPoints: score, gamesPlayed: 1, perfectDays: perfect ? 1 : 0, freezesUsed: freezesSpent },
     },
     { new: true },
   );
@@ -85,6 +104,9 @@ router.post('/submit', protect, rateLimit({ name: 'daily-game-submit', max: 20, 
 
   res.json({
     ...serialize(updated, today),
+    freezeSpent: freezesSpent,
+    freezeEarned,
+    streakLost: !keepsStreak && p.streak > 1 ? p.streak : 0,
     breakdown: { correct, total: qs.length, base: correct * POINTS_PER_CORRECT, speed, streak: streakBonus, perfect: perfect ? PERFECT_BONUS : 0, score },
     review: qs.map((q, i) => ({ id: q.id, right: q.right, yours: typeof answers[i] === 'string' ? answers[i] : null })),
   });
@@ -101,7 +123,7 @@ router.get('/leaderboard', protect, wrap(async (req, res) => {
     rank: i + 1,
     user: { _id: r.user._id, name: r.user.name, profileId: r.user.profileId, avatar: r.user.avatar },
     points: allTime ? r.totalPoints : r.todayScore,
-    streak: r.lastPlayedKey === today || r.lastPlayedKey === yesterdayKey() ? r.streak : 0,
+    streak: streakAlive(r, today) ? r.streak : 0,
     me: String(r.user._id) === String(req.user._id),
   }));
   const mine = await DailyGame.findOne({ user: req.user._id }).lean();
