@@ -24,16 +24,20 @@ export async function selectThemeColor(color) {
   return data;
 }
 
-/** After user shares on a platform, call to recover 1 day (5 doors). */
 export async function shareRecover(platform) {
   const { data } = await api.post('/blue-tick/share-recover', { platform });
   return data;
 }
 
+export async function claimDailyBonus() {
+  const { data } = await api.post('/blue-tick/bonus');
+  return data;
+}
+
 export function milestoneLabel(n) {
-  if (n === 10) return 'First 10 doors';
-  if (n === 25) return 'Quarter way';
-  if (n === 50) return 'Halfway there';
-  if (n === 100) return 'Blue tick unlocked';
+  if (n === 10) return 'First 10 doors · +1h ad-free';
+  if (n === 25) return 'Quarter way · +2h ad-free';
+  if (n === 50) return 'Halfway · +6h ad-free';
+  if (n === 100) return 'Blue tick unlocked · +24h ad-free';
   return `Milestone ${n}`;
 }

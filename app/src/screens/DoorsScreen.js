@@ -8,7 +8,7 @@ import { COLORS } from '../constants/config';
 import { useAuth } from '../context/AuthContext';
 import { doorsFor, doorText } from '../constants/doorChallenges';
 import { CHALLENGE_LANGUAGES, useChallengeLang } from '../utils/challengeLang';
-import { DAY, PENALTY, completeDoor, loadProgress, openNextDoor, milestoneLabel, shareRecover } from '../utils/doorProgress';
+import { DAY, PENALTY, completeDoor, loadProgress, openNextDoor, milestoneLabel, shareRecover, claimDailyBonus } from '../utils/doorProgress';
 import BlueTickCard from '../components/BlueTickCard';
 import { showInterstitial } from '../utils/appaloo';
 import { COPY } from '../constants/doorsCopy';
@@ -29,6 +29,7 @@ export default function DoorsScreen() {
   const pending = !!progress.pending;
   const [answer, setAnswer] = useState('');
   const [wrong, setWrong] = useState(false);
+  const [wrongCount, setWrongCount] = useState(0);
   const [seconds, setSeconds] = useState(0);
   const { lang, chosen, choose: chooseLang, reload } = useChallengeLang();
   const [pickingLang, setPickingLang] = useState(false);
@@ -68,6 +69,7 @@ export default function DoorsScreen() {
   const show = (door) => {
     setAnswer('');
     setWrong(false);
+    setWrongCount(0);
     setSeconds(door.memorise ? 5 : door.type === '10 Second Answer' ? 10 : 0);
     setSelected(door);
   };
@@ -85,7 +87,11 @@ export default function DoorsScreen() {
     }
   };
 
-  const choose = (choice) => (choice === selected.answer ? finish() : setWrong(true));
+  const choose = (choice) => {
+    if (choice === selected.answer) return finish();
+    setWrong(true);
+    setWrongCount((n) => n + 1);
+  };
   const current = pending && selected?.day === open;
   const timed = selected?.type === '10 Second Answer';
   const memorising = current && !!selected.memorise && seconds > 0;
@@ -131,6 +137,27 @@ export default function DoorsScreen() {
 
       <View style={styles.track}><View style={[styles.fill, { width: `${doneCount}%` }]} /></View>
       <Text style={styles.hint}>{hint}</Text>
+
+      {progress.bonusAvailable !== false && (
+        <TouchableOpacity
+          style={{ marginHorizontal: 16, marginBottom: 8, borderWidth: 1, borderColor: COLORS.primary, borderRadius: 12, padding: 12, alignItems: 'center' }}
+          disabled={busy}
+          onPress={async () => {
+            try {
+              setBusy(true);
+              const next = await claimDailyBonus();
+              setProgress(next);
+              Alert.alert('Daily bonus!', '+1 freeze stick and 1 hour ad-free.');
+            } catch (e) {
+              Alert.alert('Bonus', e.response?.data?.message || e.message);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <Text style={{ color: COLORS.primary, fontWeight: '800' }}>🎁 Claim daily bonus</Text>
+        </TouchableOpacity>
+      )}
 
       <TouchableOpacity style={styles.rulesToggle} onPress={() => setShowRules(!(showRules ?? open === 0))}>
         <Ionicons name="information-circle-outline" size={18} color={COLORS.primary} />
@@ -205,6 +232,11 @@ export default function DoorsScreen() {
                       </TouchableOpacity>
                     ))}
                     {wrong && <Text style={styles.help}>{t.retry}</Text>}
+                    {wrongCount >= 2 && selected?.answer && (
+                      <Text style={[styles.help, { color: COLORS.primary }]}>
+                        Hint: starts with “{String(selected.answer).charAt(0)}” · {String(selected.answer).length} letters
+                      </Text>
+                    )}
                   </>
                 )
               )}
@@ -229,8 +261,10 @@ export default function DoorsScreen() {
         <View style={styles.backdrop}>
           <View style={[styles.sheet, { padding: 24, gap: 12, alignItems: 'center', margin: 24 }]}>
             <Text style={{ fontSize: 40 }}>{milestone === 100 ? '🎉✅' : '🎊'}</Text>
+            <Text style={{ fontSize: 22 }}>✨ 🎈 🎉 ✨ 🎈</Text>
             <Text style={styles.challenge}>Milestone!</Text>
             <Text style={styles.help}>{milestoneLabel(milestone)}</Text>
+            <Text style={[styles.help, { textAlign: 'center' }]}>Ad-free time unlocked for this milestone.</Text>
             {milestone === 100 && (
               <TouchableOpacity style={styles.button} onPress={() => Share.share({ message: `${user?.name || 'I'} earned the Prompt Foundry Blue Tick ✅` }).catch(() => {})}>
                 <Text style={styles.buttonText}>Share blue tick</Text>
