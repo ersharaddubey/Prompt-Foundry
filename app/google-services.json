@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "28144093912",
+    "project_id": "prompt-foundry-bcd43",
+    "storage_bucket": "prompt-foundry-bcd43.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:28144093912:android:78f4149f16bc93b017a5ad",
+        "android_client_info": {
+          "package_name": "com.promptfoundry.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAm2h9zJYY-VW97EeAaZ439mS5Es7MhkU8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

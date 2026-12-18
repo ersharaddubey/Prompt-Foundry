@@ -4,6 +4,8 @@ import ImageKit from 'imagekit';
 import User from '../models/User.js';
 import { deleteAccountData } from '../lib/deleteAccount.js';
 import { protect } from '../middleware/auth.js';
+import DevicePushToken from '../models/DevicePushToken.js';
+import { Expo } from 'expo-server-sdk';
 
 const router = express.Router();
 
@@ -53,6 +55,35 @@ function publicUser(user) {
 }
 
 // Toggle favorite
+// Device ka Expo push token is user se jodta hai (notifications ke liye).
+router.post('/push-token', protect, async (req, res) => {
+  try {
+    const token = String(req.body?.token || '').trim();
+    if (!Expo.isExpoPushToken(token)) return res.status(400).json({ message: 'Invalid push token.' });
+    const platform = req.body?.platform === 'ios' ? 'ios' : 'android';
+    // Ek token ek hi user ka hota hai: purane user se hata do.
+    await User.updateMany({ pushTokens: token, _id: { $ne: req.user._id } }, { $pull: { pushTokens: token } });
+    await User.updateOne({ _id: req.user._id }, { $addToSet: { pushTokens: token } });
+    await DevicePushToken.findOneAndUpdate(
+      { token },
+      { $set: { userId: req.user._id, platform, active: true, lastSeenAt: new Date() } },
+      { upsert: true }
+    );
+    res.json({ success: true });
+  } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
+});
+
+// Logout par token hata do, taaki purane account ke notification is phone par na aayein.
+router.delete('/push-token', protect, async (req, res) => {
+  try {
+    const token = String(req.body?.token || req.query?.token || '').trim();
+    if (!token) return res.json({ success: true });
+    await User.updateOne({ _id: req.user._id }, { $pull: { pushTokens: token } });
+    await DevicePushToken.updateOne({ token, userId: req.user._id }, { $set: { userId: null } });
+    res.json({ success: true });
+  } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
+});
+
 router.post('/favorites/:promptId', protect, async (req, res) => {
   try {
     const user = await User.findById(req.user._id);

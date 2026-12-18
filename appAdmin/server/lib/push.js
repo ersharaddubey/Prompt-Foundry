@@ -142,3 +142,23 @@ export async function sendExpoPush(tokens, { title, body, data = {} }) {
 
   return { sentCount, failedCount, error };
 }
+
+/**
+ * Ek user ko push bhejta hai (uske saare devices par). Slow push service request ko
+ * rok na de, isliye 2 second baad wait band kar deta hai. Kabhi throw nahi karta.
+ */
+export async function notifyUser(userId, { title, body, data = {} }) {
+  if (!userId) return;
+  try {
+    const user = await User.findById(userId).select('pushTokens');
+    const devices = await DevicePushToken.find({ userId, active: true }).select('token');
+    const tokens = [...new Set([...(user?.pushTokens || []), ...devices.map((d) => d.token)])];
+    if (!tokens.length) return;
+    await Promise.race([
+      sendExpoPush(tokens, { title, body, data }),
+      new Promise((resolve) => setTimeout(resolve, 2000)),
+    ]);
+  } catch (e) {
+    console.error('notifyUser failed:', e.message);
+  }
+}
