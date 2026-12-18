@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Share, Linking, TextInput, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, GLASS } from '../constants/config';
-import { PENALTY, createTeam, joinTeam, leaveTeam } from '../utils/doorProgress';
+import { PENALTY, createTeam, joinTeam, leaveTeam, resetChallenge } from '../utils/doorProgress';
 import { referralLink, PLAY_URL } from '../utils/referral';
 
 function buildShareMessage({ done, name, streak, longest, opened, recoverable, code, team }) {
@@ -63,14 +63,7 @@ function buildShareMessage({ done, name, streak, longest, opened, recoverable, c
   return `Join me on Prompt Foundry — AI prompts & Blue Tick 100-door challenge 🔥\n${link}`;
 }
 
-export default function BlueTickCard({
-  progress,
-  user,
-  onRecovered,
-  onProgress,
-  sharing,
-  setSharing,
-}) {
+export default function BlueTickCard({ progress, user, onRecovered, onProgress, sharing, setSharing }) {
   const done = progress?.completed;
   const streak = progress?.streak || 0;
   const longest = progress?.longestStreak || 0;
@@ -90,14 +83,7 @@ export default function BlueTickCard({
   const [showTeamForm, setShowTeamForm] = useState(false);
 
   const shareMessage = buildShareMessage({
-    done,
-    name,
-    streak,
-    longest,
-    opened,
-    recoverable,
-    code,
-    team,
+    done, name, streak, longest, opened, recoverable, code, team,
   });
 
   const doShare = async (platform) => {
@@ -112,11 +98,8 @@ export default function BlueTickCard({
       } else {
         await Share.share({ message: shareMessage });
       }
-      if (recoverable > 0 && onRecovered) {
-        await onRecovered(platform);
-      }
+      if (recoverable > 0 && onRecovered) await onRecovered(platform);
     } catch (_) {
-      /* cancelled */
     } finally {
       setSharing?.(false);
     }
@@ -346,6 +329,32 @@ export default function BlueTickCard({
       {!done && recoverable <= 0 && code && !isTeam ? (
         <Text style={styles.note}>Invite friends: if they install with your link, you get +7 freeze sticks.</Text>
       ) : null}
+
+      <TouchableOpacity
+        style={styles.resetBtn}
+        disabled={teamBusy}
+        onPress={() =>
+          Alert.alert(
+            'Fresh start?',
+            'Saari door progress + team membership clear ho jayegi. Wapas 0 se start.',
+            [
+              { text: 'Cancel', style: 'cancel' },
+              {
+                text: 'Reset',
+                style: 'destructive',
+                onPress: () =>
+                  runTeam(async () => {
+                    const next = await resetChallenge();
+                    Alert.alert('Reset', 'Challenge cleared. Start from door 1.');
+                    return next;
+                  }),
+              },
+            ]
+          )
+        }
+      >
+        <Text style={styles.resetText}>Start over (clear data)</Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -455,4 +464,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     justifyContent: 'center',
   },
+  resetBtn: { alignItems: 'center', paddingVertical: 8 },
+  resetText: { color: '#F87171', fontWeight: '700', fontSize: 12 },
 });
