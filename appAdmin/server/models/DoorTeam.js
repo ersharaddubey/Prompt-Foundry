@@ -4,6 +4,8 @@ const memberSchema = new mongoose.Schema({
   user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   name: { type: String, default: '' },
   joinedAt: { type: Date, default: Date.now },
+  strikes: { type: Number, default: 0, min: 0 },
+  isActive: { type: Boolean, default: false },
 }, { _id: false });
 
 const shareSchema = new mongoose.Schema({
@@ -12,12 +14,18 @@ const shareSchema = new mongoose.Schema({
   at: { type: Date, default: Date.now },
 }, { _id: false });
 
+const joinRequestSchema = new mongoose.Schema({
+  user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  name: { type: String, default: '' },
+  at: { type: Date, default: Date.now },
+}, { _id: false });
+
 const doorTeamSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true, maxlength: 40 },
   code: { type: String, required: true, unique: true, uppercase: true, trim: true, index: true },
   owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   members: { type: [memberSchema], default: [] },
-  // Shared challenge progress (team card — not per-user)
+  joinRequests: { type: [joinRequestSchema], default: [] },
   opened: { type: Number, default: 0, min: 0, max: 100 },
   pending: { type: Boolean, default: false },
   pendingBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },

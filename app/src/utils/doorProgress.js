@@ -82,12 +82,7 @@ export async function createTeam(name) {
 }
 
 export async function joinTeam(code) {
-  try {
-    const { data } = await api.post('/blue-tick/team/join', { code });
-    return data;
-  } catch (e) {
-    apiError(e, 'Could not join team');
-  }
+  return requestJoinTeam(code);
 }
 
 export async function leaveTeam() {
@@ -99,13 +94,75 @@ export async function leaveTeam() {
   }
 }
 
-/** Delete solo progress + leave teams. Fresh start. */
 export async function resetChallenge() {
   try {
     const { data } = await api.post('/blue-tick/reset');
     return data;
   } catch (e) {
     apiError(e, 'Could not reset challenge');
+  }
+}
+
+export async function requestJoinTeam(code) {
+  try {
+    const { data } = await api.post('/blue-tick/team/join', { code });
+    return data;
+  } catch (e) {
+    apiError(e, 'Could not request join');
+  }
+}
+
+export async function approveJoin(userId) {
+  try {
+    const { data } = await api.post('/blue-tick/team/approve', { userId });
+    return data;
+  } catch (e) {
+    apiError(e, 'Could not approve');
+  }
+}
+
+export async function rejectJoin(userId) {
+  try {
+    const { data } = await api.post('/blue-tick/team/reject', { userId });
+    return data;
+  } catch (e) {
+    apiError(e, 'Could not reject');
+  }
+}
+
+export async function listMyTeams() {
+  try {
+    const { data } = await api.get('/blue-tick/team/list');
+    return data;
+  } catch (e) {
+    apiError(e, 'Could not load teams');
+  }
+}
+
+export async function setActiveTeam(teamId) {
+  try {
+    const { data } = await api.post('/blue-tick/team/set-active', { teamId });
+    return data;
+  } catch (e) {
+    apiError(e, 'Could not set active team');
+  }
+}
+
+export async function removeTeamMember(userId) {
+  try {
+    const { data } = await api.post('/blue-tick/team/remove-member', { userId });
+    return data;
+  } catch (e) {
+    apiError(e, 'Could not remove member');
+  }
+}
+
+export async function transferAdmin(userId) {
+  try {
+    const { data } = await api.post('/blue-tick/team/transfer-admin', { userId });
+    return data;
+  } catch (e) {
+    apiError(e, 'Could not transfer admin');
   }
 }
 
