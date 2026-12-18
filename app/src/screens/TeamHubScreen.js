@@ -94,7 +94,7 @@ export default function TeamHubScreen() {
     setBusy(true);
     try {
       if (g && !g.isActive) await setActiveTeam(g.id);
-      router.push({ pathname: '/doors', params: { team: '1' } });
+      router.push('/doors');
     } catch (e) {
       Alert.alert('Squad', e.message);
     } finally {
@@ -410,7 +410,7 @@ export default function TeamHubScreen() {
             )}
 
             {/* Rules (always reachable) */}
-            {team && (
+            {(team || hasSquad) && (
               <>
                 <TouchableOpacity style={styles.secondaryBtn} onPress={() => setShowRules((v) => !v)}>
                   <Text style={styles.secondaryText}>{showRules ? 'Hide rules' : '📖 Team & Blue Tick rules'}</Text>

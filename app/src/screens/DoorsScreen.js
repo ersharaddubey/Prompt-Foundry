@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Modal, ScrollView, TouchableOpacity, View, KeyboardAvoidingView, Platform, Share, TextInput } from 'react-native';
 import { Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '../constants/config';
 import { useAuth } from '../context/AuthContext';
@@ -16,7 +16,6 @@ import { styles } from '../constants/doorsStyles';
 
 export default function DoorsScreen() {
   const router = useRouter();
-  const { team: teamParam } = useLocalSearchParams();
   const insets = useSafeAreaInsets();
   const [selected, setSelected] = useState(null);
   const { user } = useAuth();
@@ -49,12 +48,8 @@ export default function DoorsScreen() {
     return () => clearTimeout(id);
   }, [selected, seconds]);
 
-  const wantsTeam = teamParam === '1' || teamParam === 1;
-
   const unlock = async (door) => {
     if (!user) return router.push('/login');
-    // Team se aaye ho par active squad nahi: pehle squad create/join karo.
-    if (wantsTeam && !isTeam) return router.push('/team-hub');
     if (busy) return;
     setBusy(true);
     try {
@@ -139,7 +134,6 @@ export default function DoorsScreen() {
         sharing={sharing}
         setSharing={setSharing}
         onProgress={setProgress}
-        forceTeamOpen={teamParam === '1' || teamParam === 1}
         onRecovered={async (platform) => {
           try {
             const next = await shareRecover(platform);
@@ -163,14 +157,6 @@ export default function DoorsScreen() {
         }}
       />
 
-      {wantsTeam && !isTeam && (
-        <TouchableOpacity
-          style={{ marginHorizontal: 16, marginBottom: 8, borderWidth: 1, borderColor: COLORS.primary, borderRadius: 12, padding: 12, alignItems: 'center' }}
-          onPress={() => router.push('/team-hub')}
-        >
-          <Text style={{ color: COLORS.primary, fontWeight: '800' }}>👥 Play as a team — create or join a squad first</Text>
-        </TouchableOpacity>
-      )}
       {isTeam && (
         <Text style={{ color: COLORS.primary, fontWeight: '800', paddingHorizontal: 16, paddingBottom: 6 }}>
           ▶ Playing for squad “{progress.team.name}” · shared progress
@@ -204,11 +190,6 @@ export default function DoorsScreen() {
           <Text style={{ color: COLORS.primary, fontWeight: '800' }}>🎁 Claim daily bonus</Text>
         </TouchableOpacity>
       )}
-
-      <TouchableOpacity style={styles.rulesToggle} onPress={() => router.push('/team-hub')}>
-        <Ionicons name="information-circle-outline" size={18} color={COLORS.primary} />
-        <Text style={styles.count}>Rules & Team → Team Hub</Text>
-      </TouchableOpacity>
 
       <TouchableOpacity style={styles.rulesToggle} onPress={() => setPickingLang(true)}>
         <Ionicons name="language-outline" size={18} color={COLORS.primary} />

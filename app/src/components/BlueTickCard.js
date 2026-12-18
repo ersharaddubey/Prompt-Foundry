@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { useRouter } from 'expo-router';
 import { View, Text, TouchableOpacity, StyleSheet, Share, Linking, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, GLASS } from '../constants/config';
-import { PENALTY, leaveTeam, resetChallenge } from '../utils/doorProgress';
+import { PENALTY, resetChallenge } from '../utils/doorProgress';
 import { referralLink, PLAY_URL } from '../utils/referral';
 
 function buildShareMessage({ done, name, streak, longest, opened, recoverable, code, team }) {
@@ -79,7 +78,6 @@ export default function BlueTickCard({ progress, user, onRecovered, onProgress, 
   const isTeam = progress?.mode === 'team' && team;
   const shareRecover = team?.shareRecover;
 
-  const router = useRouter();
   const [teamBusy, setTeamBusy] = useState(false);
 
   const shareMessage = buildShareMessage({
@@ -154,43 +152,6 @@ export default function BlueTickCard({ progress, user, onRecovered, onProgress, 
           </View>
         )}
       </View>
-
-      {isTeam && (
-        <View style={styles.teamBox}>
-          <Text style={styles.teamLabel}>Team roster (shared progress)</Text>
-          <Text style={styles.teamNames}>
-            {(team.members || []).map((m) => m.name).join(' · ') || '—'}
-          </Text>
-          <Text style={styles.teamHint}>
-            Koi bhi door khole / complete kare — poori team next stage pe jaati hai. Stick team card pe lagti hai.
-          </Text>
-          <View style={styles.teamActions}>
-            <TouchableOpacity
-              style={styles.teamBtn}
-              disabled={teamBusy}
-              onPress={() =>
-                Share.share({
-                  message: `Join my Blue Tick team "${team.name}"!\nCode: ${team.code}\n${referralLink(code) || PLAY_URL}`,
-                }).catch(() => {})
-              }
-            >
-              <Text style={styles.teamBtnText}>Invite code</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.teamBtn, styles.leaveBtn]}
-              disabled={teamBusy}
-              onPress={() =>
-                Alert.alert('Leave team?', 'Progress stays with the team.', [
-                  { text: 'Cancel', style: 'cancel' },
-                  { text: 'Leave', style: 'destructive', onPress: () => runTeam(() => leaveTeam()) },
-                ])
-              }
-            >
-              <Text style={[styles.teamBtnText, { color: '#F87171' }]}>Leave</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      )}
 
       <View style={styles.stats}>
         <View style={styles.stat}>
@@ -278,20 +239,6 @@ export default function BlueTickCard({ progress, user, onRecovered, onProgress, 
         <TouchableOpacity style={[styles.shareWide, styles.progressShare]} onPress={() => doShare('other')} disabled={!!sharing}>
           <Ionicons name="share-outline" size={18} color="#fff" />
           <Text style={styles.shareText}>Share progress ({Math.min(opened, 100)}/100)</Text>
-        </TouchableOpacity>
-      )}
-
-      {isTeam && recoverable <= 0 && !done && (
-        <TouchableOpacity style={[styles.shareWide, styles.progressShare]} onPress={() => doShare('other')} disabled={!!sharing}>
-          <Ionicons name="people" size={18} color="#fff" />
-          <Text style={styles.shareText}>Share team invite</Text>
-        </TouchableOpacity>
-      )}
-
-      {!isTeam && !done && (
-        <TouchableOpacity style={styles.shareWide} onPress={() => router.push('/team-hub')}>
-          <Ionicons name="people" size={18} color="#fff" />
-          <Text style={styles.shareText}>👥 Play as a team — rules, create & join</Text>
         </TouchableOpacity>
       )}
 
