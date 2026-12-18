@@ -52,6 +52,9 @@ function PostCard({ item, rank, rankIcon, badge, onLike, onSave, onComment, onRe
           <View style={{ flex: 1 }}>
             <View style={styles.nameRow}>
               <Text style={styles.creator} numberOfLines={1}>{item.creator?.name || 'Prompt Foundry Creator'}</Text>
+              {!!item.creator?.blueTick && (
+                <Ionicons name="checkmark-circle" size={15} color="#1D9BF0" style={{ marginLeft: 2 }} />
+              )}
               {!!badge && <View style={styles.badge}><Text style={styles.badgeText}>{badge}</Text></View>}
             </View>
             <Text style={styles.meta}>{readOnly ? (item.status === 'rejected' ? 'Not approved' : 'Under review') : timeAgo(item.createdAt)}</Text>
