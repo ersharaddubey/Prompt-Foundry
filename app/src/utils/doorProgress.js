@@ -24,6 +24,12 @@ export async function selectThemeColor(color) {
   return data;
 }
 
+/** After user shares on a platform, call to recover 1 day (5 doors). */
+export async function shareRecover(platform) {
+  const { data } = await api.post('/blue-tick/share-recover', { platform });
+  return data;
+}
+
 export function milestoneLabel(n) {
   if (n === 10) return 'First 10 doors';
   if (n === 25) return 'Quarter way';
