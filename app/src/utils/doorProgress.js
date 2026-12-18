@@ -4,49 +4,109 @@ export const DAY = 86400000;
 export const PENALTY = 5;
 export const MILESTONES = [10, 25, 50, 100];
 
+function apiError(e, fallback) {
+  const msg =
+    e?.response?.data?.message ||
+    (e?.response?.status === 404
+      ? 'Server update pending (404). Redeploy API, then try again.'
+      : null) ||
+    e?.message ||
+    fallback;
+  const err = new Error(msg);
+  err.status = e?.response?.status;
+  err.response = e?.response;
+  throw err;
+}
+
 export async function loadProgress() {
-  const { data } = await api.get('/blue-tick/progress');
-  return data;
+  try {
+    const { data } = await api.get('/blue-tick/progress');
+    return data;
+  } catch (e) {
+    apiError(e, 'Could not load progress');
+  }
 }
 
 export async function openNextDoor() {
-  const { data } = await api.post('/blue-tick/open');
-  return data;
+  try {
+    const { data } = await api.post('/blue-tick/open');
+    return data;
+  } catch (e) {
+    apiError(e, 'Could not open door');
+  }
 }
 
 export async function completeDoor(_userId, day) {
-  const { data } = await api.post('/blue-tick/complete', { day });
-  return data;
+  try {
+    const { data } = await api.post('/blue-tick/complete', { day });
+    return data;
+  } catch (e) {
+    apiError(e, 'Could not save');
+  }
 }
 
 export async function selectThemeColor(color) {
-  const { data } = await api.patch('/blue-tick/theme', { color });
-  return data;
+  try {
+    const { data } = await api.patch('/blue-tick/theme', { color });
+    return data;
+  } catch (e) {
+    apiError(e, 'Could not save theme');
+  }
 }
 
 export async function shareRecover(platform) {
-  const { data } = await api.post('/blue-tick/share-recover', { platform });
-  return data;
+  try {
+    const { data } = await api.post('/blue-tick/share-recover', { platform });
+    return data;
+  } catch (e) {
+    apiError(e, 'Could not recover');
+  }
 }
 
 export async function claimDailyBonus() {
-  const { data } = await api.post('/blue-tick/bonus');
-  return data;
+  try {
+    const { data } = await api.post('/blue-tick/bonus');
+    return data;
+  } catch (e) {
+    apiError(e, 'Could not claim bonus');
+  }
 }
 
 export async function createTeam(name) {
-  const { data } = await api.post('/blue-tick/team/create', { name });
-  return data;
+  try {
+    const { data } = await api.post('/blue-tick/team/create', { name });
+    return data;
+  } catch (e) {
+    apiError(e, 'Could not create team');
+  }
 }
 
 export async function joinTeam(code) {
-  const { data } = await api.post('/blue-tick/team/join', { code });
-  return data;
+  try {
+    const { data } = await api.post('/blue-tick/team/join', { code });
+    return data;
+  } catch (e) {
+    apiError(e, 'Could not join team');
+  }
 }
 
 export async function leaveTeam() {
-  const { data } = await api.post('/blue-tick/team/leave');
-  return data;
+  try {
+    const { data } = await api.post('/blue-tick/team/leave');
+    return data;
+  } catch (e) {
+    apiError(e, 'Could not leave team');
+  }
+}
+
+/** Delete solo progress + leave teams. Fresh start. */
+export async function resetChallenge() {
+  try {
+    const { data } = await api.post('/blue-tick/reset');
+    return data;
+  } catch (e) {
+    apiError(e, 'Could not reset challenge');
+  }
 }
 
 export function milestoneLabel(n) {
