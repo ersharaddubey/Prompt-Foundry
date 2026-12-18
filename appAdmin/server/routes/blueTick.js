@@ -40,6 +40,40 @@ function makeTeamCode() {
   return s;
 }
 
+
+// Anonymous Gen-Z squad names: kisi bhi group ka naam creator ke asli naam se nahi banta (privacy).
+const GENZ_ADJ = ['Neon', 'Glitch', 'Cosmic', 'Sneaky', 'Chill', 'Turbo', 'Pixel', 'Mystic', 'Savage', 'Lowkey', 'Hyper', 'Vibe', 'Cyber', 'Rogue', 'Sigma', 'Lunar', 'Spicy', 'Zen', 'Atomic', 'Ghost'];
+const GENZ_NOUN = ['Pandas', 'Wolves', 'Vibes', 'Ninjas', 'Legends', 'Goblins', 'Rebels', 'Squad', 'Gang', 'Crew', 'Phoenix', 'Vikings', 'Falcons', 'Titans', 'Memers', 'Gamers', 'Mavericks', 'Nomads', 'Sharks', 'Dragons'];
+
+function genZTeamName(seed) {
+  let a;
+  let b;
+  if (seed) {
+    // deterministic (legacy squads ko hamesha same naam milta hai)
+    let h = 0;
+    for (const ch of String(seed)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    a = GENZ_ADJ[h % GENZ_ADJ.length];
+    b = GENZ_NOUN[Math.floor(h / GENZ_ADJ.length) % GENZ_NOUN.length];
+  } else {
+    a = GENZ_ADJ[Math.floor(Math.random() * GENZ_ADJ.length)];
+    b = GENZ_NOUN[Math.floor(Math.random() * GENZ_NOUN.length)];
+  }
+  return `${a} ${b}`;
+}
+
+function cleanTeamName(raw) {
+  // control chars/extra spaces hatao, 2-30 chars
+  const n = String(raw || '').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 30);
+  return n.length >= 2 ? n : '';
+}
+
+// Purane squads ("<Name>'s squad") ka asli naam kabhi expose na ho.
+function publicTeamName(team) {
+  const n = String(team?.name || '');
+  if (/'s squad$/i.test(n)) return genZTeamName(team.code || String(team._id));
+  return n;
+}
+
 function memberIds(team) {
   return (team.members || []).map((m) => String(m.user));
 }
@@ -110,7 +144,7 @@ const serializeTeam = (team, userId, extras = {}) => {
     mode: 'team',
     team: {
       id: String(team._id),
-      name: team.name,
+      name: publicTeamName(team),
       code: team.code,
       ownerId: String(team.owner),
       isAdmin: String(team.owner) === String(userId),
@@ -264,7 +298,7 @@ function detectMilestone(totalCompleted, claimed) {
 
 router.post('/team/create', protect, rateLimit({ name: 'blue-tick-team', max: 10, windowMs: 60 * 60 * 1000, key: (req) => String(req.user?._id) }), wrap(async (req, res) => {
   const uid = req.user._id;
-  const name = String(req.body?.name || `${req.user.name || 'Team'}'s squad`).trim().slice(0, 40);
+  const name = cleanTeamName(req.body?.name) || genZTeamName();
   let code = makeTeamCode();
   for (let i = 0; i < 5; i++) {
     const clash = await DoorTeam.findOne({ code });
@@ -302,7 +336,7 @@ router.post('/team/join', protect, rateLimit({ name: 'blue-tick-team-join', max:
 
   team.joinRequests = [...(team.joinRequests || []), { user: uid, name: req.user.name || 'Player', at: new Date() }];
   await team.save();
-  res.json({ message: 'Join request sent. Team admin will approve.', code: team.code, name: team.name });
+  res.json({ message: 'Join request sent. Team admin will approve.', code: team.code, name: publicTeamName(team) });
 }));
 
 router.post('/team/approve', protect, wrap(async (req, res) => {
@@ -348,7 +382,7 @@ router.get('/team/list', protect, wrap(async (req, res) => {
       const me = memberEntry(t, uid);
       return {
         id: String(t._id),
-        name: t.name,
+        name: publicTeamName(t),
         code: t.code,
         opened: t.opened,
         streak: t.streak,
