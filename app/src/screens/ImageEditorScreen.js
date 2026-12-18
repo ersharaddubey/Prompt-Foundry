@@ -29,11 +29,6 @@ export default function ImageEditorScreen() {
 
   const chooseImage = async () => {
     if (!user) { router.push('/login'); return; }
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (permission.status !== 'granted') {
-      Alert.alert('Permission needed', 'Allow photo library access to choose an image.');
-      return;
-    }
     const picked = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'], allowsEditing: false, quality: 0.92,
     });

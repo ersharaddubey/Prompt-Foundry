@@ -10,7 +10,7 @@ import AdBanner from '../components/AdBanner';
 import * as ImagePicker from 'expo-image-picker';
 import * as Clipboard from 'expo-clipboard';
 import * as FileSystem from 'expo-file-system/legacy';
-import * as MediaLibrary from 'expo-media-library';
+import * as Sharing from 'expo-sharing';
 import * as SecureStore from 'expo-secure-store';
 import { saveGenerationHistory } from '../utils/generationFeatures';
 import { WebView } from 'react-native-webview';
@@ -190,18 +190,19 @@ export default function GenerateScreen() {
 
   const saveImageToPhone = async (imageUrl) => {
     try {
-      const permission = await MediaLibrary.requestPermissionsAsync();
-      if (!permission.granted) {
-        Alert.alert('Permission required', 'Allow photo access to save the generated image to your mobile Gallery.');
-        return;
-      }
       const ext = /\.png(?:$|\?)/i.test(imageUrl) ? 'png' : 'jpg';
       const target = (FileSystem.cacheDirectory || FileSystem.documentDirectory) + `prompt-foundry-${Date.now()}.${ext}`;
       const downloaded = await FileSystem.downloadAsync(imageUrl, target);
-      const asset = await MediaLibrary.createAssetAsync(downloaded.uri);
       setResult(downloaded.uri);
-      Alert.alert('Saved', 'Image saved successfully to your mobile Gallery.');
-      return asset;
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(downloaded.uri, {
+          mimeType: ext === 'png' ? 'image/png' : 'image/jpeg',
+          dialogTitle: 'Save or share image',
+        });
+      } else {
+        Alert.alert('Could not save image', 'Saving is not available on this device.');
+      }
+      return downloaded;
     } catch (e) {
       Sentry.captureException(e);
       Alert.alert('Could not save image', e.message || 'Please download the image from the website and try again.');
@@ -244,11 +245,6 @@ export default function GenerateScreen() {
 
 
   const pickImage = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (permission.status !== 'granted') {
-      Alert.alert('Permission needed', 'Gallery access required to select a reference image.');
-      return;
-    }
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85, allowsEditing: true });
     if (!res.canceled && res.assets?.[0]) {
       const a = res.assets[0];

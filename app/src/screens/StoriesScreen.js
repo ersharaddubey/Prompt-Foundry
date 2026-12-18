@@ -67,11 +67,6 @@ export default function StoriesScreen() {
   const choosePhoneImages = async () => {
     const room = MAX_STORY_IMAGES - picked.length;
     if (room <= 0) return Alert.alert('Limit reached', `A Story can have up to ${MAX_STORY_IMAGES} images.`);
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert('Photo access needed', 'Allow photo access to choose Story images from your phone.');
-      return;
-    }
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       allowsMultipleSelection: true,
