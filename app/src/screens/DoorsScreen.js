@@ -25,6 +25,7 @@ export default function DoorsScreen() {
   const [showRules, setShowRules] = useState(null);
   const [milestone, setMilestone] = useState(null);
   const [sharing, setSharing] = useState(false);
+  const savingRef = React.useRef(false);
   const open = progress.opened;
   const pending = !!progress.pending;
   const [answer, setAnswer] = useState('');
@@ -50,6 +51,7 @@ export default function DoorsScreen() {
 
   const unlock = async (door) => {
     if (!user) return router.push('/login');
+    if (busy) return;
     setBusy(true);
     try {
       const ad = await showInterstitial();
@@ -61,7 +63,7 @@ export default function DoorsScreen() {
       setProgress(next);
       show(door);
     } catch (e) {
-      Alert.alert('Could not open the door', e.message);
+      Alert.alert('Could not open the door', e.response?.data?.message || e.message);
     } finally {
       setBusy(false);
     }
@@ -76,15 +78,26 @@ export default function DoorsScreen() {
   };
 
   const finish = async () => {
+    if (savingRef.current || !selected) return;
+    savingRef.current = true;
     try {
       const next = await completeDoor(user._id, selected.day);
       if (!next) return;
       setProgress(next);
       setSelected(null);
       if (next.milestoneJustHit) setMilestone(next.milestoneJustHit);
-      else Alert.alert('Task complete!', next.completed ? 'Blue tick unlocked.' : (isTeam || next.mode === 'team' ? 'Team advanced to next door.' : 'Progress saved.'));
+      else Alert.alert('Task complete!', next.completed ? 'Blue tick unlocked.' : (next.mode === 'team' ? 'Team advanced to next door.' : 'Progress saved.'));
     } catch (e) {
-      Alert.alert('Could not save', e.message);
+      const status = e.status || e.response?.status;
+      const msg = e.response?.data?.message || e.message || 'Could not save';
+      Alert.alert(
+        status === 404 ? 'Server not updated' : 'Could not save',
+        status === 404
+          ? 'API pe naya code deploy karo (Vercel redeploy), phir Start over dabao.'
+          : msg
+      );
+    } finally {
+      savingRef.current = false;
     }
   };
 
