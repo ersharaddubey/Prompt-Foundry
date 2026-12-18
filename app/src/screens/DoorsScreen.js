@@ -35,6 +35,7 @@ export default function DoorsScreen() {
   const [pickingLang, setPickingLang] = useState(false);
   const t = COPY[lang] || COPY.en;
   const hoursLeft = Math.max(1, Math.ceil((progress.lastAt + DAY - Date.now()) / 3600000));
+  const isTeam = progress?.mode === 'team' && progress?.team;
 
   useFocusEffect(useCallback(() => {
     reload();
@@ -81,7 +82,7 @@ export default function DoorsScreen() {
       setProgress(next);
       setSelected(null);
       if (next.milestoneJustHit) setMilestone(next.milestoneJustHit);
-      else Alert.alert('Task complete!', next.completed ? 'Blue tick unlocked.' : 'Progress saved.');
+      else Alert.alert('Task complete!', next.completed ? 'Blue tick unlocked.' : (isTeam || next.mode === 'team' ? 'Team advanced to next door.' : 'Progress saved.'));
     } catch (e) {
       Alert.alert('Could not save', e.message);
     }
@@ -109,7 +110,7 @@ export default function DoorsScreen() {
         <TouchableOpacity onPress={() => router.back()} accessibilityLabel="Back">
           <Ionicons name="chevron-back" size={24} color={COLORS.primary} />
         </TouchableOpacity>
-        <Text style={styles.title}>Blue Tick Challenge</Text>
+        <Text style={styles.title}>{isTeam ? 'Team Blue Tick' : 'Blue Tick Challenge'}</Text>
         {progress.completed && <Ionicons name="checkmark-circle" size={20} color="#1D9BF0" />}
         {busy && <ActivityIndicator color={COLORS.primary} />}
         <Text style={styles.count}>{`${doneCount}/100 done`}</Text>
@@ -120,11 +121,24 @@ export default function DoorsScreen() {
         user={user}
         sharing={sharing}
         setSharing={setSharing}
+        onProgress={setProgress}
         onRecovered={async (platform) => {
           try {
             const next = await shareRecover(platform);
             setProgress(next);
-            Alert.alert('Recovered!', `+${PENALTY} doors reopened · 1 day fixed via ${platform}.`);
+            if (next.mode === 'team' && next.team?.shareRecover) {
+              const sr = next.team.shareRecover;
+              if (next.recoverableDays < (progress.recoverableDays || 0)) {
+                Alert.alert('Team recovered!', `+${PENALTY} doors · whole squad shared.`);
+              } else {
+                Alert.alert(
+                  'Share counted',
+                  `${sr.have}/${sr.need} members shared. Waiting: ${(sr.waitingNames || []).join(', ') || 'none'}.`
+                );
+              }
+            } else {
+              Alert.alert('Recovered!', `+${PENALTY} doors reopened · 1 day fixed via ${platform}.`);
+            }
           } catch (e) {
             Alert.alert('Could not recover', e.response?.data?.message || e.message);
           }
@@ -147,7 +161,7 @@ export default function DoorsScreen() {
               setBusy(true);
               const next = await claimDailyBonus();
               setProgress(next);
-              Alert.alert('Daily bonus!', '+1 freeze stick and 1 hour ad-free.');
+              Alert.alert('Daily bonus!', isTeam || next.mode === 'team' ? '+1 team freeze stick and 1h ad-free for everyone.' : '+1 freeze stick and 1 hour ad-free.');
             } catch (e) {
               Alert.alert('Bonus', e.response?.data?.message || e.message);
             } finally {
@@ -186,6 +200,7 @@ export default function DoorsScreen() {
         ListHeaderComponent={(showRules ?? open === 0) ? (
           <View style={styles.rules}>
             {t.rules.map((rule, i) => <Text key={rule} style={styles.rule}>{i + 1}. {rule}</Text>)}
+            <Text style={styles.rule}>{t.rules.length + 1}. Team mode: create/join a team — anyone plays, whole team advances. Stick is on the team card; every member must share to clear it.</Text>
           </View>
         ) : null}
         data={doors}
