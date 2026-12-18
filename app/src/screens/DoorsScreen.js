@@ -49,8 +49,12 @@ export default function DoorsScreen() {
     return () => clearTimeout(id);
   }, [selected, seconds]);
 
+  const wantsTeam = teamParam === '1' || teamParam === 1;
+
   const unlock = async (door) => {
     if (!user) return router.push('/login');
+    // Team se aaye ho par active squad nahi: pehle squad create/join karo.
+    if (wantsTeam && !isTeam) return router.push('/team-hub');
     if (busy) return;
     setBusy(true);
     try {
@@ -158,6 +162,20 @@ export default function DoorsScreen() {
           }
         }}
       />
+
+      {wantsTeam && !isTeam && (
+        <TouchableOpacity
+          style={{ marginHorizontal: 16, marginBottom: 8, borderWidth: 1, borderColor: COLORS.primary, borderRadius: 12, padding: 12, alignItems: 'center' }}
+          onPress={() => router.push('/team-hub')}
+        >
+          <Text style={{ color: COLORS.primary, fontWeight: '800' }}>👥 Play as a team — create or join a squad first</Text>
+        </TouchableOpacity>
+      )}
+      {isTeam && (
+        <Text style={{ color: COLORS.primary, fontWeight: '800', paddingHorizontal: 16, paddingBottom: 6 }}>
+          ▶ Playing for squad “{progress.team.name}” · shared progress
+        </Text>
+      )}
 
       {progress.softWarning && (
         <Text style={{ color: '#F59E0B', fontWeight: '700', paddingHorizontal: 16, paddingBottom: 6 }}>⚠ Soft warning — come back today so doors stay open</Text>

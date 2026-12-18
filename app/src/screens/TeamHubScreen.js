@@ -88,6 +88,22 @@ export default function TeamHubScreen() {
   const freezes = progress?.freezeTokens || 0;
   const memberCount = (team?.members || []).length;
 
+  // Play: squad ko active karo (agar nahi hai) aur Blue Tick Challenge kholo — wahan play squad ke hisaab se chalega.
+  const playSquad = async (g) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      if (g && !g.isActive) await setActiveTeam(g.id);
+      router.push({ pathname: '/doors', params: { team: '1' } });
+    } catch (e) {
+      Alert.alert('Squad', e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const hasSquad = (teams || []).length > 0 || !!team;
+
   const shareInvite = () => {
     if (!team) return;
     const link = referralLink(profileCode) || PLAY_URL;
@@ -146,14 +162,9 @@ export default function TeamHubScreen() {
               {g.isAdmin ? ' · Admin' : ''}
             </Text>
           </View>
-          {!g.isActive && (
-            <TouchableOpacity
-              style={styles.smallBtn}
-              onPress={() => run(() => setActiveTeam(g.id), 'This squad is now active.')}
-            >
-              <Text style={styles.smallBtnText}>Set active</Text>
-            </TouchableOpacity>
-          )}
+          <TouchableOpacity style={styles.smallBtn} onPress={() => playSquad(g)} disabled={busy}>
+            <Text style={styles.smallBtnText}>▶ Play</Text>
+          </TouchableOpacity>
         </View>
       ))}
     </View>
@@ -276,13 +287,21 @@ export default function TeamHubScreen() {
                   Shared progress · rewards go to everyone · leave = you restart at 0
                 </Text>
 
-                <TouchableOpacity style={styles.primaryBtn} onPress={shareInvite} activeOpacity={0.9}>
-                  <Ionicons name="share-social-outline" size={18} color={COLORS.onPrimary} />
-                  <Text style={styles.primaryText}>Invite friends</Text>
+                <TouchableOpacity style={styles.primaryBtn} onPress={() => playSquad(team ? { id: team.id, isActive: true } : null)} activeOpacity={0.9} disabled={busy}>
+                  <Ionicons name="play" size={18} color={COLORS.onPrimary} />
+                  <Text style={styles.primaryText}>Play · Blue Tick Challenge</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity style={[styles.secondaryBtn, { flexDirection: 'row', justifyContent: 'center', gap: 8 }]} onPress={shareInvite} activeOpacity={0.9}>
+                  <Ionicons name="share-social-outline" size={18} color={COLORS.primary} />
+                  <Text style={styles.secondaryText}>Invite friends</Text>
                 </TouchableOpacity>
               </View>
+            ) : hasSquad ? (
+              /* Squad bana/join ho chuka hai: bas wahi dikhao (Create/Join nahi) */
+              <>{squadsCard}</>
             ) : (
-              /* Rules pehle -> phir Your squads + Create / Join */
+              /* Koi squad nahi: Rules pehle -> phir Create / Join */
               <>
                 {/* Hero empty state */}
                 <View style={styles.emptyHero}>
@@ -308,8 +327,6 @@ export default function TeamHubScreen() {
                   </>
                 ) : (
                   <>
-                    {squadsCard}
-
                     <TouchableOpacity style={styles.secondaryBtn} onPress={() => setShowRules((v) => !v)}>
                       <Text style={styles.secondaryText}>{showRules ? 'Hide rules' : '📖 Read rules again'}</Text>
                     </TouchableOpacity>
@@ -436,7 +453,7 @@ export default function TeamHubScreen() {
             )}
 
             {/* Your squads (active squad case) */}
-            {team && squadsCard}
+            {team && (teams || []).length > 1 && squadsCard}
           </>
         )}
 
