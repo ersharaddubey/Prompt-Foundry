@@ -2,6 +2,7 @@ import api from '../api/client';
 
 export const DAY = 86400000;
 export const PENALTY = 5;
+export const MILESTONES = [10, 25, 50, 100];
 
 export async function loadProgress() {
   const { data } = await api.get('/blue-tick/progress');
@@ -21,4 +22,12 @@ export async function completeDoor(_userId, day) {
 export async function selectThemeColor(color) {
   const { data } = await api.patch('/blue-tick/theme', { color });
   return data;
+}
+
+export function milestoneLabel(n) {
+  if (n === 10) return 'First 10 doors';
+  if (n === 25) return 'Quarter way';
+  if (n === 50) return 'Halfway there';
+  if (n === 100) return 'Blue tick unlocked';
+  return `Milestone ${n}`;
 }
