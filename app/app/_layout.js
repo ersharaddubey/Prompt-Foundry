@@ -56,7 +56,7 @@ function RootLayout() {
           <Stack
             screenOptions={{
               headerShown: false,
-              contentStyle: { backgroundColor: 'transparent' },
+              contentStyle: { backgroundColor: COLORS.bg },
             }}
           >
             <Stack.Screen name="(tabs)" />

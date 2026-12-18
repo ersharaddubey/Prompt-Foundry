@@ -20,7 +20,7 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={({ route }) => ({
         headerShown: false,
-        sceneStyle: { backgroundColor: 'transparent' },
+        sceneStyle: { backgroundColor: COLORS.bg },
         tabBarBackground: () => (
           <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />
         ),

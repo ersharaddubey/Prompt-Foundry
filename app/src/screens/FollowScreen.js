@@ -23,8 +23,20 @@ export default function FollowScreen() {
   const loadingAll = useRef(0);
   const [activeOnly, setActiveOnly] = useState(false);
 
-  const fail = (e) => Alert.alert('Error', e.response?.data?.message || e.message);
-  const load = useCallback(() => api.get('/follow').then((r) => setData({ ...EMPTY, ...r.data })).catch(fail), []);
+  // Follow/unfollow state is per user and optimistic, so one slow request never blocks the other buttons.
+  const [local, setLocal] = useState({});
+  const [pending, setPending] = useState({});
+  const lastAlert = useRef(0);
+  const reloadTimer = useRef(null);
+  const queue = useRef({ jobs: [], running: 0 });
+
+  const fail = (e) => {
+    // Many failures at once show a single alert.
+    if (Date.now() - lastAlert.current < 4000) return;
+    lastAlert.current = Date.now();
+    Alert.alert('Error', e.response?.data?.message || e.message);
+  };
+  const load = useCallback(() => api.get('/follow').then((r) => setData({ ...EMPTY, ...r.data })).catch(() => {}), []);
   const loadUsers = useCallback(async (page) => {
     if (page > 1 && loadingAll.current) return;
     // Page 1 (refresh or filter change) replaces any request still in flight.
@@ -64,8 +76,47 @@ export default function FollowScreen() {
     await load();
     setBusy(false);
   };
-  const follow = (u) => run(() => api.post(`/follow/${u._id}`));
-  const unfollow = (u) => run(() => api.delete(`/follow/${u._id}`));
+
+  // At most 3 requests at once, so tapping Follow on many users does not flood the server.
+  const pump = () => {
+    const q = queue.current;
+    while (q.running < 3 && q.jobs.length) {
+      const job = q.jobs.shift();
+      q.running += 1;
+      job().finally(() => { q.running -= 1; pump(); });
+    }
+  };
+  const scheduleReload = () => {
+    clearTimeout(reloadTimer.current);
+    reloadTimer.current = setTimeout(async () => {
+      const q = queue.current;
+      if (q.running || q.jobs.length) return scheduleReload();
+      await load();
+      setLocal({});
+    }, 900);
+  };
+  const send = async (u, want) => {
+    const call = () => (want ? api.post(`/follow/${u._id}`) : api.delete(`/follow/${u._id}`));
+    try {
+      try { await call(); } catch (e) { if (e.response) throw e; await call(); } // one retry on network errors
+    } catch (e) {
+      setLocal((p) => { const n = { ...p }; delete n[u._id]; return n; });
+      fail(e);
+    } finally {
+      setPending((p) => { const n = { ...p }; delete n[u._id]; return n; });
+      scheduleReload();
+    }
+  };
+  const setFollow = (u, want) => {
+    if (pending[u._id]) return;
+    setPending((p) => ({ ...p, [u._id]: true }));
+    setLocal((p) => ({ ...p, [u._id]: want }));
+    queue.current.jobs.push(() => send(u, want));
+    pump();
+  };
+  useEffect(() => () => clearTimeout(reloadTimer.current), []);
+  const follow = (u) => setFollow(u, true);
+  const unfollow = (u) => setFollow(u, false);
   const removeFollower = (u) => run(() => api.delete(`/follow/followers/${u._id}`));
   const block = (u) => run(async () => { await api.post(`/follow/block/${u._id}`); await loadUsers(1); });
   const unblock = (requestId) => run(async () => { await api.delete(`/follow/block/${requestId}`); await loadUsers(1); });
@@ -81,9 +132,14 @@ export default function FollowScreen() {
   ]);
 
   const followingSet = new Set(data.following.map((f) => String(f.user._id)));
+  const isFollowing = (u, fallback) => {
+    const id = String(u._id);
+    if (id in local) return local[id];
+    return followingSet.has(id) || !!fallback || !!u.isFollowing;
+  };
 
-  const button = (label, onPress, plain) => (
-    <TouchableOpacity disabled={busy} onPress={onPress} style={[s.btn, plain && s.plain, busy && { opacity: 0.5 }]}>
+  const button = (label, onPress, plain, off) => (
+    <TouchableOpacity disabled={busy || off} onPress={onPress} style={[s.btn, plain && s.plain, (busy || off) && { opacity: 0.5 }]}>
       <Text style={[s.btnText, plain && { color: COLORS.text }]}>{label}</Text>
     </TouchableOpacity>
   );
@@ -114,21 +170,25 @@ export default function FollowScreen() {
   if (tab === 'followers') {
     items = data.followers.map((f) => row(f.user._id, f.user, (
       <>
-        {f.iFollow ? button('Following', () => confirmUnfollow(f.user), true) : button('Follow back', () => follow(f.user))}
+        {isFollowing(f.user, f.iFollow)
+          ? button('Following', () => confirmUnfollow(f.user), true, pending[f.user._id])
+          : button('Follow back', () => follow(f.user), false, pending[f.user._id])}
         {more(() => manage(f.user, { text: 'Remove follower', onPress: () => removeFollower(f.user) }))}
       </>
     )));
   } else if (tab === 'following') {
     items = data.following.map((f) => row(f.user._id, f.user, (
       <>
-        {button('Following', () => confirmUnfollow(f.user), true)}
+        {isFollowing(f.user, true)
+          ? button('Following', () => confirmUnfollow(f.user), true, pending[f.user._id])
+          : button('Follow', () => follow(f.user), false, pending[f.user._id])}
         {more(() => manage(f.user))}
       </>
     )));
   } else {
-    items = (query.length >= 3 ? results : all.users).map((u) => row(u._id, u, followingSet.has(String(u._id))
-      ? button('Following', () => confirmUnfollow(u), true)
-      : button('Follow', () => follow(u))));
+    items = (query.length >= 3 ? results : all.users).map((u) => row(u._id, u, isFollowing(u)
+      ? button('Following', () => confirmUnfollow(u), true, pending[u._id])
+      : button('Follow', () => follow(u), false, pending[u._id])));
   }
 
   const emptyText = {
