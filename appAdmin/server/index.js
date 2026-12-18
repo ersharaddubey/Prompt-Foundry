@@ -20,6 +20,7 @@ import hiddenSideRoutes from './routes/hiddenSide.js';
 import storiesRoutes, { storyCronRouter } from './routes/stories.js';
 import inviteRoutes from './routes/invite.js';
 import shortLinkRoutes from './routes/shortLink.js';
+import shareLinkRoutes from './routes/shareLink.js';
 import followRoutes from './routes/follow.js';
 import adminRoutes from './routes/admin.js';
 import adminAnalyticsRoutes from './routes/adminAnalytics.js';
@@ -117,7 +118,9 @@ app.use('/api/community', communityRoutes);
 app.use('/api/stories', storiesRoutes);
 app.use('/api/follow', followRoutes);
 app.use('/api/invite', inviteRoutes);
-app.use('/api/r', shortLinkRoutes);
+// Short public links: /r/<profileId> (refer) and /s/<code> (shared images). /api/... kept so old links still work.
+app.use(['/api/r', '/r'], shortLinkRoutes);
+app.use(['/api/s', '/s'], shareLinkRoutes);
 app.use('/api/cron', storyCronRouter);
 app.use('/api/admin/analytics', adminAnalyticsRoutes);
 app.use('/api/admin/wa-import', waImportRoutes);

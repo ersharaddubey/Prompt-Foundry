@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, TouchableOpacity, StyleSheet, Alert, ScrollView, Platform, Modal, ActivityIndicator, Share, Linking } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, Alert, ScrollView, Platform, Modal, ActivityIndicator, Linking } from 'react-native';
 import { Text, TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,6 +15,7 @@ import { getCached, setCached, userKey } from '../utils/cache';
 import { COLORS, API_URL } from '../constants/config';
 import { companionForLevel } from '../constants/profileCompanions';
 import { referralLink, PLAY_URL } from '../utils/referral';
+import { shareText } from '../utils/share';
 import { adFreeMsLeft } from '../utils/adFree';
 import { loadHiddenSide } from '../utils/hiddenSide';
 
@@ -101,9 +102,7 @@ export default function ProfileScreen() {
 
   const inviteFriends = () => {
     const code = user.profileId || '';
-    Share.share({
-      message: `Prompt Foundry 🎨 ${referralLink(code)}`,
-    });
+    shareText(`Prompt Foundry 🎨 ${referralLink(code)}`).catch(() => {});
   };
 
   const rateApp = () =>

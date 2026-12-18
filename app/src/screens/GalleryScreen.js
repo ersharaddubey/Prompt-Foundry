@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl, Alert, Share } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl, Alert } from 'react-native';
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,6 +9,7 @@ import { useReconnect } from '../utils/network';
 import { getCached, setCached, userKey } from '../utils/cache';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
+import { shareText } from '../utils/share';
 
 export default function GalleryScreen() {
   const router = useRouter();
@@ -82,7 +83,7 @@ export default function GalleryScreen() {
               <Text style={styles.prompt} numberOfLines={3}>{item.promptText}</Text>
               <View style={styles.cardFooter}>
                 <Text style={styles.ratio}>{item.ratio || '3:4'}</Text>
-                <TouchableOpacity onPress={() => Share.share({ message: `${item.imageUrl}\nMade with Prompt Foundry`, url: item.imageUrl }).catch(() => {})} hitSlop={10}><Ionicons name="share-social-outline" size={18} color={COLORS.primary} /></TouchableOpacity>
+                <TouchableOpacity onPress={() => shareText(`${item.imageUrl}\nMade with Prompt Foundry`).catch(() => {})} hitSlop={10}><Ionicons name="share-social-outline" size={18} color={COLORS.primary} /></TouchableOpacity>
                 <TouchableOpacity onPress={() => remove(item)} hitSlop={10}><Ionicons name="trash-outline" size={18} color={COLORS.danger} /></TouchableOpacity>
               </View>
             </View>

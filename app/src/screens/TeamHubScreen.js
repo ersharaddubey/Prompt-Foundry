@@ -7,7 +7,6 @@ import {
   TextInput,
   Alert,
   ScrollView,
-  Share,
   ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -29,6 +28,7 @@ import {
   loadProgress,
 } from '../utils/doorProgress';
 import { referralLink, PLAY_URL } from '../utils/referral';
+import { shareText } from '../utils/share';
 import { getTeamRules } from '../constants/teamRules';
 import { CHALLENGE_LANGUAGES, useChallengeLang } from '../utils/challengeLang';
 import { getCached, setCached } from '../utils/cache';
@@ -111,13 +111,12 @@ export default function TeamHubScreen() {
     if (!g) return;
     const link = referralLink(profileCode) || PLAY_URL;
     const doors = g.opened ?? opened;
-    Share.share({
-      message:
-        `Join my Blue Tick squad "${g.name}" 🔥\n` +
-        `Code: ${g.code}\n` +
-        `${doors}/100 doors · shared progress\n` +
-        `Request to join — admin approves.\n${link}`,
-    }).catch(() => {});
+    shareText(
+      `Join my Blue Tick squad "${g.name}" 🔥\n` +
+      `Code: ${g.code}\n` +
+      `${doors}/100 doors · shared progress\n` +
+      `Request to join — admin approves.\n${link}`
+    ).catch(() => {});
   };
   const shareInvite = () => shareSquad(team);
 

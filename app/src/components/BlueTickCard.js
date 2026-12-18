@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Share, Linking, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, GLASS } from '../constants/config';
 import { PENALTY, resetChallenge } from '../utils/doorProgress';
 import { referralLink, PLAY_URL } from '../utils/referral';
+import { shareText } from '../utils/share';
 
 function buildShareMessage({ done, name, streak, longest, opened, recoverable, code, team }) {
   const link = referralLink(code) || PLAY_URL;
@@ -88,14 +89,7 @@ export default function BlueTickCard({ progress, user, onRecovered, onProgress, 
     if (sharing) return;
     setSharing?.(true);
     try {
-      if (platform === 'whatsapp') {
-        const url = `whatsapp://send?text=${encodeURIComponent(shareMessage)}`;
-        const can = await Linking.canOpenURL(url).catch(() => false);
-        if (can) await Linking.openURL(url);
-        else await Share.share({ message: shareMessage });
-      } else {
-        await Share.share({ message: shareMessage });
-      }
+      await shareText(shareMessage, { platform });
       if (recoverable > 0 && onRecovered) await onRecovered(platform);
     } catch (_) {
     } finally {

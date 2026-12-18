@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Modal, ScrollView, TouchableOpacity, View, KeyboardAvoidingView, Platform, Share, TextInput } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Modal, ScrollView, TouchableOpacity, View, KeyboardAvoidingView, Platform, TextInput } from 'react-native';
 import { Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -11,6 +11,7 @@ import { CHALLENGE_LANGUAGES, useChallengeLang } from '../utils/challengeLang';
 import { DAY, PENALTY, completeDoor, loadProgress, openNextDoor, milestoneLabel, shareRecover, claimDailyBonus } from '../utils/doorProgress';
 import BlueTickCard from '../components/BlueTickCard';
 import { showInterstitial } from '../utils/appaloo';
+import { shareText } from '../utils/share';
 import { COPY } from '../constants/doorsCopy';
 import { styles } from '../constants/doorsStyles';
 
@@ -288,7 +289,7 @@ export default function DoorsScreen() {
             <Text style={styles.help}>{milestoneLabel(milestone)}</Text>
             <Text style={[styles.help, { textAlign: 'center' }]}>Ad-free time unlocked for this milestone.</Text>
             {milestone === 100 && (
-              <TouchableOpacity style={styles.button} onPress={() => Share.share({ message: `${user?.name || 'I'} earned the Prompt Foundry Blue Tick ✅` }).catch(() => {})}>
+              <TouchableOpacity style={styles.button} onPress={() => shareText(`${user?.name || 'I'} earned the Prompt Foundry Blue Tick ✅`).catch(() => {})}>
                 <Text style={styles.buttonText}>Share blue tick</Text>
               </TouchableOpacity>
             )}

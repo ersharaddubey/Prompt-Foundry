@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/react-native';
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Alert, Platform, Modal, Share } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Alert, Platform, Modal } from 'react-native';
 import { Text, TextInput } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,6 +19,7 @@ import { getCached, setCached } from '../utils/cache';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
 import { showInterstitial } from '../utils/appaloo';
+import { shareText } from '../utils/share';
 
 const EXTERNAL_PROVIDERS = ['Grok', 'Gemini', 'ChatGPT Images', 'Bing Image Creator', 'Adobe Firefly', 'Leonardo AI', 'Ideogram', 'Krea', 'Canva AI', 'Playground'];
 export default function GenerateScreen() {
@@ -184,7 +185,7 @@ export default function GenerateScreen() {
   const shareResult = async (imageUrl) => {
     try {
       const idLine = user?.profileId ? `\nBy @${user.profileId} on Prompt Foundry` : '\nMade with Prompt Foundry';
-      await Share.share({ message: `${imageUrl}${idLine}`, url: imageUrl });
+      await shareText(`${imageUrl}${idLine}`);
     } catch (e) { Alert.alert('Could not share', e.message); }
   };
 

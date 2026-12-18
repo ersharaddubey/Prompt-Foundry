@@ -1,4 +1,6 @@
 export const API_URL = process.env.EXPO_PUBLIC_API_URL || 'https://prompt-foundry-nine.vercel.app/api';
+// Short links live at the site root (/r/<id>, /s/<code>), without the /api part.
+export const SHORT_BASE = API_URL.replace(/\/api\/?$/, '');
 
 export const COLORS = {
   bg: '#0E1114',
