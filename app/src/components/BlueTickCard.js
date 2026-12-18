@@ -1,22 +1,29 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Share, Linking } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, Share, Linking, TextInput, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, GLASS } from '../constants/config';
-import { PENALTY } from '../utils/doorProgress';
+import { PENALTY, createTeam, joinTeam, leaveTeam } from '../utils/doorProgress';
 import { referralLink, PLAY_URL } from '../utils/referral';
 
-function buildShareMessage({ done, name, streak, longest, opened, recoverable, code }) {
+function buildShareMessage({ done, name, streak, longest, opened, recoverable, code, team }) {
   const link = referralLink(code) || PLAY_URL;
+  const teamLine = team?.name
+    ? `\n👥 Team: ${team.name} (${(team.members || []).map((m) => m.name).join(', ')})`
+    : '';
 
   if (done) {
-    const streakLine =
-      longest >= 7
-        ? `\n🔥 Best streak: ${longest} days`
-        : '';
+    const streakLine = longest >= 7 ? `\n🔥 Best streak: ${longest} days` : '';
     return (
-      `✅ ${name} earned the Prompt Foundry Blue Tick!\n` +
+      `✅ ${name} earned the Prompt Foundry Blue Tick!${teamLine}\n` +
       `100-door challenge complete.${streakLine}\n` +
       `Join the challenge 👇\n${link}`
+    );
+  }
+
+  if (recoverable > 0 && team) {
+    return (
+      `😅 Team streak at risk — ${team.name} needs every member to share!\n` +
+      `${Math.min(opened, 100)}/100 doors · join us 👇\n${link}`
     );
   }
 
@@ -25,6 +32,15 @@ function buildShareMessage({ done, name, streak, longest, opened, recoverable, c
       `😅 Almost lost my Blue Tick streak… recovering now!\n` +
       `${name} is on the 100-door challenge (${Math.min(opened, 100)}/100).\n` +
       `Join me 👇\n${link}`
+    );
+  }
+
+  if (team?.code) {
+    return (
+      `👥 Join my Blue Tick team "${team.name}"!\n` +
+      `Code: ${team.code}\n` +
+      `${Math.min(opened, 100)}/100 doors — anyone plays, whole team advances.\n` +
+      `${link}`
     );
   }
 
@@ -44,13 +60,17 @@ function buildShareMessage({ done, name, streak, longest, opened, recoverable, c
     );
   }
 
-  return (
-    `Join me on Prompt Foundry — AI prompts & Blue Tick 100-door challenge 🔥\n` +
-    `${link}`
-  );
+  return `Join me on Prompt Foundry — AI prompts & Blue Tick 100-door challenge 🔥\n${link}`;
 }
 
-export default function BlueTickCard({ progress, user, onRecovered, sharing, setSharing }) {
+export default function BlueTickCard({
+  progress,
+  user,
+  onRecovered,
+  onProgress,
+  sharing,
+  setSharing,
+}) {
   const done = progress?.completed;
   const streak = progress?.streak || 0;
   const longest = progress?.longestStreak || 0;
@@ -61,6 +81,13 @@ export default function BlueTickCard({ progress, user, onRecovered, sharing, set
   const total = progress?.totalCompleted || 0;
   const name = user?.name || 'Creator';
   const code = user?.profileId || '';
+  const team = progress?.team || null;
+  const isTeam = progress?.mode === 'team' && team;
+  const shareRecover = team?.shareRecover;
+
+  const [joinCode, setJoinCode] = useState('');
+  const [teamBusy, setTeamBusy] = useState(false);
+  const [showTeamForm, setShowTeamForm] = useState(false);
 
   const shareMessage = buildShareMessage({
     done,
@@ -70,6 +97,7 @@ export default function BlueTickCard({ progress, user, onRecovered, sharing, set
     opened,
     recoverable,
     code,
+    team,
   });
 
   const doShare = async (platform) => {
@@ -81,8 +109,6 @@ export default function BlueTickCard({ progress, user, onRecovered, sharing, set
         const can = await Linking.canOpenURL(url).catch(() => false);
         if (can) await Linking.openURL(url);
         else await Share.share({ message: shareMessage });
-      } else if (platform === 'instagram') {
-        await Share.share({ message: shareMessage });
       } else {
         await Share.share({ message: shareMessage });
       }
@@ -90,25 +116,48 @@ export default function BlueTickCard({ progress, user, onRecovered, sharing, set
         await onRecovered(platform);
       }
     } catch (_) {
-      /* user cancelled */
+      /* cancelled */
     } finally {
       setSharing?.(false);
     }
   };
 
-  const showStreakShare = !done && recoverable <= 0 && streak >= 7;
-  const showProgressShare = !done && recoverable <= 0 && opened >= 10 && !showStreakShare;
+  const runTeam = async (fn) => {
+    if (teamBusy) return;
+    setTeamBusy(true);
+    try {
+      const next = await fn();
+      onProgress?.(next);
+    } catch (e) {
+      Alert.alert('Team', e.response?.data?.message || e.message);
+    } finally {
+      setTeamBusy(false);
+    }
+  };
+
+  const showStreakShare = !done && recoverable <= 0 && streak >= 7 && !isTeam;
+  const showProgressShare = !done && recoverable <= 0 && opened >= 10 && !showStreakShare && !isTeam;
 
   return (
     <View style={styles.card}>
       <View style={styles.topRow}>
         <View style={styles.tickCircle}>
-          <Ionicons name={done ? 'checkmark-circle' : 'shield-outline'} size={28} color={done ? '#1D9BF0' : COLORS.primary} />
+          <Ionicons
+            name={done ? 'checkmark-circle' : isTeam ? 'people' : 'shield-outline'}
+            size={28}
+            color={done ? '#1D9BF0' : COLORS.primary}
+          />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title}>{done ? 'Blue Tick Holder' : 'Blue Tick Challenge'}</Text>
+          <Text style={styles.title}>
+            {done ? 'Blue Tick Holder' : isTeam ? team.name : 'Blue Tick Challenge'}
+          </Text>
           <Text style={styles.sub}>
-            {done ? 'Verified · 100 doors complete' : `${Math.min(opened, 100)}/100 doors · level ${progress?.level || 1}`}
+            {done
+              ? 'Verified · 100 doors complete'
+              : isTeam
+                ? `Team · ${Math.min(opened, 100)}/100 · code ${team.code}`
+                : `${Math.min(opened, 100)}/100 doors · level ${progress?.level || 1}`}
           </Text>
         </View>
         {done && (
@@ -116,7 +165,49 @@ export default function BlueTickCard({ progress, user, onRecovered, sharing, set
             <Text style={styles.pillText}>VERIFIED</Text>
           </View>
         )}
+        {isTeam && !done && (
+          <View style={[styles.pill, { backgroundColor: 'rgba(99,102,241,0.25)' }]}>
+            <Text style={[styles.pillText, { color: '#818CF8' }]}>TEAM</Text>
+          </View>
+        )}
       </View>
+
+      {isTeam && (
+        <View style={styles.teamBox}>
+          <Text style={styles.teamLabel}>Team roster (shared progress)</Text>
+          <Text style={styles.teamNames}>
+            {(team.members || []).map((m) => m.name).join(' · ') || '—'}
+          </Text>
+          <Text style={styles.teamHint}>
+            Koi bhi door khole / complete kare — poori team next stage pe jaati hai. Stick team card pe lagti hai.
+          </Text>
+          <View style={styles.teamActions}>
+            <TouchableOpacity
+              style={styles.teamBtn}
+              disabled={teamBusy}
+              onPress={() =>
+                Share.share({
+                  message: `Join my Blue Tick team "${team.name}"!\nCode: ${team.code}\n${referralLink(code) || PLAY_URL}`,
+                }).catch(() => {})
+              }
+            >
+              <Text style={styles.teamBtnText}>Invite code</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.teamBtn, styles.leaveBtn]}
+              disabled={teamBusy}
+              onPress={() =>
+                Alert.alert('Leave team?', 'Progress stays with the team.', [
+                  { text: 'Cancel', style: 'cancel' },
+                  { text: 'Leave', style: 'destructive', onPress: () => runTeam(() => leaveTeam()) },
+                ])
+              }
+            >
+              <Text style={[styles.teamBtnText, { color: '#F87171' }]}>Leave</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
 
       <View style={styles.stats}>
         <View style={styles.stat}>
@@ -138,31 +229,49 @@ export default function BlueTickCard({ progress, user, onRecovered, sharing, set
       </View>
 
       {freeze > 0 && (
-        <Text style={styles.note}>🛡️ {freeze} freeze stick{freeze === 1 ? '' : 's'} — each covers 1 missed hard day before doors close.</Text>
+        <Text style={styles.note}>
+          🛡️ {freeze} freeze stick{freeze === 1 ? '' : 's'}
+          {isTeam ? ' (team)' : ''} — each covers 1 missed hard day before doors close.
+        </Text>
       )}
 
       {recoverable > 0 && (
         <View style={styles.recoverBox}>
-          <Text style={styles.recoverTitle}>Streak broke · {recoverable} day{recoverable === 1 ? '' : 's'} recoverable</Text>
-          <Text style={styles.recoverBody}>
-            Share on 1 app → reopen {PENALTY} doors + fix 1 day. WhatsApp + Instagram = 2 days.
+          <Text style={styles.recoverTitle}>
+            {isTeam ? 'Team stick' : 'Streak broke'} · {recoverable} day{recoverable === 1 ? '' : 's'} recoverable
           </Text>
+          {isTeam && shareRecover ? (
+            <Text style={styles.recoverBody}>
+              Poori team ko share karna hoga. {shareRecover.have}/{shareRecover.need} members done.
+              {shareRecover.waitingNames?.length
+                ? ` Waiting: ${shareRecover.waitingNames.join(', ')}.`
+                : ' All shared — recovering…'}
+            </Text>
+          ) : (
+            <Text style={styles.recoverBody}>
+              Share on 1 app → reopen {PENALTY} doors + fix 1 day. WhatsApp + Instagram = 2 days.
+            </Text>
+          )}
           <View style={styles.shareRow}>
             <TouchableOpacity
-              style={[styles.shareBtn, platforms.includes('whatsapp') && styles.shareDone]}
-              disabled={!!sharing || platforms.includes('whatsapp')}
+              style={[styles.shareBtn, (isTeam ? shareRecover?.iShared : platforms.includes('whatsapp')) && styles.shareDone]}
+              disabled={!!sharing || (isTeam ? shareRecover?.iShared : platforms.includes('whatsapp'))}
               onPress={() => doShare('whatsapp')}
             >
               <Ionicons name="logo-whatsapp" size={18} color="#fff" />
-              <Text style={styles.shareText}>{platforms.includes('whatsapp') ? 'Done' : 'WhatsApp'}</Text>
+              <Text style={styles.shareText}>
+                {isTeam && shareRecover?.iShared ? 'You shared' : platforms.includes('whatsapp') ? 'Done' : 'WhatsApp'}
+              </Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.shareBtn, styles.igBtn, platforms.includes('instagram') && styles.shareDone]}
-              disabled={!!sharing || platforms.includes('instagram')}
+              style={[styles.shareBtn, styles.igBtn, (isTeam ? shareRecover?.iShared : platforms.includes('instagram')) && styles.shareDone]}
+              disabled={!!sharing || (isTeam ? shareRecover?.iShared : platforms.includes('instagram'))}
               onPress={() => doShare('instagram')}
             >
               <Ionicons name="logo-instagram" size={18} color="#fff" />
-              <Text style={styles.shareText}>{platforms.includes('instagram') ? 'Done' : 'Instagram'}</Text>
+              <Text style={styles.shareText}>
+                {isTeam && shareRecover?.iShared ? 'You shared' : platforms.includes('instagram') ? 'Done' : 'Instagram'}
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -189,7 +298,52 @@ export default function BlueTickCard({ progress, user, onRecovered, sharing, set
         </TouchableOpacity>
       )}
 
-      {!done && recoverable <= 0 && code ? (
+      {isTeam && recoverable <= 0 && !done && (
+        <TouchableOpacity style={[styles.shareWide, styles.progressShare]} onPress={() => doShare('other')} disabled={!!sharing}>
+          <Ionicons name="people" size={18} color="#fff" />
+          <Text style={styles.shareText}>Share team invite</Text>
+        </TouchableOpacity>
+      )}
+
+      {!isTeam && !done && (
+        <View style={styles.teamForm}>
+          <TouchableOpacity onPress={() => setShowTeamForm((v) => !v)}>
+            <Text style={styles.teamFormToggle}>
+              {showTeamForm ? 'Hide team options' : '👥 Play as a team'}
+            </Text>
+          </TouchableOpacity>
+          {showTeamForm && (
+            <>
+              <TouchableOpacity
+                style={styles.shareWide}
+                disabled={teamBusy}
+                onPress={() => runTeam(() => createTeam(`${name}'s squad`))}
+              >
+                <Text style={styles.shareText}>Create team</Text>
+              </TouchableOpacity>
+              <View style={styles.joinRow}>
+                <TextInput
+                  style={styles.joinInput}
+                  placeholder="Team code"
+                  placeholderTextColor={COLORS.muted}
+                  autoCapitalize="characters"
+                  value={joinCode}
+                  onChangeText={setJoinCode}
+                />
+                <TouchableOpacity
+                  style={styles.joinBtn}
+                  disabled={teamBusy || joinCode.trim().length < 4}
+                  onPress={() => runTeam(() => joinTeam(joinCode.trim()))}
+                >
+                  <Text style={styles.shareText}>Join</Text>
+                </TouchableOpacity>
+              </View>
+            </>
+          )}
+        </View>
+      )}
+
+      {!done && recoverable <= 0 && code && !isTeam ? (
         <Text style={styles.note}>Invite friends: if they install with your link, you get +7 freeze sticks.</Text>
       ) : null}
     </View>
@@ -262,4 +416,43 @@ const styles = StyleSheet.create({
   },
   streakShare: { backgroundColor: '#F97316' },
   progressShare: { backgroundColor: '#6366F1' },
+  teamBox: {
+    backgroundColor: 'rgba(99,102,241,0.12)',
+    borderRadius: 12,
+    padding: 12,
+    gap: 6,
+  },
+  teamLabel: { color: '#A5B4FC', fontWeight: '800', fontSize: 12 },
+  teamNames: { color: COLORS.text, fontWeight: '700', fontSize: 14, lineHeight: 20 },
+  teamHint: { color: COLORS.textSecondary, fontSize: 11, lineHeight: 16 },
+  teamActions: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  teamBtn: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+  },
+  leaveBtn: { backgroundColor: 'rgba(248,113,113,0.12)' },
+  teamBtnText: { color: COLORS.text, fontWeight: '700', fontSize: 12 },
+  teamForm: { gap: 10 },
+  teamFormToggle: { color: COLORS.primary, fontWeight: '800', fontSize: 14 },
+  joinRow: { flexDirection: 'row', gap: 8 },
+  joinInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.15)',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    color: COLORS.text,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
+  joinBtn: {
+    backgroundColor: '#6366F1',
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    justifyContent: 'center',
+  },
 });

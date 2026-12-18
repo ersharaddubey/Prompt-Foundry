@@ -34,6 +34,21 @@ export async function claimDailyBonus() {
   return data;
 }
 
+export async function createTeam(name) {
+  const { data } = await api.post('/blue-tick/team/create', { name });
+  return data;
+}
+
+export async function joinTeam(code) {
+  const { data } = await api.post('/blue-tick/team/join', { code });
+  return data;
+}
+
+export async function leaveTeam() {
+  const { data } = await api.post('/blue-tick/team/leave');
+  return data;
+}
+
 export function milestoneLabel(n) {
   if (n === 10) return 'First 10 doors · +1h ad-free';
   if (n === 25) return 'Quarter way · +2h ad-free';
