@@ -70,7 +70,10 @@ const ROUTES = {
   'daily-game': '/daily-game',
 };
 
-export function routeForNotification(response) {
-  const screen = response?.notification?.request?.content?.data?.screen;
+export function routeForScreen(screen) {
   return ROUTES[screen] || null;
+}
+
+export function routeForNotification(response) {
+  return routeForScreen(response?.notification?.request?.content?.data?.screen);
 }

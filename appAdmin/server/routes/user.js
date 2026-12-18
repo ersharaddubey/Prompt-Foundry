@@ -5,6 +5,7 @@ import User from '../models/User.js';
 import { deleteAccountData } from '../lib/deleteAccount.js';
 import { protect } from '../middleware/auth.js';
 import DevicePushToken from '../models/DevicePushToken.js';
+import Notification from '../models/Notification.js';
 import { Expo } from 'expo-server-sdk';
 
 const router = express.Router();
@@ -80,6 +81,38 @@ router.delete('/push-token', protect, async (req, res) => {
     if (!token) return res.json({ success: true });
     await User.updateOne({ _id: req.user._id }, { $pull: { pushTokens: token } });
     await DevicePushToken.updateOne({ token, userId: req.user._id }, { $set: { userId: null } });
+    res.json({ success: true });
+  } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
+});
+
+// Notifications inbox: latest 50 + unread count.
+router.get('/notifications', protect, async (req, res) => {
+  try {
+    const [items, unread] = await Promise.all([
+      Notification.find({ userId: req.user._id }).sort({ createdAt: -1 }).limit(50).lean(),
+      Notification.countDocuments({ userId: req.user._id, read: false }),
+    ]);
+    res.json({ items, unread });
+  } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
+});
+
+router.get('/notifications/unread-count', protect, async (req, res) => {
+  try {
+    const unread = await Notification.countDocuments({ userId: req.user._id, read: false });
+    res.json({ unread });
+  } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
+});
+
+router.post('/notifications/read-all', protect, async (req, res) => {
+  try {
+    await Notification.updateMany({ userId: req.user._id, read: false }, { $set: { read: true } });
+    res.json({ success: true });
+  } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
+});
+
+router.delete('/notifications', protect, async (req, res) => {
+  try {
+    await Notification.deleteMany({ userId: req.user._id });
     res.json({ success: true });
   } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
 });

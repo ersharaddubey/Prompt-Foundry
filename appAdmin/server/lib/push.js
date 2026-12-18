@@ -1,6 +1,7 @@
 import { Expo } from 'expo-server-sdk';
 import User from '../models/User.js';
 import DevicePushToken from '../models/DevicePushToken.js';
+import Notification from '../models/Notification.js';
 
 const expo = new Expo();
 
@@ -149,6 +150,12 @@ export async function sendExpoPush(tokens, { title, body, data = {} }) {
  */
 export async function notifyUser(userId, { title, body, data = {} }) {
   if (!userId) return;
+  // Inbox me save karo (push na mile tab bhi app ke Notifications tab me dikhe).
+  try {
+    await Notification.create({ userId, title, body, data });
+  } catch (e) {
+    console.error('notification save failed:', e.message);
+  }
   try {
     const user = await User.findById(userId).select('pushTokens');
     const devices = await DevicePushToken.find({ userId, active: true }).select('token');
