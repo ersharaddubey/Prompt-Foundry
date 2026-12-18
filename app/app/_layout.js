@@ -1,7 +1,8 @@
 import React from 'react';
 import { AppState, View } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
+import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -11,6 +12,7 @@ import { hydrateCache } from '../src/utils/cache';
 import { prefetchAll } from '../src/utils/prefetch';
 import { useReconnect } from '../src/utils/network';
 import { COLORS } from '../src/constants/config';
+import { registerForPush, routeForNotification } from '../src/utils/pushNotifications';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -41,6 +43,29 @@ function AppGate({ children }) {
   }, [ready, user?._id]);
 
   useReconnect(() => { if (ready) prefetchAll(user?._id, { force: true }); });
+
+  // Login hone par push token server ko do.
+  React.useEffect(() => {
+    if (ready && user?._id) registerForPush();
+  }, [ready, user?._id]);
+
+  // Notification par tap -> sahi screen khulti hai (app band tha tab bhi).
+  const router = useRouter();
+  const lastHandled = React.useRef(null);
+  React.useEffect(() => {
+    if (!ready) return undefined;
+    const open = (response) => {
+      const id = response?.notification?.request?.identifier;
+      if (id && lastHandled.current === id) return;
+      const route = routeForNotification(response);
+      if (!route) return;
+      lastHandled.current = id;
+      router.push(route);
+    };
+    Notifications.getLastNotificationResponseAsync().then((r) => r && open(r)).catch(() => {});
+    const sub = Notifications.addNotificationResponseReceivedListener(open);
+    return () => sub.remove();
+  }, [ready]);
 
   return ready ? children : null;
 }

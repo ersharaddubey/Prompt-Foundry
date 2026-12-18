@@ -4,6 +4,7 @@ import DoorTeam from '../models/DoorTeam.js';
 import { protect } from '../middleware/auth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 import { addAdFreeHours } from '../lib/referral.js';
+import { notifyUser } from '../lib/push.js';
 
 const router = express.Router();
 const DAY = 24 * 60 * 60 * 1000;
@@ -336,6 +337,11 @@ router.post('/team/join', protect, rateLimit({ name: 'blue-tick-team-join', max:
 
   team.joinRequests = [...(team.joinRequests || []), { user: uid, name: req.user.name || 'Player', at: new Date() }];
   await team.save();
+  notifyUser(team.owner, {
+    title: 'New join request',
+    body: `${req.user.name || 'Someone'} wants to join ${publicTeamName(team)}`,
+    data: { screen: 'team-hub' },
+  }).catch(() => {});
   res.json({ message: 'Join request sent. Team admin will approve.', code: team.code, name: publicTeamName(team) });
 }));
 
@@ -359,6 +365,11 @@ router.post('/team/approve', protect, wrap(async (req, res) => {
   });
   await team.save();
   await DoorProgress.deleteMany({ user: targetId });
+  notifyUser(targetId, {
+    title: 'You are in!',
+    body: `You were added to ${publicTeamName(team)}`,
+    data: { screen: 'team-hub' },
+  }).catch(() => {});
   res.json(serializeTeam(team, uid));
 }));
 
@@ -371,6 +382,11 @@ router.post('/team/reject', protect, wrap(async (req, res) => {
   }
   team.joinRequests = (team.joinRequests || []).filter((r) => String(r.user) !== targetId);
   await team.save();
+  notifyUser(targetId, {
+    title: 'Join request declined',
+    body: `Your request to join ${publicTeamName(team)} was declined`,
+    data: { screen: 'team-hub' },
+  }).catch(() => {});
   res.json(serializeTeam(team, uid));
 }));
 

@@ -4,6 +4,7 @@ import api, { setUnauthorizedHandler } from '../api/client';
 import { Alert, AppState } from 'react-native';
 import { installReferralCode, markInstallUsed } from '../utils/referral';
 import { clearUserCache } from '../utils/cache';
+import { unregisterPush } from '../utils/pushNotifications';
 
 const AuthContext = createContext(null);
 
@@ -81,6 +82,7 @@ export function AuthProvider({ children }) {
   };
 
   const logout = async () => {
+    await unregisterPush();
     setUser(null);
     clearUserCache();
     await SecureStore.deleteItemAsync('user');

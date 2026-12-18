@@ -6,7 +6,7 @@ import DoorProgress from '../models/DoorProgress.js';
 import Follow from '../models/Follow.js';
 import FriendRequest from '../models/FriendRequest.js';
 import { protect } from '../middleware/auth.js';
-import { sendExpoPush } from '../lib/push.js';
+import { notifyUser } from '../lib/push.js';
 import { blockedIds } from '../lib/follow.js';
 
 const router = express.Router();
@@ -20,18 +20,7 @@ const wrap = (fn) => (req, res) => fn(req, res).catch((e) => {
   res.status(500).json({ message: 'Something went wrong. Please try again.' });
 });
 
-async function notify(userId, title, body) {
-  try {
-    const user = await User.findById(userId).select('pushTokens');
-    // A slow push service must not hold up the follow request (Vercel waits for the response).
-    await Promise.race([
-      sendExpoPush(user?.pushTokens || [], { title, body, data: { screen: 'follow' } }),
-      new Promise((resolve) => setTimeout(resolve, 2000)),
-    ]);
-  } catch (e) {
-    console.error('Follow push failed:', e.message);
-  }
-}
+const notify = (userId, title, body) => notifyUser(userId, { title, body, data: { screen: 'follow' } });
 
 // Valid, existing, different user that is not blocked either way. Same answer for every
 // failure so a blocked person cannot tell they were blocked.

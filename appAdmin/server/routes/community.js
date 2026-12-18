@@ -5,6 +5,7 @@ import GeneratedImage from '../models/GeneratedImage.js';
 import { protect } from '../middleware/auth.js';
 import { reportPost } from '../lib/report.js';
 import { visibleMatch } from '../lib/seedCommunity.js';
+import { notifyUser } from '../lib/push.js';
 
 const router = express.Router();
 const adminOnly = (req, res) => {
@@ -61,6 +62,14 @@ router.post('/:id/like', protect, async (req, res) => {
     else post.likes.push(req.user._id);
     await post.save();
     res.json({ liked: index < 0, likeCount: post.likes.length });
+    // Sirf like par (unlike par nahi), aur apni post khud like karne par nahi.
+    if (index < 0 && String(post.creator) !== String(req.user._id)) {
+      notifyUser(post.creator, {
+        title: 'New like',
+        body: `${req.user.name || 'Someone'} liked your post`,
+        data: { screen: 'community' },
+      }).catch(() => {});
+    }
   } catch (error) { res.status(500).json({ message: 'Something went wrong. Please try again.' }); }
 });
 
