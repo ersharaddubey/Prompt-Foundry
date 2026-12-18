@@ -1,7 +1,6 @@
 import express from 'express';
 import DoorProgress from '../models/DoorProgress.js';
 import DoorTeam from '../models/DoorTeam.js';
-import User from '../models/User.js';
 import { protect } from '../middleware/auth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 import { addAdFreeHours } from '../lib/referral.js';
@@ -16,8 +15,11 @@ const SHARE_PLATFORMS = new Set(['whatsapp', 'instagram', 'other']);
 const MAX_TEAM = 6;
 
 const wrap = (fn) => (req, res) => fn(req, res).catch((error) => {
-  console.error('Blue Tick progress error:', error.message);
-  res.status(500).json({ message: 'Could not update challenge progress.' });
+  console.error('Blue Tick progress error:', error.message, error.stack);
+  res.status(500).json({
+    message: error.message || 'Could not update challenge progress.',
+    code: 'BLUE_TICK_ERROR',
+  });
 });
 
 const dayKey = (d = new Date()) => {
@@ -217,8 +219,6 @@ function detectMilestone(totalCompleted, claimed) {
   return null;
 }
 
-// —— Team management ——
-
 router.post('/team/create', protect, rateLimit({ name: 'blue-tick-team', max: 10, windowMs: 60 * 60 * 1000, key: (req) => String(req.user?._id) }), wrap(async (req, res) => {
   const uid = req.user._id;
   const existing = await findUserTeam(uid);
@@ -281,7 +281,6 @@ router.post('/team/leave', protect, wrap(async (req, res) => {
     team.pending = false;
     team.pendingBy = null;
   }
-  // Drop leaver from today's share list
   team.shareRecoverBy = (team.shareRecoverBy || []).filter((s) => String(s.user) !== String(uid));
   await team.save();
 
@@ -359,7 +358,6 @@ router.post('/complete', protect, rateLimit({ name: 'blue-tick-complete', max: 6
     let adFreeHoursGranted = null;
     if (milestoneJustHit && MILESTONE_ADFREE_HOURS[milestoneJustHit]) {
       adFreeHoursGranted = MILESTONE_ADFREE_HOURS[milestoneJustHit];
-      // Grant to every team member
       await Promise.all(
         memberIds(team).map((id) => addAdFreeHours(id, adFreeHoursGranted).catch(() => {}))
       );
@@ -508,6 +506,31 @@ router.post('/bonus', protect, rateLimit({ name: 'blue-tick-bonus', max: 10, win
   await p.save();
   await addAdFreeHours(uid, 1).catch(() => {});
   res.json(serializeSolo(p, { bonusAvailable: false, bonusReward: { freeze: 1, adFreeHours: 1 } }));
+}));
+
+// Wipe this user's doors + leave/delete teams so challenge starts clean
+router.post('/reset', protect, rateLimit({ name: 'blue-tick-reset', max: 5, windowMs: 60 * 60 * 1000, key: (req) => String(req.user?._id) }), wrap(async (req, res) => {
+  const uid = req.user._id;
+
+  const teams = await DoorTeam.find({ 'members.user': uid });
+  for (const team of teams) {
+    team.members = (team.members || []).filter((m) => String(m.user) !== String(uid));
+    if (team.members.length === 0) {
+      await DoorTeam.deleteOne({ _id: team._id });
+      continue;
+    }
+    if (String(team.owner) === String(uid)) team.owner = team.members[0].user;
+    if (team.pendingBy && String(team.pendingBy) === String(uid)) {
+      team.pending = false;
+      team.pendingBy = null;
+    }
+    team.shareRecoverBy = (team.shareRecoverBy || []).filter((s) => String(s.user) !== String(uid));
+    await team.save();
+  }
+
+  await DoorProgress.deleteMany({ user: uid });
+  const p = await DoorProgress.create({ user: uid });
+  res.json(serializeSolo(p));
 }));
 
 export default router;
