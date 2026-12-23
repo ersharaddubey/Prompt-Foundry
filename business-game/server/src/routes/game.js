@@ -2,7 +2,7 @@ import { Router } from "express";
 import { auth } from "../middleware/auth.js";
 import Room from "../models/Room.js";
 import User from "../models/User.js";
-import { roll,buy,build,playCard,finishTurn,score,mortgage,redeemMortgage,takeLoan,repayLoan,startAuction,bidAuction,closeAuction,proposeTrade,respondTrade,settleDebt,declareBankruptcy } from "../game/engine.js";
+import { roll,buy,passPurchase,build,playCard,finishTurn,score,mortgage,redeemMortgage,takeLoan,repayLoan,startAuction,bidAuction,closeAuction,proposeTrade,respondTrade,settleDebt,declareBankruptcy,enforceTurnDeadline } from "../game/engine.js";
 import { saveRoom } from "../services/roomService.js";
 import { runAiTurn } from "../game/ai.js";
 const r=Router();r.use(auth);
@@ -18,8 +18,21 @@ function recordActionReceipt(room,id,action,userId){
  room.state.actionReceipts.push({id,userId:String(userId),action,at:new Date().toISOString()});
  if(room.state.actionReceipts.length>100)room.state.actionReceipts=room.state.actionReceipts.slice(-100);
 }
+function runAiUntilHuman(room,aiEvents){
+ for(let i=0;i<8&&room.state.phase==="playing"&&room.state.players[room.state.turnIndex]?.isAI;i++){
+  const bot=room.state.players[room.state.turnIndex];
+  aiEvents.push(...runAiTurn(room.state,bot.userId,bot.aiDifficulty));
+ }
+}
+const ADVANCES_TURN=new Set(["end-turn","purchase","pass-purchase"]);
 const run=(fn,name)=>(async(req,res,next)=>{try{
  const room=await load(req);
+ if(enforceTurnDeadline(room.state)){
+  const aiEvents=[];
+  runAiUntilHuman(room,aiEvents);
+  await saveRoom(room,"turn-timeout");
+  req.app.get("io")?.to(String(room._id)).emit("room:state",room);
+ }
  const actionId=String(req.get("Idempotency-Key")||"").trim();
  if(actionId.length>128)throw Error("Invalid action id");
  room.state.actionReceipts=room.state.actionReceipts||[];
@@ -28,7 +41,7 @@ const run=(fn,name)=>(async(req,res,next)=>{try{
  }
  const result=fn(room.state,String(req.user._id),req.body);
  const aiEvents=[];
- if(name==="end-turn"){for(let i=0;i<8&&room.state.phase==="playing"&&room.state.players[room.state.turnIndex]?.isAI;i++){const bot=room.state.players[room.state.turnIndex];aiEvents.push(...runAiTurn(room.state,bot.userId,bot.aiDifficulty));}}
+ if(ADVANCES_TURN.has(name)) runAiUntilHuman(room,aiEvents);
  if(actionId){room.state.actionReceipts.push({id:actionId,userId:String(req.user._id),action:name,at:new Date().toISOString()});if(room.state.actionReceipts.length>100)room.state.actionReceipts=room.state.actionReceipts.slice(-100);}
  await saveRoom(room,name);
  req.app.get("io")?.to(String(room._id)).emit("room:state",room);
@@ -36,6 +49,7 @@ const run=(fn,name)=>(async(req,res,next)=>{try{
  }catch(e){next(e);}});
 r.post("/:id/roll",run((s,u)=>roll(s,u),"roll"));
 r.post("/:id/purchase",run((s,u,b)=>buy(s,u,b.tileId),"purchase"));
+r.post("/:id/pass-purchase",run((s,u)=>passPurchase(s,u),"pass-purchase"));
 r.post("/:id/business",run((s,u,b)=>build(s,u,b.tileId,b.businessType),"business"));
 r.post("/:id/card",run((s,u,b)=>playCard(s,u,b.cardId),"card"));
 r.post("/:id/end-turn",run((s,u)=>finishTurn(s,u),"end-turn"));
