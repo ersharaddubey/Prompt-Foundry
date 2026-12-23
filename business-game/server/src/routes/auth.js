@@ -15,14 +15,27 @@ r.post("/register", async (req, res, next) => {
     if (await User.findOne({ email: v.email.toLowerCase() })) return res.status(409).json({ message: "Email already registered" });
     const u = await User.create({ username: v.username, email: v.email, passwordHash: await bcrypt.hash(v.password, 12) });
     res.status(201).json(token(u));
-  } catch (e) { next(e); }
+  } catch (e) {
+    if (e instanceof z.ZodError) {
+      return res.status(400).json({ message: e.errors[0]?.message || "Invalid input" });
+    }
+    next(e);
+  }
 });
 r.post("/login", async (req, res, next) => {
   try {
     const u = await User.findOne({ email: String(req.body.email || "").toLowerCase() }).select("+passwordHash");
-    if (!u || !(await bcrypt.compare(String(req.body.password || ""), u.passwordHash))) return res.status(401).json({ message: "Invalid email or password" });
+    if (!u || !u.passwordHash) {
+      return res.status(401).json({ message: "Invalid email or password" });
+    }
+    const match = await bcrypt.compare(String(req.body.password || ""), u.passwordHash);
+    if (!match) {
+      return res.status(401).json({ message: "Invalid email or password" });
+    }
     res.json(token(u));
-  } catch (e) { next(e); }
+  } catch (e) {
+    next(e);
+  }
 });
 r.get("/me", async (req, res, next) => {
   try {
