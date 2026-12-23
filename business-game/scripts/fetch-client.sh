@@ -1,46 +1,47 @@
 #!/usr/bin/env bash
-# Sync full City-Empire client + server game code at build time (Render).
-# Keeps our merged server/src/index.js (serves client/dist + API).
-set -euo pipefail
+# Prefer in-repo sources. Optionally refresh client from City-Empire when available.
+# Never fails the build if remote is unreachable (404/private/offline).
+# Does NOT overwrite server game code — timer + routes live in this repo.
+set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CLIENT_SRC="$ROOT/client/src"
-SERVER_SRC="$ROOT/server/src"
 CE_CLIENT="https://raw.githubusercontent.com/ersharaddubey/City-Empire/main/client/src"
-CE_SERVER="https://raw.githubusercontent.com/ersharaddubey/City-Empire/main/server/src"
 
-mkdir -p "$CLIENT_SRC" \
-  "$SERVER_SRC/config" \
-  "$SERVER_SRC/game" \
-  "$SERVER_SRC/middleware" \
-  "$SERVER_SRC/models" \
-  "$SERVER_SRC/routes" \
-  "$SERVER_SRC/services"
+mkdir -p "$CLIENT_SRC"
 
-echo "==> Fetching client source..."
+fetch_one() {
+  local url="$1" dest="$2" label="$3"
+  if curl -fsSL --connect-timeout 8 --max-time 20 "$url" -o "${dest}.tmp" 2>/dev/null; then
+    mv "${dest}.tmp" "$dest"
+    echo "  synced $label"
+    return 0
+  fi
+  rm -f "${dest}.tmp"
+  if [[ -f "$dest" && -s "$dest" ]]; then
+    echo "  keep local $label (remote unavailable)"
+    return 0
+  fi
+  echo "  missing $label and remote unavailable"
+  return 1
+}
+
+echo "==> Client source (City-Empire optional)..."
+ok=0
 for f in App.jsx style.css board.css main.jsx; do
-  curl -fsSL "$CE_CLIENT/$f" -o "$CLIENT_SRC/$f"
-  echo "  client/src/$f"
+  if fetch_one "$CE_CLIENT/$f" "$CLIENT_SRC/$f" "client/src/$f"; then
+    ok=$((ok + 1))
+  fi
 done
 
-echo "==> Fetching server source (preserve index.js merge)..."
-# Do NOT overwrite index.js — it serves client/dist on Render
-SERVER_FILES=(
-  config/db.js
-  game/ai.js
-  game/boards.js
-  game/cards.js
-  game/engine.js
-  middleware/auth.js
-  models/Room.js
-  models/User.js
-  routes/auth.js
-  routes/game.js
-  routes/rooms.js
-  services/roomService.js
-)
-for f in "${SERVER_FILES[@]}"; do
-  curl -fsSL "$CE_SERVER/$f" -o "$SERVER_SRC/$f"
-  echo "  server/src/$f"
-done
+# Placeholder App.jsx is not playable — require a real client file.
+if ! grep -q "export default function App" "$CLIENT_SRC/App.jsx" 2>/dev/null; then
+  echo "ERROR: client/src/App.jsx is missing a valid App component."
+  exit 1
+fi
+if grep -q "Building client" "$CLIENT_SRC/App.jsx" 2>/dev/null; then
+  echo "ERROR: client/src/App.jsx is still the placeholder. Commit the real client or restore City-Empire access."
+  exit 1
+fi
 
-echo "==> City-Empire source synced."
+echo "==> Client ready ($ok/4 files present). Server sources kept from repo (not overwritten)."
+exit 0
