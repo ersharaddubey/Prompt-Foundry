@@ -1,1 +1,9 @@
-PLACEHOLDER
+/* Game board. All sizes follow the board's own width (cqi), so it scales as one piece. */
+.game-layout {
+  container-type: inline-size;
+  container-name: board;
+  width: min(100%, 920px);
+  margin: 0 auto;
+  display: grid;
+  gap: 12px;
+}
