@@ -1,48 +1,84 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
+  BackHandler,
   Platform,
 } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as ScreenOrientation from 'expo-screen-orientation';
 import { COLORS } from '../constants/config';
 import { BUSINESS_GAME_URL } from '../constants/businessGame';
 
 /**
- * Business Game = City Empire (property / business board game).
- * Loads the web client in-app via WebView until a native client exists.
- * Server can later be mounted under the existing Prompt-Foundry API host.
+ * Business Game = City Empire inside the APK (WebView), not the system browser.
+ * Landscape while this screen is focused; portrait restored on leave.
  */
 export default function BusinessGameScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const webRef = useRef(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [webKey, setWebKey] = useState(0);
 
   const uri = useMemo(() => BUSINESS_GAME_URL, []);
 
+  // Landscape only while Business Game is open (APK / device).
+  useFocusEffect(
+    useCallback(() => {
+      (async () => {
+        try {
+          await ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE);
+        } catch (_) {
+          /* web / simulator may not support lock */
+        }
+      })();
+      return () => {
+        ScreenOrientation.unlockAsync().catch(() => {});
+        ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
+      };
+    }, [])
+  );
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      router.back();
+      return true;
+    });
+    return () => sub.remove();
+  }, [router]);
+
+  const reload = () => {
+    setError(null);
+    setLoading(true);
+    setWebKey((k) => k + 1);
+  };
+
+  // Keep every navigation inside the in-app WebView (never open Chrome / external browser).
+  const onShouldStartLoadWithRequest = useCallback((req) => {
+    const url = req?.url || '';
+    if (!url || url === 'about:blank') return true;
+    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('about:')) {
+      return true;
+    }
+    return false;
+  }, []);
+
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]}>
+    <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} hitSlop={12} style={styles.iconBtn}>
           <Ionicons name="chevron-back" size={22} color={COLORS.primary} />
         </TouchableOpacity>
         <Text style={styles.title}>Business Game</Text>
-        <TouchableOpacity
-          onPress={() => {
-            setError(null);
-            setLoading(true);
-          }}
-          hitSlop={12}
-          style={styles.iconBtn}
-          accessibilityLabel="Reload game"
-        >
+        <TouchableOpacity onPress={reload} hitSlop={12} style={styles.iconBtn} accessibilityLabel="Reload game">
           <Ionicons name="refresh" size={20} color={COLORS.primary} />
         </TouchableOpacity>
       </View>
@@ -52,13 +88,7 @@ export default function BusinessGameScreen() {
           <Ionicons name="cloud-offline-outline" size={40} color={COLORS.muted} />
           <Text style={styles.errorTitle}>Game load nahi hua</Text>
           <Text style={styles.errorSub}>{error}</Text>
-          <TouchableOpacity
-            style={styles.retryBtn}
-            onPress={() => {
-              setError(null);
-              setLoading(true);
-            }}
-          >
+          <TouchableOpacity style={styles.retryBtn} onPress={reload}>
             <Text style={styles.retryText}>Retry</Text>
           </TouchableOpacity>
         </View>
@@ -71,6 +101,8 @@ export default function BusinessGameScreen() {
             </View>
           )}
           <WebView
+            key={webKey}
+            ref={webRef}
             source={{ uri }}
             style={styles.web}
             onLoadStart={() => setLoading(true)}
@@ -86,6 +118,16 @@ export default function BusinessGameScreen() {
                 setError(`HTTP ${code}`);
               }
             }}
+            onShouldStartLoadWithRequest={onShouldStartLoadWithRequest}
+            setSupportMultipleWindows={false}
+            onOpenWindow={(syntheticEvent) => {
+              const target = syntheticEvent?.nativeEvent?.targetUrl;
+              if (target && webRef.current) {
+                webRef.current.injectJavaScript(
+                  `window.location.href = ${JSON.stringify(target)}; true;`
+                );
+              }
+            }}
             allowsBackForwardNavigationGestures
             startInLoadingState
             javaScriptEnabled
@@ -94,9 +136,12 @@ export default function BusinessGameScreen() {
             thirdPartyCookiesEnabled
             mediaPlaybackRequiresUserAction={false}
             allowsInlineMediaPlayback
-            setSupportMultipleWindows={false}
             originWhitelist={['*']}
             mixedContentMode="always"
+            allowsFullscreenVideo
+            scalesPageToFit={Platform.OS === 'android'}
+            setBuiltInZoomControls={false}
+            setDisplayZoomControls={false}
           />
         </View>
       )}
@@ -114,7 +159,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingVertical: 8,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
   },
@@ -126,7 +171,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: COLORS.text,
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '700',
   },
   webWrap: {
