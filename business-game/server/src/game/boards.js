@@ -1,95 +1,117 @@
 const city = (id, name, price, group) => ({ id, name, type: "property", price, rent: Math.round(price * 0.12), group, ownerId: null, level: 0 });
-const transport = (id, name, price) => ({ id, name, type: "transport", price, rent: 250, ownerId: null, level: 0 });
-const utility = (id, name, price) => ({ id, name, type: "utility", price, rent: 150, ownerId: null, level: 0 });
+const transport = (id, name, price) => ({ id, name, type: "transport", price, rent: Math.round(price * 0.15), ownerId: null });
+const utility = (id, name, price) => ({ id, name, type: "utility", price, rent: Math.round(price * 0.1), ownerId: null });
+const card = (id, name = "Action Card") => ({ id, name, type: "card" });
 const tax = (id, name, amount) => ({ id, name, type: "tax", amount });
-const special = (id, name, kind) => ({ id, name, type: "special", kind });
+const corner = (id, name, type) => ({ id, name, type });
 
-export const INDIA = [
-  special(0, "START", "start"),
-  city(1, "Agra", 600, "north"),
-  city(2, "Jaipur", 800, "north"),
-  tax(3, "Income Tax", 200),
-  transport(4, "Northern Railway", 2000),
-  city(5, "Lucknow", 1000, "north"),
-  city(6, "Chandigarh", 1200, "north"),
-  special(7, "Chance", "chance"),
-  city(8, "Amritsar", 1400, "north"),
-  city(9, "Delhi", 2000, "north"),
-  special(10, "Jail", "jail"),
-  city(11, "Ahmedabad", 1400, "west"),
-  utility(12, "Electric Grid", 1500),
-  city(13, "Surat", 1600, "west"),
-  city(14, "Pune", 1800, "west"),
-  transport(15, "Western Railway", 2000),
-  city(16, "Nagpur", 1800, "central"),
-  special(17, "Community", "community"),
-  city(18, "Indore", 2000, "central"),
-  city(19, "Bhopal", 2200, "central"),
-  special(20, "Free Parking", "parking"),
-  city(21, "Hyderabad", 2200, "south"),
-  city(22, "Bengaluru", 2400, "south"),
-  special(23, "Chance", "chance"),
-  city(24, "Chennai", 2600, "south"),
-  transport(25, "Southern Railway", 2000),
-  city(26, "Kochi", 2600, "south"),
-  city(27, "Mysuru", 2800, "south"),
-  utility(28, "Water Works", 1500),
-  city(29, "Goa", 3000, "west"),
-  special(30, "Go To Jail", "gotojail"),
-  city(31, "Kolkata", 3000, "east"),
-  city(32, "Bhubaneswar", 3200, "east"),
-  special(33, "Community", "community"),
-  city(34, "Patna", 3400, "east"),
-  transport(35, "Eastern Railway", 2000),
-  tax(36, "Luxury Tax", 400),
-  city(37, "Guwahati", 3500, "east"),
-  city(38, "Shimla", 4000, "north"),
-  city(39, "Mumbai", 5000, "west"),
+// Pure 40 tiles — India City Circuit (matches finishing image theme)
+const indiaCities = [
+  ["Mumbai", 4000, "capital"],
+  ["Ahmedabad", 4000, "west"],
+  ["Indore", 1500, "central"],
+  ["Jaipur", 1500, "central"],
+  ["Ranchi", 3000, "east"],
+  ["Chandigarh", 3000, "north"],
+  ["Shimla", 2500, "north"],
+  ["Amritsar", 3500, "north"],
+  ["Srinagar", 3500, "north"],
+  ["Agra", 2000, "heritage"],
+  ["Kanpur", 2000, "central"],
+  ["Patna", 2000, "east"],
+  ["Darjeeling", 2500, "east"],
+  ["Kolkata", 3500, "east"],
+  ["Hyderabad", 3500, "south"],
+  ["Chennai", 4000, "south"],
+  ["Bengaluru", 4000, "south"],
+  ["Mysore", 3000, "south"],
+  ["Cochin", 3000, "coastal"],
+  ["Goa", 4000, "coastal"],
+  ["Varanasi", 2200, "heritage"],
+  ["Lucknow", 2400, "central"]
 ];
 
-export const WORLD = [
-  special(0, "START", "start"),
-  city(1, "Cairo", 600, "africa"),
-  city(2, "Nairobi", 800, "africa"),
-  tax(3, "Income Tax", 200),
-  transport(4, "African Airways", 2000),
-  city(5, "Lagos", 1000, "africa"),
-  city(6, "Cape Town", 1200, "africa"),
-  special(7, "Chance", "chance"),
-  city(8, "Casablanca", 1400, "africa"),
-  city(9, "Johannesburg", 2000, "africa"),
-  special(10, "Jail", "jail"),
-  city(11, "Madrid", 1400, "europe"),
-  utility(12, "Power Network", 1500),
-  city(13, "Rome", 1600, "europe"),
-  city(14, "Berlin", 1800, "europe"),
-  transport(15, "Euro Rail", 2000),
-  city(16, "Paris", 2000, "europe"),
-  special(17, "Community", "community"),
-  city(18, "London", 2200, "europe"),
-  city(19, "Amsterdam", 2400, "europe"),
-  special(20, "Free Parking", "parking"),
-  city(21, "Dubai", 2200, "asia"),
-  city(22, "Singapore", 2400, "asia"),
-  special(23, "Chance", "chance"),
-  city(24, "Tokyo", 2600, "asia"),
-  transport(25, "Pacific Airways", 2000),
-  city(26, "Seoul", 2600, "asia"),
-  city(27, "Shanghai", 2800, "asia"),
-  utility(28, "Water Authority", 1500),
-  city(29, "Sydney", 3000, "oceania"),
-  special(30, "Go To Jail", "gotojail"),
-  city(31, "Toronto", 3000, "americas"),
-  city(32, "New York", 3200, "americas"),
-  special(33, "Community", "community"),
-  city(34, "Los Angeles", 3400, "americas"),
-  transport(35, "Atlantic Airways", 2000),
-  tax(36, "Luxury Tax", 400),
-  city(37, "Sao Paulo", 3500, "americas"),
-  city(38, "Mexico City", 4000, "americas"),
-  city(39, "Hong Kong", 5000, "asia"),
+const worldCities = [
+  ["New York", 5200, "global"],
+  ["London", 5000, "global"],
+  ["Paris", 4700, "europe"],
+  ["Dubai", 4300, "middle-east"],
+  ["Singapore", 4500, "asia"],
+  ["Tokyo", 4900, "asia"],
+  ["Sydney", 4200, "pacific"],
+  ["Toronto", 3900, "americas"],
+  ["Rome", 3600, "europe"],
+  ["Hong Kong", 4600, "asia"],
+  ["Berlin", 3700, "europe"],
+  ["Bangkok", 3000, "asia"],
+  ["Los Angeles", 4800, "americas"],
+  ["Zurich", 4400, "europe"],
+  ["Istanbul", 3400, "middle-east"],
+  ["Seoul", 4100, "asia"],
+  ["Barcelona", 3500, "europe"],
+  ["Cape Town", 3200, "africa"],
+  ["Rio de Janeiro", 3300, "americas"],
+  ["Amsterdam", 4000, "europe"],
+  ["Vancouver", 3800, "americas"],
+  ["Doha", 4200, "middle-east"]
 ];
 
-export function boardFor(name) {
-  return name === "world" ? WORLD.map((t) => ({ ...t })) : INDIA.map((t) => ({ ...t }));
+function makeBoard(key) {
+  const data = key === "india" ? indiaCities : worldCities;
+  const c = data.map((v, i) => city(key + "-" + (i + 1), ...v));
+
+  // Exact 40-tile layout (START → clockwise)
+  // Matches finishing image structure: corners + properties + transports + utilities + taxes + cards
+  const t = [
+    corner("start", "START", "start"),                    // 0
+    c[0],                                                 // 1 Mumbai
+    utility("water-works", "Water Works", 3500),          // 2
+    transport("railway", "Railway", 3500),                // 3
+    c[1],                                                 // 4 Ahmedabad
+    tax("income-tax", "Income Tax", 500),                 // 5
+    c[2],                                                 // 6 Indore
+    card("chance-1", "Chance"),                           // 7
+    c[3],                                                 // 8 Jaipur
+    corner("jail", "JAIL", "jail"),                       // 9
+
+    c[4],                                                 // 10 Ranchi
+    c[5],                                                 // 11 Chandigarh
+    utility("electric", "Electric Company", 2500),        // 12
+    transport("best-bus", "Best Bus", 3500),              // 13
+    c[6],                                                 // 14 Shimla
+    c[7],                                                 // 15 Amritsar
+    card("community-1", "Community Chest"),               // 16
+    c[8],                                                 // 17 Srinagar
+    c[9],                                                 // 18 Agra
+    card("chance-2", "Chance"),                           // 19
+
+    c[10],                                                // 20 Kanpur
+    c[11],                                                // 21 Patna
+    c[12],                                                // 22 Darjeeling
+    transport("air-india", "Air India", 2500),            // 23
+    c[13],                                                // 24 Kolkata
+    c[14],                                                // 25 Hyderabad
+    c[15],                                                // 26 Chennai
+    corner("rest", "REST HOUSE", "rest"),                 // 27
+
+    card("community-2", "Community Chest"),               // 28
+    c[16],                                                // 29 Bengaluru
+    tax("wealth-tax", "Wealth Tax", 800),                 // 30
+    c[17],                                                // 31 Mysore
+    c[18],                                                // 32 Cochin
+    transport("motor-boat", "Motor Boat", 3500),          // 33
+    c[19],                                                // 34 Goa
+    c[20],                                                // 35 Varanasi
+    c[21],                                                // 36 Lucknow
+    corner("go-to-jail", "GO TO JAIL", "goToJail"),       // 37
+    transport("metro", "Metro Network", 1400),            // 38
+    utility("port", "Seaport", 1600)                      // 39
+  ];
+
+  return t.map((x, i) => ({ ...x, position: i }));
 }
+
+export const BOARDS = {
+  india: makeBoard("india"),
+  world: makeBoard("world")
+};
