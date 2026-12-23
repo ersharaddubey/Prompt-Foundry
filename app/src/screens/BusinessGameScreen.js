@@ -15,9 +15,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { COLORS } from '../constants/config';
 import { BUSINESS_GAME_URL } from '../constants/businessGame';
+import GAME_HTML from '../game/gameHtml';
 
 /**
- * Business Game = City Empire inside the APK (WebView), not the system browser.
+ * Business Game = City Empire UI bundled inside the APK; API + multiplayer server se.
  * Landscape while this screen is focused; portrait restored on leave.
  */
 export default function BusinessGameScreen() {
@@ -28,7 +29,8 @@ export default function BusinessGameScreen() {
   const [error, setError] = useState(null);
   const [webKey, setWebKey] = useState(0);
 
-  const uri = useMemo(() => BUSINESS_GAME_URL, []);
+  // baseUrl server ka origin hai, taaki API, socket aur login storage waise hi chalein.
+  const source = useMemo(() => ({ html: GAME_HTML, baseUrl: `${BUSINESS_GAME_URL}/` }), []);
 
   // Landscape only while Business Game is open (APK / device).
   useFocusEffect(
@@ -103,7 +105,7 @@ export default function BusinessGameScreen() {
           <WebView
             key={webKey}
             ref={webRef}
-            source={{ uri }}
+            source={source}
             style={styles.web}
             onLoadStart={() => setLoading(true)}
             onLoadEnd={() => setLoading(false)}
