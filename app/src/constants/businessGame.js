@@ -1,20 +1,16 @@
 /**
  * City Empire (Business Game) endpoints.
  *
- * CLIENT_URL  – web client opened inside the app WebView
- * API_URL     – game API (Socket.IO + REST). After server merge this can
- *               point at the same host as EXPO_PUBLIC_API_URL with a path
- *               prefix, e.g. https://prompt-foundry-nine.vercel.app/api/city-empire
+ * After merge: client + API live on the same Render service.
+ * Set these at EAS / local build time, or leave defaults once Render URL is stable.
  *
- * Override at build time:
- *   EXPO_PUBLIC_BUSINESS_GAME_URL
- *   EXPO_PUBLIC_BUSINESS_GAME_API_URL
+ *   EXPO_PUBLIC_BUSINESS_GAME_URL      → WebView page (game UI)
+ *   EXPO_PUBLIC_BUSINESS_GAME_API_URL  → REST + Socket base (usually same host + /api)
  */
-
 export const BUSINESS_GAME_URL =
   process.env.EXPO_PUBLIC_BUSINESS_GAME_URL ||
-  'https://city-empire-beta.vercel.app';
+  'https://city-empire.onrender.com';
 
 export const BUSINESS_GAME_API_URL =
   process.env.EXPO_PUBLIC_BUSINESS_GAME_API_URL ||
-  'https://city-empire-beta.vercel.app/api';
+  'https://city-empire.onrender.com/api';

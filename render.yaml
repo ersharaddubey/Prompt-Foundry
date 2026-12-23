@@ -1,0 +1,23 @@
+# Render Blueprint — deploy business-game (client build + API) as one service
+# Dashboard: New → Blueprint → connect this repo, or copy settings into a Web Service.
+services:
+  - type: web
+    name: city-empire
+    runtime: node
+    rootDir: business-game
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_ORIGIN
+        # After first deploy, set to https://<your-service>.onrender.com
+        sync: false
+      - key: ROOM_TTL_DAYS
+        value: "30"

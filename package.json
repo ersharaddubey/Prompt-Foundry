@@ -1,0 +1,12 @@
+{
+  "name": "prompt-foundry",
+  "private": true,
+  "scripts": {
+    "game:install": "npm install --prefix business-game",
+    "game:build": "npm run build --prefix business-game",
+    "game:start": "npm run start --prefix business-game",
+    "game:dev:client": "npm run dev:client --prefix business-game",
+    "game:dev:server": "npm run dev:server --prefix business-game",
+    "game:sync": "bash scripts/sync-business-game.sh"
+  }
+}
