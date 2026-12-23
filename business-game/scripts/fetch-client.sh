@@ -25,14 +25,25 @@ assemble_from_parts() {
     return 1
   fi
   echo "==> Assembling client from $i base64 parts..."
-  base64 -d "$b64file" | tar -xzf - -C "$CLIENT_SRC"
+  if ! base64 -d "$b64file" | tar -xzf - -C "$CLIENT_SRC"; then
+    echo "ERROR: failed to decode/extract client bundle"
+    rm -f "$b64file"
+    return 1
+  fi
   rm -f "$b64file"
   return 0
 }
 
+is_stub() {
+  grep -qE "PLACEHOLDER|temporary stub|Game UI stub|pre-assemble stub|Assembling client|Client sources are assembled" "$CLIENT_SRC/App.jsx" 2>/dev/null
+}
+
 echo "==> Verifying in-repo client sources..."
-if [[ ! -f "$CLIENT_SRC/App.jsx" ]] || ! grep -q "socket.io-client\|useMemo" "$CLIENT_SRC/App.jsx" 2>/dev/null || grep -qE "PLACEHOLDER|temporary stub|Game UI stub|pre-assemble stub|Assembling client" "$CLIENT_SRC/App.jsx" 2>/dev/null; then
-  assemble_from_parts || true
+if [[ ! -f "$CLIENT_SRC/App.jsx" ]] || ! grep -q "socket.io-client\|useMemo" "$CLIENT_SRC/App.jsx" 2>/dev/null || is_stub; then
+  assemble_from_parts || {
+    echo "ERROR: could not assemble client from .parts"
+    exit 1
+  }
 fi
 
 ok=0
@@ -45,12 +56,22 @@ for f in App.jsx style.css board.css main.jsx; do
   fi
 done
 
+if [[ "$ok" -ne 4 ]]; then
+  echo "ERROR: expected 4 client source files, found $ok"
+  exit 1
+fi
+
 if ! grep -q "export default function App" "$CLIENT_SRC/App.jsx" 2>/dev/null; then
   echo "ERROR: client/src/App.jsx is missing a valid App component."
   exit 1
 fi
-if grep -qE "Building client|Client unavailable|PLACEHOLDER|temporary stub|Game UI stub|pre-assemble stub" "$CLIENT_SRC/App.jsx" 2>/dev/null; then
-  echo "WARNING: client/src/App.jsx still looks like a stub."
+if is_stub; then
+  echo "ERROR: client/src/App.jsx is still a stub after assemble."
+  exit 1
+fi
+if ! grep -q "socket.io-client\|useMemo" "$CLIENT_SRC/App.jsx" 2>/dev/null; then
+  echo "ERROR: client/src/App.jsx does not look like the full game client."
+  exit 1
 fi
 
 echo "==> Client ready ($ok/4 files present)."
