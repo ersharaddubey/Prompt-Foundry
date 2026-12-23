@@ -3,6 +3,17 @@ import { BOARDS } from "./boards.js";
 import { drawCard } from "./cards.js";
 
 export const START_CASH = 15000;
+export const TURN_DECISION_SECONDS = 30;
+const TURN_DECISION_MS = TURN_DECISION_SECONDS * 1000;
+
+function clearDecisionWindow(s) {
+  s.turnDeadline = null;
+  s.pendingPurchaseTileId = null;
+}
+function openDecisionWindow(s, purchaseTileId = null) {
+  s.turnDeadline = new Date(Date.now() + TURN_DECISION_MS).toISOString();
+  s.pendingPurchaseTileId = purchaseTileId || null;
+}
 
 export const newGameState = (board, members, matchLength = "classic") => ({
   boardKey: typeof board === "string" ? board : board?.key || "india",
@@ -10,11 +21,13 @@ export const newGameState = (board, members, matchLength = "classic") => ({
   phase: members?.length >= 2 ? "playing" : "waiting",
   turnIndex: 0,
   tiles: (typeof board === "object" && board?.tiles) ? board.tiles.map((t,i)=>({...t,position:i,ownerId:null,level:0,mortgaged:false})) : (BOARDS[board]?.tiles||BOARDS.india.tiles).map((t,i)=>({...t,position:i,ownerId:null,level:0,mortgaged:false})),
-  players: (members||[]).map(m=>({userId:m.userId||m._id,name:m.username||m.name||"Player",cash:START_CASH,position:0,properties:[],loans:0,bankrupt:false,isAI:!!m.isAI})),
+  players: (members||[]).map(m=>({userId:m.userId||m._id,name:m.username||m.name||"Player",cash:START_CASH,position:0,properties:[],loans:0,bankrupt:false,isAI:!!m.isAI,hasRolled:false})),
   dice: null,
   tradeOffers: [],
   auction: null,
-  round: 1
+  round: 1,
+  turnDeadline: null,
+  pendingPurchaseTileId: null
 });
 
 export const rollDice = () => [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
@@ -26,13 +39,17 @@ export function roll(s, userId, dice = rollDice()) {
   const current = alive[s.turnIndex % alive.length];
   if (String(current.userId) !== String(userId)) throw new Error("Not your turn");
   if (s.phase !== "playing") throw new Error("Game not playing");
+  if (me.hasRolled) throw new Error("Already rolled this turn");
   const total = dice[0] + dice[1];
   const old = me.position;
   me.position = (old + total) % s.tiles.length;
   if (old + total >= s.tiles.length) me.cash += 2000;
+  me.hasRolled = true;
   s.dice = dice;
   const tile = s.tiles[me.position];
-  return { state: s, result: { dice, tile: tile?.name, tileId: tile?.id } };
+  const canBuy = tile && !tile.ownerId && ["property","transport","utility"].includes(tile.type);
+  openDecisionWindow(s, canBuy ? tile.id : null);
+  return { state: s, result: { dice, tile: tile?.name, tileId: tile?.id, turnDeadline: s.turnDeadline, purchaseAvailable: !!canBuy } };
 }
 
 export function buy(s, userId, tileId) {
@@ -45,7 +62,32 @@ export function buy(s, userId, tileId) {
   me.cash -= tile.price||0;
   tile.ownerId = me.userId;
   me.properties = [...(me.properties||[]), tile.id];
-  return s;
+  clearDecisionWindow(s);
+  return finishTurn(s, userId);
+}
+
+export function passPurchase(s, userId) {
+  const me = s.players.find(p => String(p.userId) === String(userId));
+  if (!me) throw new Error("No player");
+  if (!me.hasRolled) throw new Error("Roll first");
+  clearDecisionWindow(s);
+  return finishTurn(s, userId);
+}
+
+export function enforceTurnDeadline(s) {
+  if (s.phase !== "playing" || !s.turnDeadline) return false;
+  const due = Date.parse(s.turnDeadline);
+  if (!Number.isFinite(due) || Date.now() < due) return false;
+  const alive = s.players.filter(p => !p.bankrupt);
+  const current = alive[s.turnIndex % alive.length];
+  if (!current || current.isAI || !current.hasRolled) return false;
+  try {
+    clearDecisionWindow(s);
+    finishTurn(s, current.userId);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function build(s,userId,tileId,type="house") {
@@ -171,6 +213,8 @@ export function finishTurn(s,userId) {
   const alive = s.players.filter(p => !p.bankrupt);
   const current = alive[s.turnIndex % alive.length];
   if (String(current.userId) !== String(userId)) throw new Error("Not your turn");
+  current.hasRolled = false;
+  clearDecisionWindow(s);
   s.turnIndex = (s.turnIndex + 1) % alive.length;
   if (s.turnIndex === 0) s.round = (s.round||1)+1;
   return s;

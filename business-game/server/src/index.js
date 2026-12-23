@@ -15,9 +15,11 @@ import roomRoutes from "./routes/rooms.js";
 import gameRoutes from "./routes/game.js";
 import Room from "./models/Room.js";
 import User from "./models/User.js";
+import { enforceTurnDeadline } from "./game/engine.js";
+import { runAiTurn } from "./game/ai.js";
+import { saveRoom } from "./services/roomService.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-// client/dist lives at business-game/client/dist when started from server/
 const CLIENT_DIST = path.resolve(__dirname, "../../client/dist");
 
 const app = express();
@@ -28,7 +30,6 @@ const configuredOrigins = (process.env.CLIENT_ORIGIN || "http://localhost:5173,h
 function isAllowedOrigin(origin) {
   if (!origin) return true;
   if (configuredOrigins.includes(origin)) return true;
-  // Same-origin (client served by this server) always allowed
   if (process.env.RENDER_EXTERNAL_URL && origin === process.env.RENDER_EXTERNAL_URL) return true;
   if (process.env.PUBLIC_URL && origin === process.env.PUBLIC_URL) return true;
   if (process.env.NODE_ENV !== "production") {
@@ -59,7 +60,6 @@ app.use("/api/auth", authRoutes);
 app.use("/api/rooms", roomRoutes);
 app.use("/api/game", gameRoutes);
 
-// Serve built Vite client (same origin as API) — used on Render
 if (fs.existsSync(CLIENT_DIST)) {
   app.use(express.static(CLIENT_DIST, { index: false, maxAge: "1h" }));
   app.get("*", (req, res, next) => {
@@ -136,6 +136,25 @@ io.on("connection", socket => {
 });
 
 await connectDB();
+
+// Auto-advance timed-out human turns (30s decide window after roll).
+setInterval(async () => {
+  try {
+    const rooms = await Room.find({ "state.phase": "playing", "state.turnDeadline": { $ne: null } }).limit(40);
+    for (const room of rooms) {
+      if (!enforceTurnDeadline(room.state)) continue;
+      for (let i = 0; i < 8 && room.state.phase === "playing" && room.state.players[room.state.turnIndex]?.isAI; i++) {
+        const bot = room.state.players[room.state.turnIndex];
+        runAiTurn(room.state, bot.userId, bot.aiDifficulty);
+      }
+      await saveRoom(room, "turn-timeout");
+      io.to(String(room._id)).emit("room:state", room);
+    }
+  } catch (err) {
+    console.error("turn-deadline sweep failed", err.message);
+  }
+}, 4000);
+
 server.listen(Number(process.env.PORT || 5000), () => {
   console.log("City Empire API ready");
   if (fs.existsSync(CLIENT_DIST)) console.log("Serving client from", CLIENT_DIST);
