@@ -1,12 +1,9 @@
-# Sync full game source
+# City Empire client source
 
-Mobile app already plays City Empire via WebView (`Play as a Team` → **Business Game**).
+Full game client lives under `business-game/client/src/`.
 
-Most of `business-game/` is already in this repo. To pull the latest large sources from [City-Empire](https://github.com/ersharaddubey/City-Empire) (App.jsx, engine.js, CSS, tests):
+Compressed originals are stored in `client/src/.parts/*.gz.b64` and restored during `npm run build` via `scripts/restore-client-parts.sh` (called from `scripts/fetch-client.sh`).
 
-```bash
-bash scripts/sync-business-game.sh
-git add business-game
-git commit -m "chore(business-game): sync full City-Empire source"
-git push
-```
+Optional remote refresh from the old City-Empire repo is attempted when that repo is public; otherwise local restored files are kept.
+
+Server code (including turn timer and auth) is maintained in this repo under `business-game/server/` and is not overwritten by the client fetch step.

@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Prefer in-repo sources. Optionally refresh client from City-Empire when available.
-# Never fails the build if remote is unreachable (404/private/offline).
-# Does NOT overwrite server game code — timer + routes live in this repo.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CLIENT_SRC="$ROOT/client/src"
 CE_CLIENT="https://raw.githubusercontent.com/ersharaddubey/City-Empire/main/client/src"
+
+# Restore committed compressed client if present
+bash "$ROOT/scripts/restore-client-parts.sh" || true
 
 mkdir -p "$CLIENT_SRC"
 
@@ -33,14 +34,12 @@ for f in App.jsx style.css board.css main.jsx; do
   fi
 done
 
-# Require a valid App export; placeholder is allowed so server can still deploy.
 if ! grep -q "export default function App" "$CLIENT_SRC/App.jsx" 2>/dev/null; then
   echo "ERROR: client/src/App.jsx is missing a valid App component."
   exit 1
 fi
-if grep -qE "Building client|Client unavailable" "$CLIENT_SRC/App.jsx" 2>/dev/null; then
-  echo "WARNING: client/src/App.jsx is a placeholder (City-Empire remote unavailable)."
-  echo "WARNING: API/server will deploy; full game UI needs a real client commit or public City-Empire access."
+if grep -qE "Building client|Client unavailable|PLACEHOLDER" "$CLIENT_SRC/App.jsx" 2>/dev/null; then
+  echo "WARNING: client/src/App.jsx still looks like a placeholder."
 fi
 
 echo "==> Client ready ($ok/4 files present). Server sources kept from repo (not overwritten)."
