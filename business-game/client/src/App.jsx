@@ -1,15 +1,10 @@
 import { useEffect, useState } from "react";
 
-/**
- * Temporary stub until full City-Empire client is committed.
- * Run from repo root (with the zip extracted):
- *   cp /path/to/City-Empire-main/client/src/{App.jsx,board.css,style.css,main.jsx} business-game/client/src/
- *   git add business-game/client/src && git commit -m "chore(business-game): full City-Empire client" && git push
- */
+/** Temporary UI stub. Replace with the full game client under business-game/client/src/. */
 export default function App() {
-  const [msg] = useState("City Empire client not fully synced yet. Push client/src from the City-Empire zip.");
+  const [msg] = useState("Game UI stub — commit the full client under business-game/client/src/.");
   useEffect(() => {
-    console.warn("[City Empire] App.jsx is still the temporary stub.");
+    console.warn("[business-game] App.jsx is still the temporary stub.");
   }, []);
   return (
     <main style={{ padding: 24, color: "#fff", background: "#081326", minHeight: "100vh", fontFamily: "system-ui, sans-serif" }}>
