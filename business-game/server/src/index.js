@@ -1,5 +1,8 @@
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import fs from "node:fs";
 import express from "express";
 import http from "node:http";
 import cors from "cors";
@@ -13,6 +16,10 @@ import gameRoutes from "./routes/game.js";
 import Room from "./models/Room.js";
 import User from "./models/User.js";
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// client/dist lives at business-game/client/dist when started from server/
+const CLIENT_DIST = path.resolve(__dirname, "../../client/dist");
+
 const app = express();
 const server = http.createServer(app);
 const configuredOrigins = (process.env.CLIENT_ORIGIN || "http://localhost:5173,http://localhost:5174")
@@ -21,6 +28,9 @@ const configuredOrigins = (process.env.CLIENT_ORIGIN || "http://localhost:5173,h
 function isAllowedOrigin(origin) {
   if (!origin) return true;
   if (configuredOrigins.includes(origin)) return true;
+  // Same-origin (client served by this server) always allowed
+  if (process.env.RENDER_EXTERNAL_URL && origin === process.env.RENDER_EXTERNAL_URL) return true;
+  if (process.env.PUBLIC_URL && origin === process.env.PUBLIC_URL) return true;
   if (process.env.NODE_ENV !== "production") {
     try {
       const url = new URL(origin);
@@ -48,6 +58,18 @@ app.get("/api/health", (_, res) => res.json({ ok: true, name: "city-empire-api" 
 app.use("/api/auth", authRoutes);
 app.use("/api/rooms", roomRoutes);
 app.use("/api/game", gameRoutes);
+
+// Serve built Vite client (same origin as API) — used on Render
+if (fs.existsSync(CLIENT_DIST)) {
+  app.use(express.static(CLIENT_DIST, { index: false, maxAge: "1h" }));
+  app.get("*", (req, res, next) => {
+    if (req.path.startsWith("/api") || req.path.startsWith("/socket.io")) return next();
+    res.sendFile(path.join(CLIENT_DIST, "index.html"), (err) => {
+      if (err) next();
+    });
+  });
+}
+
 app.use((err, req, res, next) => {
   console.error(err);
   res.status(err.name === "ZodError" ? 400 : err.status || 500)
@@ -114,4 +136,8 @@ io.on("connection", socket => {
 });
 
 await connectDB();
-server.listen(Number(process.env.PORT || 5000), () => console.log("City Empire API ready"));
+server.listen(Number(process.env.PORT || 5000), () => {
+  console.log("City Empire API ready");
+  if (fs.existsSync(CLIENT_DIST)) console.log("Serving client from", CLIENT_DIST);
+  else console.log("No client/dist — API only (run npm run build first for full merge)");
+});
