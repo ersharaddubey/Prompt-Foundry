@@ -25,6 +25,6 @@ test("without enough cash the turn passes once the fine is settled", () => {
   assert.equal(s.turnIndex, 0);
   s.players[0].cash = 1500;
   settleDebt(s, "a");
-  assert.equal(s.players[0].cash, 500);
+  assert.equal(s.players[0].cash, 1000);
   assert.equal(s.turnIndex, 1);
 });

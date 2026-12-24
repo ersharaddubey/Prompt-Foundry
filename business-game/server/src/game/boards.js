@@ -1,5 +1,5 @@
-const city = (id, name, price, group) => ({ id, name, type: "property", price, rent: Math.round(price * 0.12), group, ownerId: null, level: 0 });
-const transport = (id, name, price) => ({ id, name, type: "transport", price, rent: Math.round(price * 0.15), ownerId: null });
+const city = (id, name, price, group) => ({ id, name, type: "property", price, rent: Math.round(price * 0.1), group, ownerId: null, level: 0 });
+const transport = (id, name, price) => ({ id, name, type: "transport", price, rent: Math.round(price * 0.1), ownerId: null });
 const utility = (id, name, price) => ({ id, name, type: "utility", price, rent: Math.round(price * 0.1), ownerId: null });
 const card = (id, name = "Action Card") => ({ id, name, type: "card" });
 const tax = (id, name, amount) => ({ id, name, type: "tax", amount });

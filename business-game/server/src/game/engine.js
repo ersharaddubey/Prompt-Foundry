@@ -2,10 +2,11 @@ import crypto from "node:crypto";
 import { BOARDS } from "./boards.js";
 import { drawCard } from "./cards.js";
 
+export const RENT_RATE = 0.1;
 export const START_CASH = 15000;
 export const TURN_DECISION_SECONDS = 30;
 export const LOAN_AMOUNT = 10000;
-export const JAIL_FINE = 1000;
+export const JAIL_FINE = 500;
 export const LOAN_INTEREST_RATE = 0.05;
 export const LOAN_MAX_INTEREST_CAP = 10000;
 export const LOAN_WARN_THRESHOLD = 25000;
@@ -59,7 +60,8 @@ export function currentPlayer(s) {
 
 export function rentFor(tile) {
   if (!tile || tile.mortgaged) return 0;
-  const base = tile.rent ?? Math.round((tile.price || 0) * 0.12);
+  // From the price, so rooms saved with older rent values use the same rate.
+  const base = Math.round((tile.price || 0) * RENT_RATE);
   return base * (RENT_MULTIPLIERS[tile.level || 0] ?? 1);
 }
 
