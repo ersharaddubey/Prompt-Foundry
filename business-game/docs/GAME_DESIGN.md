@@ -1,4 +1,4 @@
-# CITY EMPIRE — Game Design v1
+# PROMPT FOUNDRY — Game Design v1
 Mobile-first property strategy game for up to four players. India and World each have independent 40-space boards. Virtual currency only; no real-money wagering.
 
 ## Turn loop

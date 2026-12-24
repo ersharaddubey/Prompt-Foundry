@@ -160,7 +160,7 @@ setInterval(async () => {
 }, 4000);
 
 server.listen(Number(process.env.PORT || 5000), () => {
-  console.log("City Empire API ready");
+  console.log("Prompt Foundry API ready");
   if (fs.existsSync(CLIENT_DIST)) console.log("Serving client from", CLIENT_DIST);
   else console.log("No client/dist — API only (run npm run build first for full merge)");
 });

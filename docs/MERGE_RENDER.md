@@ -1,6 +1,6 @@
 # Merge: app + business-game (Render)
 
-Mobile app WebView loads City Empire. After this merge, **one Render web service** serves both the Vite client and the Express + Socket.IO API.
+Mobile app WebView loads Prompt Foundry. After this merge, **one Render web service** serves both the Vite client and the Express + Socket.IO API.
 
 ## What changed
 

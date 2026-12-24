@@ -1,4 +1,4 @@
-# CITY EMPIRE
+# PROMPT FOUNDRY
 
 A multiplayer property-trading strategy board game for Android and web, built with the MERN stack.
 

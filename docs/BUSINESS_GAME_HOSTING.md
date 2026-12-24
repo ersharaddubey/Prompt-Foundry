@@ -12,7 +12,7 @@ That host is the Prompt Foundry **serverless** API on Vercel:
 - REST for the main app works
 - **No** long-lived Socket.IO / WebSocket process
 
-City Empire needs:
+Prompt Foundry needs:
 - Express + **Socket.IO** (realtime rooms, chat, state)
 - MongoDB
 - A **always-on** Node process

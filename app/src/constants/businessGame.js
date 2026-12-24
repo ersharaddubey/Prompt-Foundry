@@ -1,5 +1,5 @@
 /**
- * City Empire (Business Game) endpoints.
+ * Prompt Foundry (Business Game) endpoints.
  *
  * Client + API live on the same Render service.
  * Override at EAS / local build time if needed:

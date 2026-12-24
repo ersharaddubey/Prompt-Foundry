@@ -1,7 +1,7 @@
-# Business Game (City Empire) → Prompt-Foundry merge
+# Business Game (Prompt Foundry) → Prompt-Foundry merge
 
 ## Goal
-- Pure City Empire game source lives inside Prompt-Foundry monorepo under `business-game/`.
+- Pure Prompt Foundry game source lives inside Prompt-Foundry monorepo under `business-game/`.
 - Mobile app: **Play as a Team (Squad / Team Hub)** → menu **Business Game**.
 - Game opens in-app (WebView) for now.
 - Game server stays separate until mounted on the existing hosted appAdmin API.

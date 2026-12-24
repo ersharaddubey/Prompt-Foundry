@@ -18,7 +18,7 @@ import { BUSINESS_GAME_URL } from '../constants/businessGame';
 import GAME_HTML from '../game/gameHtml';
 
 /**
- * Business Game = City Empire UI bundled inside the APK; API + multiplayer server se.
+ * Business Game = Prompt Foundry UI bundled inside the APK; API + multiplayer server se.
  * Landscape while this screen is focused; portrait restored on leave.
  */
 export default function BusinessGameScreen() {
@@ -99,7 +99,7 @@ export default function BusinessGameScreen() {
           {loading && (
             <View style={styles.loadingOverlay}>
               <ActivityIndicator size="large" color={COLORS.primary} />
-              <Text style={styles.loadingText}>City Empire loading…</Text>
+              <Text style={styles.loadingText}>Prompt Foundry loading…</Text>
             </View>
           )}
           <WebView

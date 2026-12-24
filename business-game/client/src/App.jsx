@@ -199,7 +199,7 @@ export default function App() {
       await navigator.clipboard.writeText(room.roomCode);
       setNotice("Room code copied: " + room.roomCode);
     } catch {
-      window.prompt("Copy this City Empire room code:", room.roomCode);
+      window.prompt("Copy this Prompt Foundry room code:", room.roomCode);
     }
   }
 
@@ -207,7 +207,7 @@ export default function App() {
     if (!room?.roomCode) return;
     const inviteUrl = new URL(window.location.href);
     inviteUrl.searchParams.set("room", room.roomCode);
-    const shareData = { title: "Join my City Empire game", text: "Join my City Empire table with room code " + room.roomCode, url: inviteUrl.toString() };
+    const shareData = { title: "Join my Prompt Foundry game", text: "Join my Prompt Foundry table with room code " + room.roomCode, url: inviteUrl.toString() };
     const inviteMessage = shareData.text + "\n" + shareData.url;
     try {
       if (navigator.share) {
@@ -216,10 +216,10 @@ export default function App() {
         await navigator.clipboard.writeText(inviteMessage);
         setNotice("Invite link copied. Send it to your friends.");
       } else {
-        window.prompt("Copy this City Empire invite:", inviteMessage);
+        window.prompt("Copy this Prompt Foundry invite:", inviteMessage);
       }
     } catch (error) {
-      if (error?.name !== "AbortError") window.prompt("Copy this City Empire invite:", inviteMessage);
+      if (error?.name !== "AbortError") window.prompt("Copy this Prompt Foundry invite:", inviteMessage);
     }
   }
   async function game(action, body = {}) {
@@ -259,7 +259,7 @@ export default function App() {
   const myTurn = room?.state?.phase === "playing" && current && me && String(current.userId) === String(me.userId);
   const tileOwner = (tile) => players.find(p => String(p.userId) === String(tile.ownerId));
 
-  if (!token || !user) return <main className="auth"><section className="auth-card"><div className="brand-mark">CE</div><p className="eyebrow">YOUR CITY. YOUR EMPIRE.</p><h1>Build a legacy<br/><span>that lasts.</span></h1><p className="muted">Buy cities, grow businesses and build your empire with up to four players.</p><form onSubmit={auth}>{mode === "register" && <input placeholder="Player name" required value={form.username} onChange={e => setForm({ ...form, username: e.target.value })}/>}<input type="email" placeholder="Email address" required value={form.email} onChange={e => setForm({ ...form, email: e.target.value })}/><input type="password" placeholder="Password (8+ characters)" required value={form.password} onChange={e => setForm({ ...form, password: e.target.value })}/><button className="primary" disabled={busy}>{mode === "login" ? "Enter the empire" : "Create account"}</button></form><button className="text-button" onClick={() => setMode(mode === "login" ? "register" : "login")}>{mode === "login" ? "New player? Create account" : "Already registered? Sign in"}</button>{notice && <p className="notice">{notice}</p>}</section></main>;
+  if (!token || !user) return <main className="auth"><section className="auth-card"><div className="brand-mark">PF</div><p className="eyebrow">YOUR CITY. YOUR EMPIRE.</p><h1>Build a legacy<br/><span>that lasts.</span></h1><p className="muted">Buy cities, grow businesses and build your empire with up to four players.</p><form onSubmit={auth}>{mode === "register" && <input placeholder="Player name" required value={form.username} onChange={e => setForm({ ...form, username: e.target.value })}/>}<input type="email" placeholder="Email address" required value={form.email} onChange={e => setForm({ ...form, email: e.target.value })}/><input type="password" placeholder="Password (8+ characters)" required value={form.password} onChange={e => setForm({ ...form, password: e.target.value })}/><button className="primary" disabled={busy}>{mode === "login" ? "Enter the empire" : "Create account"}</button></form><button className="text-button" onClick={() => setMode(mode === "login" ? "register" : "login")}>{mode === "login" ? "New player? Create account" : "Already registered? Sign in"}</button>{notice && <p className="notice">{notice}</p>}</section></main>;
 
   // Wide screens show these panels inside the board, small screens below it.
   const sidebar = room ? (
@@ -300,7 +300,7 @@ export default function App() {
 
   return <main className="app-shell">
     <header className="topbar">
-      <div className="brand"><div className="brand-mark small">CE</div><div><b>CITY EMPIRE</b><small>PLAY SMART. BUILD BIG.</small></div></div>
+      <div className="brand"><div className="brand-mark small">PF</div><div><b>PROMPT FOUNDRY</b><small>PLAY SMART. BUILD BIG.</small></div></div>
       {room && <div className="header-room"><div><p className="eyebrow">{room.board === "india" ? "🇮🇳 INDIA EMPIRE" : "🌍 WORLD EMPIRE"} · {String(room.matchLength || "classic").toUpperCase()} · ROOM {room.roomCode}</p>
         <div className="room-invite-actions">
           <span className="seat-count">👥 {players.length}/4 players · {4 - players.length} seats open</span>
@@ -344,7 +344,7 @@ export default function App() {
                 </div>
                 <div className="center-logo-block">
                   <div className="crown-icon">👑</div>
-                  <div className="center-brand">CITY <span>EMPIRE</span></div>
+                  <div className="center-brand">PROMPT <span>FOUNDRY</span></div>
                   <p className="center-sub">{room.board === "india" ? "INDIA CITY CIRCUIT" : "GLOBAL CITY CIRCUIT"}</p>
                   <div className="dice-display" key={`${room.state.round || 1}-${room.state.turnIndex || 0}-${((room.state.lastDice || room.state.dice) || []).join("-")}`} aria-label={(room.state.lastDice || room.state.dice) ? `Dice: ${(room.state.lastDice || room.state.dice).join(" and ")}` : "Dice ready"}>
                     {(((room.state.lastDice || room.state.dice) && (room.state.lastDice || room.state.dice)[0]) ? (room.state.lastDice || room.state.dice) : [null, null]).map((value, index) => (
@@ -455,6 +455,6 @@ export default function App() {
     ) : null}
     {jailPopup && <div className="jail-overlay"><div className="jail-popup" role="alertdialog" aria-modal="true" aria-labelledby="jail-title"><h2 id="jail-title">🔒 You are in jail</h2><p>{jailPopup.paid ? "$" + money(jailPopup.amount) + " was deducted from your cash. The next player’s turn has started." : "Pay the $" + money(jailPopup.amount) + " fine to end your turn. You don’t have enough cash yet."}</p><button className="primary" autoFocus onClick={() => setJailPopup(null)}>OK</button></div></div>}
       {notice && <div className="toast" role="status">{notice}<button onClick={() => setNotice("")}>×</button></div>}
-    <footer>© CITY EMPIRE · A strategy game of cities, deals and ambition.</footer>
+    <footer>© PROMPT FOUNDRY · A strategy game of cities, deals and ambition.</footer>
   </main>;
 }

@@ -180,7 +180,7 @@ export default function TeamHubScreen() {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.businessTitle}>Business Game</Text>
-                <Text style={styles.businessSub}>City Empire · property trading, upgrades, auctions & multiplayer</Text>
+                <Text style={styles.businessSub}>Prompt Foundry · property trading, upgrades, auctions & multiplayer</Text>
               </View>
               <Ionicons name="chevron-forward" size={20} color={COLORS.muted} />
             </TouchableOpacity>
