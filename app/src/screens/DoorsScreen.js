@@ -234,7 +234,9 @@ export default function DoorsScreen() {
               <Text style={styles.help}>Door {selected.day} · {selected.type}</Text>
               <Text style={styles.challenge}>{doorText(selected, lang)}</Text>
               {selected.logo && (
-                <FontAwesome5 name={selected.logo} brand size={96} color={COLORS.primary} style={{ alignSelf: 'center', marginVertical: 8 }} />
+                <View style={{ alignSelf: 'center', marginVertical: 8, padding: 20, borderRadius: 20, backgroundColor: '#FFFFFF' }}>
+                  <FontAwesome5 name={selected.logo} brand size={96} color={selected.color} />
+                </View>
               )}
               {!current && <Text style={styles.help}>✅ {t.complete}</Text>}
               {memorising && <Text style={styles.challenge}>{t.memorise} {selected.memorise}</Text>}
