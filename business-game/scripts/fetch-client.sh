@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Prefer full in-repo client sources; fall back to .parts assemble.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CLIENT_SRC="$ROOT/client/src"
@@ -28,11 +27,13 @@ assemble_from_parts() {
 
 is_full_client() {
   [[ -f "$CLIENT_SRC/App.jsx" && -f "$CLIENT_SRC/style.css" && -f "$CLIENT_SRC/board.css" ]] || return 1
-  local css_size
+  local css_size app_size
   css_size=$(wc -c < "$CLIENT_SRC/style.css" | tr -d ' ')
-  [[ "$css_size" -gt 5000 ]] || return 1
+  app_size=$(wc -c < "$CLIENT_SRC/App.jsx" | tr -d ' ')
+  [[ "$css_size" -gt 2000 ]] || return 1
+  [[ "$app_size" -gt 15000 ]] || return 1
   grep -q "export default function App" "$CLIENT_SRC/App.jsx" 2>/dev/null || return 1
-  grep -q "socket.io-client\|useMemo" "$CLIENT_SRC/App.jsx" 2>/dev/null || return 1
+  grep -q "rules-strip\|socket.io-client\|useMemo" "$CLIENT_SRC/App.jsx" 2>/dev/null || return 1
   return 0
 }
 
@@ -52,8 +53,6 @@ for f in App.jsx style.css board.css main.jsx; do
     echo "  MISSING client/src/$f"
   fi
 done
-if [[ "$ok" -ne 4 ]]; then
-  echo "ERROR: expected 4 client source files, found $ok"; exit 1
-fi
+if [[ "$ok" -ne 4 ]]; then echo "ERROR: expected 4 client source files, found $ok"; exit 1; fi
 echo "==> Client ready ($ok/4 files present)."
 exit 0
