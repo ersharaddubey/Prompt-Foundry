@@ -447,6 +447,9 @@ export default function ProfileScreen() {
             </>
           )}
         </TouchableOpacity>
+      <TouchableOpacity onPress={() => Linking.openURL(`${SHORT_BASE}/terms.html`)} style={{ paddingTop: 14, alignItems: 'center' }}>
+          <Text style={{ color: '#98A1AB', textDecorationLine: 'underline' }}>Terms of Service</Text>
+        </TouchableOpacity>
       <TouchableOpacity onPress={() => Linking.openURL(`${SHORT_BASE}/privacy.html`)} style={{ padding: 14, alignItems: 'center' }}>
           <Text style={{ color: '#98A1AB', textDecorationLine: 'underline' }}>Privacy Policy</Text>
         </TouchableOpacity>

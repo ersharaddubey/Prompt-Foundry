@@ -284,3 +284,13 @@
 .chat-toggle{width:56px;height:56px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;font-size:22px;cursor:pointer;background:#f2c14e;color:#101a33;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 .toast{right:auto;left:16px}
 @media(max-width:900px){.header-room{order:3;flex-basis:100%;padding:0}.topbar{flex-wrap:wrap}.chat-dock{bottom:calc(96px + env(safe-area-inset-bottom,0px));right:10px}.chat-dock .chat-panel{max-height:60vh}}
+
+/* mortgaged tiles, turn timer, warnings */
+.tile.mortgaged{background:repeating-linear-gradient(45deg,#c9c6bd 0 5px,#aeaaa0 5px 10px)!important}
+.mortgage-tag{position:absolute;left:2px;bottom:2px;padding:0 3px;border-radius:3px;background:#b3261e;color:#fff;font-size:10px;font-weight:800;line-height:1.3}
+.turn-timer{display:block;font-weight:800}
+.turn-timer.urgent{color:#ff6b6b}
+.force-sell{margin:4px 0;padding:6px 10px;border-radius:8px;background:#7a1f1f;color:#fff;font-size:12px;font-weight:700;text-align:center}
+.end-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}
+.ai-panel .tool-actions button{flex:1;min-width:80px}
+.ai-panel{margin-top:12px}

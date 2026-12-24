@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 
 export const REPORT_LIMIT = 3;
-const REASONS = ['copyright', 'inappropriate', 'spam'];
+export const REASONS = ['copyright', 'inappropriate', 'spam'];
 
 // Report handler: one report per user. At REPORT_LIMIT open reports the post goes back to admin approval.
 export const reportPost = (Model, filter = {}) => async (req, res) => {

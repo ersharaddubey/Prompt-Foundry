@@ -113,6 +113,28 @@ export default function StoryViewer({ viewer, setViewer, myId, onClose, onSlideD
 
   const mineStats = slide && isMine ? (stats[String(slide._id)] || { viewCount: slide.viewCount || 0, likeCount: slide.likeCount || 0 }) : null;
 
+  const reportSlide = () => {
+    if (!slide || isMine || isAd) return;
+    const id = slide._id;
+    progress.stopAnimation((v) => { pausedAtRef.current = v; });
+    const send = async (reason) => {
+      try {
+        await api.post('/stories/' + id + '/report', { reason });
+        Alert.alert('Thanks', 'Report submitted for review.');
+        if (onSlideDeleted) onSlideDeleted(id);
+        const rest = viewer.slides.filter((x) => x._id !== id);
+        if (!rest.length) close();
+        else setViewer({ ...viewer, slides: rest, index: Math.min(viewer.index, rest.length - 1) });
+      } catch (e) { Alert.alert('Could not report', e.response?.data?.message || e.message); closeSheet(); }
+    };
+    // Android alerts allow three buttons; tapping outside cancels.
+    Alert.alert('Report Story', 'Why are you reporting this? Tap outside to cancel.', [
+      { text: 'Copyright', onPress: () => send('copyright') },
+      { text: 'Inappropriate', onPress: () => send('inappropriate') },
+      { text: 'Spam', onPress: () => send('spam') },
+    ], { cancelable: true, onDismiss: closeSheet });
+  };
+
   const deleteSlide = () => {
     if (!viewer || !isMine || !slide) return;
     Alert.alert('Delete this photo?', viewer.slides.length > 1 ? 'Only this photo is removed from this Story.' : 'This Story will be removed.', [
@@ -148,6 +170,7 @@ export default function StoryViewer({ viewer, setViewer, myId, onClose, onSlideD
           </View>
           <View style={styles.viewerHeader}>
             <Text style={styles.viewerName} numberOfLines={1}>{isAd ? 'Sponsored' : `${viewer.name || 'Story'} · ${timeLeft(slide.expiresAt)}`}{viewer.slides.length > 1 ? ` · ${viewer.index + 1}/${viewer.slides.length}` : ''}</Text>
+            {!isMine && !isAd && <TouchableOpacity onPress={reportSlide} style={styles.viewerClose} accessibilityLabel="Report Story"><Ionicons name="flag-outline" size={24} color={COLORS.text} /></TouchableOpacity>}
             <TouchableOpacity onPress={close} style={styles.viewerClose}><Ionicons name="close" size={28} color={COLORS.text} /></TouchableOpacity>
           </View>
         </View>

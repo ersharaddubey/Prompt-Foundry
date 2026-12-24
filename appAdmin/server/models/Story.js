@@ -13,6 +13,8 @@ const storySchema = new mongoose.Schema({
   eligibleViewerIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   viewedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   likedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  reports: [{ _id: false, user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, reason: String }],
+  openReports: { type: Number, default: 0 },
   expiresAt: { type: Date, required: true, index: true },
   cleanupPending: { type: Boolean, default: false, index: true },
 }, { timestamps: true });
