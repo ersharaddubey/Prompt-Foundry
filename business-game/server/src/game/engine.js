@@ -14,7 +14,6 @@ export const LOAN_AMOUNT = 10000;
 export const JAIL_FINE = 500;
 export const LOAN_INTEREST_RATE = 0.05;
 export const LOAN_MAX_INTEREST_CAP = 10000;
-export const LOAN_WARN_THRESHOLD = 25000;
 export const LOAN_FORCE_SELL_THRESHOLD = 50000;
 const TURN_DECISION_MS = TURN_DECISION_SECONDS * 1000;
 
@@ -135,17 +134,12 @@ export const newGameState = (board, members, matchLength = "classic") => {
 
 export const rollDice = () => [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
 
+// No loan relief or forgiveness. At the force-sell limit the bank makes the player sell.
 function applyStartLoanPressure(s, me) {
   me.loanOffer = null;
-  const loans = me.loans || 0;
-  if (loans < LOAN_WARN_THRESHOLD) return;
+  if ((me.loans || 0) < LOAN_FORCE_SELL_THRESHOLD) return;
   const top = mostExpensiveOwned(s, me.userId);
-  if (!top) return;
-  if (loans >= LOAN_FORCE_SELL_THRESHOLD) {
-    me.loanOffer = { type: "force-sell", tileId: top.id, tileName: top.name, price: top.price || 0 };
-  } else {
-    me.loanOffer = { type: "free-release", tileId: top.id, tileName: top.name, price: top.price || 0 };
-  }
+  if (top) me.loanOffer = { type: "force-sell", tileId: top.id, tileName: top.name, price: top.price || 0 };
 }
 
 export function roll(s, userId, dice = rollDice()) {
@@ -237,13 +231,13 @@ function drawTileCard(s, me, tile) {
   return say("you won " + won.name + " for free.");
 }
 
-export function acceptLoanOffer(s, userId, accept = true) {
+export function acceptLoanOffer(s, userId) {
   const me = s.players.find(p => String(p.userId) === String(userId));
   if (!me?.loanOffer) throw new Error("No loan offer");
   const offer = me.loanOffer;
   const tile = s.tiles.find(t => t.id === offer.tileId && String(t.ownerId) === String(userId));
-  if (offer.type === "free-release") {
-    if (accept && tile) tile.mortgaged = false;
+  // Rooms saved earlier may still hold a relief offer: drop it without giving anything.
+  if (offer.type !== "force-sell") {
     me.loanOffer = null;
     return s;
   }

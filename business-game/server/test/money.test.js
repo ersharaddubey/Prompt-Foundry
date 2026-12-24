@@ -46,3 +46,12 @@ test("only the receiver can accept, and property and cash move", () => {
   assert.deepEqual(s.players.map(p => p.cash), [18000, 12000]);
   assert.deepEqual(s.players[1].properties, [tile.id]);
 });
+
+test("a big loan gets no free relief", () => {
+  const s = game(), tile = props(s)[0];
+  Object.assign(tile, { ownerId: "a", mortgaged: true });
+  Object.assign(s.players[0], { loans: 30000, position: s.tiles.length - 2, properties: [tile.id] });
+  g.roll(s, "a", [1, 2]);
+  assert.equal(s.players[0].loanOffer, null);
+  assert.equal(tile.mortgaged, true);
+});

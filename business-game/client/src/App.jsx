@@ -414,7 +414,6 @@ export default function App() {
               <li>Har round khatam hone par bank loan par <b>5% byaj</b> kaat lega (auto)</li>
               <li>Byaj cash se nahi kata to wo bhi loan mein jud jayega — jaldi wapas chukao</li>
               <li>Total loan $50,000 tak le sakte ho</li>
-              <li>Loan $25,000+ ho aur START pe aao → bank free relief de sakta hai (mehengi property free)</li>
               <li>Loan $50,000+ ho aur START pe aao → bechna padega; nahi becha to bank sabse mehengi property khud bech dega</li>
             </ol>
           </div>
