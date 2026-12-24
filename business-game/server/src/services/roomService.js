@@ -42,22 +42,20 @@ export const removePlayer = (state, userId) => {
     state.turnDeadline = null;
   }
 };
-// Rating moves only against human opponents, so games against AI cannot push the leaderboard.
-async function recordResult(userId, { won, opponentIds, player, tiles }) {
+// AI opponents count exactly like friends.
+async function recordResult(userId, { won, player, players, tiles }) {
   const user = await User.findById(userId).select("rating gamesPlayed gamesWon achievements");
   if (!user) return;
-  const ratings = [];
-  for (const id of opponentIds) {
-    const other = await User.findById(id).select("rating");
-    if (other) ratings.push(Number(other.rating) || 1000);
-  }
-  const update = { $inc: { gamesPlayed: 1, gamesWon: won ? 1 : 0 } };
-  if (ratings.length) {
-    const rating = Number(user.rating) || 1000;
-    const average = ratings.reduce((sum, value) => sum + value, 0) / ratings.length;
-    const expected = 1 / (1 + Math.pow(10, (average - rating) / 400));
-    update.$set = { rating: Math.max(100, Math.round(rating + 24 * ((won ? 1 : 0) - expected))) };
-  }
+  const opponents = players.filter(item => String(item.userId) !== userId);
+  const opponentRating = opponents.length
+    ? opponents.reduce((sum, item) => sum + (Number(item.rating) || 1000), 0) / opponents.length
+    : 1000;
+  const rating = Number(user.rating) || 1000;
+  const expected = 1 / (1 + Math.pow(10, (opponentRating - rating) / 400));
+  const update = {
+    $set: { rating: Math.max(100, Math.round(rating + 24 * ((won ? 1 : 0) - expected))) },
+    $inc: { gamesPlayed: 1, gamesWon: won ? 1 : 0 }
+  };
   const unlocked = [];
   if (!user.gamesPlayed) unlocked.push("first_match");
   if (won && !user.gamesWon) unlocked.push("first_victory");
@@ -68,16 +66,51 @@ async function recordResult(userId, { won, opponentIds, player, tiles }) {
   await User.updateOne({ _id: userId }, update);
 }
 
-async function recordMatch(state, members, leaverIds = []) {
-  const humans = members.filter(member => member.kind === "human").map(member => String(member.userId));
-  for (const id of humans) {
+async function recordMatch(state, members) {
+  for (const member of members.filter(item => item.kind === "human")) {
+    const id = String(member.userId);
     await recordResult(id, {
       won: String(state.winnerId) === id,
-      opponentIds: [...humans, ...leaverIds].filter(other => other !== id),
       player: state.players.find(player => String(player.userId) === id),
+      players: state.players,
       tiles: state.tiles
     });
   }
+}
+
+export function addAiPlayers(room, difficulty, count) {
+  const active = room.members.filter(m => m.status === "active");
+  const created = [];
+  const limit = Math.min(count, 4 - active.length); // active grows inside the loop
+  for (let i = 0; i < limit; i++) {
+    const userId = new mongoose.Types.ObjectId();
+    const seat = [0, 1, 2, 3].find(n => !active.some(m => m.seat === n));
+    const member = { userId, seat, displayName: ["Atlas", "Nova", "Orion"][active.filter(m => m.kind === "ai").length] || "City AI", kind: "ai", status: "active" };
+    const bot = newGameState(room.board, [member], room.matchLength).players[0];
+    bot.isAI = true;
+    bot.aiDifficulty = difficulty;
+    room.state.players.push(bot);
+    room.members.push(member);
+    active.push(member);
+    created.push({ userId: String(userId), name: bot.name, difficulty });
+  }
+  if (room.state.players.length >= 2) room.state.phase = "playing";
+  return created;
+}
+
+// Fills a table where one player is still waiting. Returns false if someone else changed the room first.
+export async function fillWithAi(room) {
+  if (room.state.phase !== "waiting" || !addAiPlayers(room, "medium", 3).length) return false;
+  room.state.turnDeadline = new Date(Date.now() + 120000).toISOString();
+  const version = Number(room.version || 0);
+  const result = await Room.updateOne(
+    { _id: room._id, version },
+    { $set: { state: room.state, members: room.members, status: "active", version: version + 1, lastActivityAt: new Date(), expiresAt: expires() } }
+  );
+  if (result.modifiedCount !== 1) return false;
+  room.status = "active";
+  room.version = version + 1;
+  return true;
 }
 
 export async function createRoom({ board, mode, matchLength = "classic", user }) {
@@ -92,7 +125,6 @@ export async function joinRoom(roomCode, user) {
   const existing = room.members.find(m => String(m.userId) === String(user._id));
   if (existing?.status === "active") return room;
   if ((room.state.leftIds || []).includes(String(user._id))) throw Error("You left this match and cannot join it again");
-  if ((room.state.round || 1) > 1) throw Error("This match is already under way. Join a new table");
   const active = room.members.filter(m => m.status === "active");
   if (active.length >= 4) throw Error("Room full");
   const seat = [0, 1, 2, 3].find(n => !active.some(m => m.seat === n));
@@ -125,13 +157,12 @@ export async function quitAndClone(id, userId) {
       parent.lastActivityAt = new Date(); parent.expiresAt = expires(); parent.version++;
       if (!survivors.length) { await parent.save({ session }); return; }
       quitter.status = "left";
-      const humanIds = survivors.filter(m => m.kind === "human").map(m => String(m.userId));
       // Leaving a running match counts as a loss.
       if (parent.state.phase === "playing") {
         const before = JSON.parse(JSON.stringify(parent.state));
         results.push(() => recordResult(String(userId), {
-          won: false, opponentIds: humanIds,
-          player: before.players.find(p => String(p.userId) === String(userId)), tiles: before.tiles
+          won: false, players: before.players, tiles: before.tiles,
+          player: before.players.find(p => String(p.userId) === String(userId))
         }));
       }
       // Only AI left: nothing to continue, and leaving must not count as a win.
@@ -156,7 +187,7 @@ export async function quitAndClone(id, userId) {
         history: [{ type: "branch_created", parentRoomId: parent._id, quitterId: String(userId) }]
       });
       await child.save({ session });
-      if (wasRunning && childState.phase === "finished") results.push(() => recordMatch(childState, child.members, [String(userId)]));
+      if (wasRunning && childState.phase === "finished") results.push(() => recordMatch(childState, child.members));
     });
     for (const record of results) await record().catch(error => console.error("result not recorded", error.message));
     return child;

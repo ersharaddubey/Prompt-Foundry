@@ -1,5 +1,5 @@
 import ChatReport from "../models/ChatReport.js";
-import{Router}from"express";import mongoose from "mongoose";import {newGameState,score} from "../game/engine.js";import{auth}from"../middleware/auth.js";import Room from"../models/Room.js";import{createRoom,joinRoom,quitAndClone,resumeRoom}from"../services/roomService.js";const r=Router();r.use(auth);
+import{Router}from"express";import {score} from "../game/engine.js";import{auth}from"../middleware/auth.js";import Room from"../models/Room.js";import{addAiPlayers,createRoom,joinRoom,quitAndClone,resumeRoom}from"../services/roomService.js";const r=Router();r.use(auth);
 r.post("/",async(req,res,next)=>{try{res.status(201).json(await createRoom({board:req.body.board==="world"?"world":"india",mode:req.body.mode==="offline"?"offline":"online",matchLength:["quick","classic","empire"].includes(req.body.matchLength)?req.body.matchLength:"classic",user:req.user}));}catch(e){next(e);}});
 r.post("/:code/join",async(req,res,next)=>{try{const room=await joinRoom(req.params.code,req.user);req.app.get("io")?.to(String(room._id)).emit("room:state",room);res.json(room);}catch(e){next(e);}});
 r.get("/resume",async(req,res,next)=>{try{res.json(await resumeRoom(req.user._id));}catch(e){next(e);}});
@@ -30,22 +30,11 @@ r.post("/:id/ai-fill",async(req,res,next)=>{try{
  const room=await Room.findById(req.params.id);
  if(!room)return res.status(404).json({message:"Room not found"});
  if(room.state.phase==="finished")return res.status(409).json({message:"This match has already finished"});
- if((room.state.round||1)>1)return res.status(409).json({message:"AI can join only in the first round"});
  if(!room.members.some(m=>String(m.userId)===String(req.user._id)&&m.status==="active"&&m.kind==="human"))return res.status(403).json({message:"Active human room membership required"});
  const difficulty=["easy","medium","hard"].includes(req.body.difficulty)?req.body.difficulty:"medium";
  const requested=Math.max(1,Math.min(3,Number(req.body.count)||1));
- const active=room.members.filter(m=>m.status==="active");
- if(active.length>=4)return res.status(409).json({message:"This room already has four players"});
- const created=[];
- for(let i=0;i<Math.min(requested,4-active.length);i++){
-  const userId=new mongoose.Types.ObjectId();
-  const seat=[0,1,2,3].find(n=>!active.some(m=>m.seat===n));
-  const member={userId,seat,displayName:["Atlas","Nova","Orion"][active.filter(m=>m.kind==="ai").length]||"City AI",kind:"ai",status:"active"};
-  const bot=newGameState(room.board,[member],room.matchLength).players[0];
-  bot.isAI=true;bot.aiDifficulty=difficulty;
-  room.state.players.push(bot);room.members.push(member);active.push(member);created.push({userId:String(userId),name:bot.name,difficulty});
- }
- if(room.state.players.length>=2)room.state.phase="playing";
+ if(room.members.filter(m=>m.status==="active").length>=4)return res.status(409).json({message:"This room already has four players"});
+ const created=addAiPlayers(room,difficulty,requested);
  room.status="active";room.version++;room.lastActivityAt=new Date();room.expiresAt=new Date(Date.now()+Number(process.env.ROOM_TTL_DAYS||30)*86400000);
  // Room.state is Mixed; persist the newly added AI players and phase change.
  room.markModified("state");

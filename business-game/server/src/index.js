@@ -17,7 +17,7 @@ import Room from "./models/Room.js";
 import User from "./models/User.js";
 import { enforceTurnDeadline, currentPlayer } from "./game/engine.js";
 import { runAiTurn } from "./game/ai.js";
-import { saveRoom } from "./services/roomService.js";
+import { saveRoom, fillWithAi } from "./services/roomService.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CLIENT_DIST = path.resolve(__dirname, "../../client/dist");
@@ -167,6 +167,33 @@ setInterval(async () => {
     sweeping = false;
   }
 }, 4000);
+
+// A player left alone at a table gets 3 AI opponents within 30 seconds.
+const AI_JOIN_MS = 28000; // the check below runs every 2s
+const waitingSince = new Map();
+let filling = false;
+setInterval(async () => {
+  if (filling) return;
+  filling = true;
+  try {
+    const open = [...io.sockets.adapter.rooms.keys()].filter(key => /^[a-f0-9]{24}$/i.test(key));
+    const rooms = open.length ? await Room.find({ _id: { $in: open }, "state.phase": "waiting" }) : [];
+    const stillWaiting = new Set(rooms.map(room => String(room._id)));
+    for (const id of waitingSince.keys()) if (!stillWaiting.has(id)) waitingSince.delete(id);
+    for (const room of rooms) {
+      const id = String(room._id);
+      if (!waitingSince.has(id)) waitingSince.set(id, Date.now());
+      if (Date.now() - waitingSince.get(id) < AI_JOIN_MS) continue;
+      try {
+        if (await fillWithAi(room)) io.to(id).emit("room:state", room);
+      } catch (err) { console.error("AI join failed", id, err.message); }
+    }
+  } catch (err) {
+    console.error("AI join check failed", err.message);
+  } finally {
+    filling = false;
+  }
+}, 2000);
 
 server.listen(Number(process.env.PORT || 5000), () => {
   console.log("Prompt Foundry API ready");

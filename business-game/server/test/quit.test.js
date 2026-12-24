@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import mongoose from "mongoose";
 import Room from "../src/models/Room.js";
 import User from "../src/models/User.js";
-import { quitAndClone, joinRoom } from "../src/services/roomService.js";
-import { newGameState, sellProperty, redeemMortgage, declareBankruptcy, roll } from "../src/game/engine.js";
+import { quitAndClone, joinRoom, fillWithAi } from "../src/services/roomService.js";
+import { newGameState, sellProperty, redeemMortgage, declareBankruptcy } from "../src/game/engine.js";
 
 const id = () => String(new mongoose.Types.ObjectId());
 
@@ -32,11 +32,22 @@ test("leaving a two player match is a loss for one and a win for the other", asy
   assert.equal(updates.get(ids[1]).$inc.gamesWon, 1);
 });
 
-test("leaving an AI match is counted but does not move rating", async () => {
-  const { ids, updates, child } = await quit(["human", "ai"]);
+test("leaving an AI match is a loss too", async () => {
+  const { ids, updates, child } = await quit(["human", "ai", "ai", "ai"]);
   assert.equal(child, null);
-  assert.equal(updates.get(ids[0]).$inc.gamesPlayed, 1);
-  assert.equal(updates.get(ids[0]).$set, undefined);
+  assert.equal(updates.get(ids[0]).$set.rating, 988);
+  assert.equal(updates.get(ids[0]).$inc.gamesWon, 0);
+});
+
+test("a lone player gets three AI opponents", async () => {
+  const members = [{ userId: id(), seat: 0, displayName: "me", kind: "human", status: "active" }];
+  const room = { _id: id(), board: "india", matchLength: "classic", version: 0, members, state: newGameState("india", members) };
+  Room.updateOne = async () => ({ modifiedCount: 1 });
+  assert.equal(await fillWithAi(room), true);
+  assert.equal(room.state.players.length, 4);
+  assert.equal(room.state.phase, "playing");
+  assert.equal(room.members.filter(m => m.kind === "ai").length, 3);
+  assert.equal(await fillWithAi(room), false);
 });
 
 test("a player who left cannot join the same match again", async () => {

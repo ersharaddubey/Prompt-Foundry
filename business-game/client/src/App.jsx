@@ -293,7 +293,7 @@ export default function App() {
     : game("roll");
   const finished = room?.state?.phase === "finished";
   const playing = room?.state?.phase === "playing";
-  const seatsOpen = !finished && players.length < 4 && (room?.state?.round || 1) === 1;
+  const seatsOpen = !finished && players.length < 4;
 
   // Turn timer. With a debt you cannot pay, the server waits 90s more before selling.
   const deadline = room?.state?.phase === "playing" && current && !current.isAI ? Date.parse(room.state.turnDeadline || "") : NaN;
@@ -399,7 +399,7 @@ export default function App() {
                   {(() => { const focus = selectedTile || room.state.tiles[(me || current)?.position ?? 0]; return focus ? <p className="center-focus"><b>{focus.name}</b>{focus.price ? " · $" + money(focus.price) : focus.amount ? " · Pay $" + money(focus.amount) : ""}</p> : null; })()}
                   <div className="center-turn">
                     <b>{room.state.phase === "finished" ? "Final standings" : room.state.phase === "waiting" ? "Waiting for player..." : (current?.name || "Player")}</b>
-                    {room.state.phase === "waiting" && <small>Share the invite or add an AI</small>}
+                    {room.state.phase === "waiting" && <small>Invite friends now. AI players join in 30 seconds.</small>}
                     {secondsLeft !== null && <small className={"turn-timer" + (secondsLeft <= 10 ? " urgent" : "")} role="timer">⏱ {secondsLeft}s · {shortOfCash ? "raise cash or the bank sells" : "then the turn passes"}</small>}
                   </div>
                   {forceSell && !finished && <p className="force-sell" role="alert">⚠ Your next roll sells {forceSell.tileName}. Repay loan to keep it.</p>}
