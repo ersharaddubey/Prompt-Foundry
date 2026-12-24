@@ -9,13 +9,14 @@
     "android": {
       "package": "com.promptfoundry.app",
       "googleServicesFile": "./google-services.json",
-      "versionCode": 64,
+      "versionCode": 65,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0E1114"
       },
       "permissions": [
-        "INTERNET"
+        "INTERNET",
+        "com.google.android.gms.permission.AD_ID"
       ],
       "blockedPermissions": [
         "android.permission.READ_MEDIA_IMAGES",
