@@ -153,7 +153,8 @@ export function roll(s, userId, dice = rollDice()) {
   if (me.hasRolled) throw new Error("Already rolled this turn");
   if (me.loanOffer?.type === "force-sell") {
     const tile = s.tiles.find(t => t.id === me.loanOffer.tileId && String(t.ownerId) === String(userId));
-    if (tile) releasePropertyToBank(s, tile, userId);
+    // Repaying below the limit before rolling cancels the sale.
+    if (tile && (me.loans || 0) >= LOAN_FORCE_SELL_THRESHOLD) releasePropertyToBank(s, tile, userId);
     me.loanOffer = null;
   }
   const total = dice[0] + dice[1];

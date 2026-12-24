@@ -45,11 +45,17 @@ export default function App() {
   const [tradeGiveCash, setTradeGiveCash] = useState("0");
   const [tradeTakeCash, setTradeTakeCash] = useState("0");
   const [notice, setNotice] = useState("");
+  const [ask, setAsk] = useState(null);
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
   const [jailPopup, setJailPopup] = useState(null);
   const [chatMessages, setChatMessages] = useState([]);
   const [chatInput, setChatInput] = useState("");
-  const [blocked, setBlocked] = useState(() => { try { return JSON.parse(localStorage.getItem("ce-blocked") || "[]"); } catch { return []; } });
-  const saveBlocked = (list) => { setBlocked(list); localStorage.setItem("ce-blocked", JSON.stringify(list)); };
+  const [blocked, setBlocked] = useState(() => { try { return [...JSON.parse(localStorage.getItem("ce-blocked") || "[]"), ...JSON.parse(localStorage.getItem("pf-blocked") || "[]")]; } catch { return []; } });
+  const saveBlocked = (list) => { setBlocked(list); localStorage.setItem("ce-blocked", JSON.stringify(list)); localStorage.removeItem("pf-blocked"); };
   const reportMessage = (id) => api("/rooms/" + room._id + "/chat/" + id + "/report", { method: "POST" }).then(() => setNotice("Report submitted.")).catch((e) => setNotice(e.message));
   const [chatReactions, setChatReactions] = useState([]);
   const [chatOpen, setChatOpen] = useState(false);
@@ -189,7 +195,7 @@ export default function App() {
   }
 
   async function createRoom() {
-    await run(async () => { const r = await api("/rooms", { method: "POST", body: JSON.stringify({ board, mode: "online", matchLength }) }); setRoom(r); setSelected(null); }, "Your game board is ready.");
+    await run(async () => { const r = await api("/rooms", { method: "POST", body: JSON.stringify({ board: room?.board || board, mode: "online", matchLength }) }); setRoom(r); setSelected(null); setMenuOpen(false); }, "Your game board is ready.");
   }
   async function joinRoom() {
     await run(async () => { const r = await api("/rooms/" + roomCode.trim().toUpperCase() + "/join", { method: "POST", body: "{}" }); setRoom(r); setSelected(null); }, "Joined the city table.");
@@ -232,7 +238,22 @@ export default function App() {
     await run(async () => { const data = await api("/game/" + room._id + "/" + action, { method: "POST", body: JSON.stringify(body), headers: { "Idempotency-Key": crypto.randomUUID() } }); setRoom(data.room); if (data.result?.jail) setJailPopup(data.result.jail); if (data.result?.card) window.ceCard(data.result.card); if (data.result?.rent && !data.result.duplicate) window.ceRent(data.result.rent); if (data.room?.state?.phase === "finished") { api("/auth/me").then(setUser).catch(() => {}); api("/game/leaderboard?limit=10").then(setLeaderboard).catch(() => {}); api("/rooms/history?limit=10").then(setRecentMatches).catch(() => {}); } if (data.result?.duplicate) setNotice("This action was already applied."); else if (action === "roll" && data.result?.dice) { setNotice("Dice: " + data.result.dice.join(" + ") + " · " + data.result.tile); if (typeof data.result.position === "number") setSelected(data.result.position); else setSelected(null); } else if (action !== "roll") { setSelected(null); } });
   }
   async function quit() {
-    await run(async () => { const d = await api("/rooms/" + room._id + "/quit", { method: "POST", body: "{}" }); setRoom(d.childRoom || null); }, "Room branch updated.");
+    await run(async () => { const d = await api("/rooms/" + room._id + "/quit", { method: "POST", body: "{}" }); setRoom(null); setSelected(null); setMenuOpen(false); }, "You left the table.");
+  }
+
+  function toLobby() {
+    setRoom(null);
+    setSelected(null);
+    setMenuOpen(false);
+  }
+  function confirmLeave() {
+    setAsk({ title: "Leave table?", text: "You will leave this match and your properties go back to the bank.", yes: "Leave", run: quit });
+  }
+  function confirmBankruptcy() {
+    setAsk({ title: "Declare bankruptcy?", text: "You are out of the match and lose all your properties. This cannot be undone.", yes: "Bankruptcy", run: () => game("bankruptcy") });
+  }
+  function confirmSell(tile) {
+    setAsk({ title: "Sell " + tile.name + "?", text: "The bank pays you $" + money(sellValue(tile)) + ".", yes: "Sell", run: () => game("sell", { tileId: tile.id }) });
   }
 
   async function respondTrade(tradeId, accept) {
@@ -264,6 +285,21 @@ export default function App() {
   const owned = useMemo(() => room?.state?.tiles?.filter(t => t.ownerId && players.some(p => p.userId === t.ownerId)) || [], [room, players]);
   const myTurn = room?.state?.phase === "playing" && current && me && String(current.userId) === String(me.userId);
   const tileOwner = (tile) => players.find(p => String(p.userId) === String(tile.ownerId));
+  // Same amounts as the server (engine.js).
+  const sellValue = (tile) => Math.floor((tile.price || 0) / 2) + (tile.level || 0) * 1000;
+  const forceSell = me?.loanOffer?.type === "force-sell" && me.loans >= 50000 ? me.loanOffer : null;
+  const rollNow = () => forceSell
+    ? setAsk({ title: "Bank will sell " + forceSell.tileName, text: "Your loan is $50,000 or more. Rolling now sells this property. Repay some loan first to keep it.", yes: "Roll anyway", run: () => game("roll") })
+    : game("roll");
+  const finished = room?.state?.phase === "finished";
+
+  // Turn timer. With a debt you cannot pay, the server waits 90s more before selling.
+  const deadline = room?.state?.phase === "playing" && current && !current.isAI ? Date.parse(room.state.turnDeadline || "") : NaN;
+  const shortOfCash = current?.pendingDebt && current.cash < current.pendingDebt.amount;
+  const secondsLeft = Number.isFinite(deadline) ? Math.max(0, Math.ceil((deadline + (shortOfCash ? 90000 : 0) - now) / 1000)) : null;
+  useEffect(() => {
+    if (myTurn && secondsLeft === 0) setNotice("Time is up. Your turn is passing automatically.");
+  }, [myTurn, secondsLeft === 0]);
 
   if (!token || !user) return <main className="auth"><section className="auth-card"><div className="brand-mark">PF</div><p className="eyebrow">YOUR CITY. YOUR EMPIRE.</p><h1>Build a legacy<br/><span>that lasts.</span></h1><p className="muted">Buy cities, grow businesses and build your empire with up to four players.</p><form onSubmit={auth}>{mode === "register" && <input placeholder="Player name" required value={form.username} onChange={e => setForm({ ...form, username: e.target.value })}/>}<input type="email" placeholder="Email address" required value={form.email} onChange={e => setForm({ ...form, email: e.target.value })}/><input type="password" placeholder="Password (8+ characters)" required value={form.password} onChange={e => setForm({ ...form, password: e.target.value })}/><button className="primary" disabled={busy}>{mode === "login" ? "Enter the empire" : "Create account"}</button></form><button className="text-button" onClick={() => setMode(mode === "login" ? "register" : "login")}>{mode === "login" ? "New player? Create account" : "Already registered? Sign in"}</button>{notice && <p className="notice">{notice}</p>}</section></main>;
 
@@ -296,11 +332,11 @@ export default function App() {
             {players.length < 4 && room.state.phase !== "finished" && (
               <div className="empty-seat">
                 <span className="player-avatar open">+</span>
-                <div className="player-info"><b>Open seat</b><small>Invite online player</small></div>
+                <div className="player-info"><b>Open seat</b><small>Invite or add AI</small></div>
               </div>
             )}
           </section>
-          <section className="panel action-panel"><div className="section-head"><h3>⚡ Actions</h3></div>{selectedTile ? <><p className="muted">{selectedTile.name} · {selectedTile.type}</p>{selectedTile.ownerId && <p className="owner-note">Owned by {tileOwner(selectedTile)?.name || "Player"}</p>}<div className="tool-actions">{myTurn && selectedTile.purchaseAvailable !== false && !selectedTile.ownerId && ["property","transport","utility"].includes(selectedTile.type) && me?.position === selected && <button className="primary" disabled={busy} onClick={() => game("purchase", { tileId: selectedTile.id })}>Buy ${money(selectedTile.price)}</button>}{myTurn && selectedTile.ownerId === me?.userId && selectedTile.mortgaged && <button className="secondary" disabled={busy} onClick={() => game("redeem", { tileId: selectedTile.id })}>Redeem ${money(Math.floor(selectedTile.price / 2 * 1.1))}</button>}{myTurn && selectedTile.ownerId === me?.userId && selectedTile.type === "property" && <button className="secondary" disabled={busy} onClick={() => game("business", { tileId: selectedTile.id, businessType: "house" })}>Build</button>}{selectedTile.ownerId === me?.userId && !selectedTile.mortgaged && <button className="secondary" disabled={busy} onClick={() => game("sell", { tileId: selectedTile.id })}>Sell to bank</button>}{myTurn && selectedTile.ownerId === me?.userId && !selectedTile.level && !selectedTile.mortgaged && <button className="secondary" disabled={busy} onClick={() => game("mortgage", { tileId: selectedTile.id })}>Mortgage</button>}</div></> : <p className="muted">Select a tile on the board.</p>}{me?.pendingDebt && <div className="debt-panel"><p className="eyebrow">OUTSTANDING DEBT</p><p className="muted">${money(me.pendingDebt.amount)} due</p><p className="muted">Short of cash? Select your property to sell or mortgage it, or take a loan.</p><div className="tool-actions"><button className="primary" disabled={busy} onClick={() => game("debt/settle")}>Pay now</button><button className="danger" disabled={busy} onClick={() => game("bankruptcy")}>Bankruptcy</button></div></div>}<div className="tool-actions" style={{marginTop:12}}><button className="secondary" disabled={busy} onClick={() => game("loan", { amount: 10000 })}>Loan 10k</button>{me?.loans > 0 && <button className="primary" disabled={busy || me.cash <= 0} onClick={() => game("loan/repay", { amount: me.loans })}>Pay loan now ${money(me.loans)}</button>}<button className="danger" disabled={busy} onClick={quit}>Leave Table</button></div>{room.state.phase === "waiting" || players.length < 4 ? <div className="ai-panel" style={{marginTop:12}}><p className="eyebrow">ONLINE MULTIPLAYER</p><p className="muted" style={{margin:0}}>Play with online player</p></div> : null}</section>
+          <section className="panel action-panel"><div className="section-head"><h3>⚡ Actions</h3></div>{selectedTile ? <><p className="muted">{selectedTile.name} · {selectedTile.type}</p>{selectedTile.ownerId && <p className="owner-note">Owned by {tileOwner(selectedTile)?.name || "Player"}</p>}<div className="tool-actions">{myTurn && selectedTile.purchaseAvailable !== false && !selectedTile.ownerId && ["property","transport","utility"].includes(selectedTile.type) && me?.position === selected && <button className="primary" disabled={busy} onClick={() => game("purchase", { tileId: selectedTile.id })}>Buy ${money(selectedTile.price)}</button>}{myTurn && selectedTile.ownerId === me?.userId && selectedTile.mortgaged && <button className="secondary" disabled={busy} onClick={() => game("redeem", { tileId: selectedTile.id })}>Redeem ${money(Math.floor(selectedTile.price / 2 * 1.1))}</button>}{myTurn && selectedTile.ownerId === me?.userId && selectedTile.type === "property" && <button className="secondary" disabled={busy} onClick={() => game("business", { tileId: selectedTile.id, businessType: "house" })}>Build $2,000</button>}{selectedTile.ownerId === me?.userId && !selectedTile.mortgaged && <button className="secondary" disabled={busy} onClick={() => confirmSell(selectedTile)}>Sell ${money(sellValue(selectedTile))}</button>}{myTurn && selectedTile.ownerId === me?.userId && !selectedTile.level && !selectedTile.mortgaged && <button className="secondary" disabled={busy} onClick={() => game("mortgage", { tileId: selectedTile.id })}>Mortgage +${money(Math.floor(selectedTile.price / 2))}</button>}</div></> : <p className="muted">Select a tile on the board.</p>}{me?.pendingDebt && <div className="debt-panel"><p className="eyebrow">OUTSTANDING DEBT</p><p className="muted">${money(me.pendingDebt.amount)} due</p><p className="muted">Short of cash? Select your property to sell or mortgage it, or take a loan.</p><div className="tool-actions"><button className="primary" disabled={busy} onClick={() => game("debt/settle")}>Pay now</button><button className="danger" disabled={busy} onClick={confirmBankruptcy}>Bankruptcy</button></div></div>}<div className="tool-actions" style={{marginTop:12}}><button className="secondary" disabled={busy} onClick={() => game("loan", { amount: 10000 })}>Loan 10k</button>{me?.loans > 0 && <button className="primary" disabled={busy || me.cash <= 0} onClick={() => game("loan/repay", { amount: me.loans })}>Pay loan now ${money(me.loans)}</button>}{finished ? <button className="primary" onClick={toLobby}>🏠 Lobby</button> : <button className="danger" disabled={busy} onClick={confirmLeave}>Leave Table</button>}</div>{!finished && players.length < 4 ? <div className="ai-panel"><p className="eyebrow">ADD AI</p><div className="tool-actions">{["easy","medium","hard"].map(level => <button key={level} className="secondary" disabled={busy} onClick={() => addAI(level)}>{level[0].toUpperCase() + level.slice(1)}</button>)}</div></div> : null}</section>
         </aside>
   ) : null;
 
@@ -333,9 +369,9 @@ export default function App() {
       <section className="panel match-history-panel lobby-secondary"><div className="section-head"><div><p className="eyebrow">YOUR MATCH HISTORY</p><h2>Recent empires</h2></div></div>{recentMatches.length ? recentMatches.map(match=><div className="history-row" key={match.roomId}><div><b>{match.board==="india"?"India":"World"}</b><small>{match.winnerName} won · {new Date(match.completedAt).toLocaleDateString()}</small></div><strong>{match.standings?.[0]?.netWorth ? "$"+money(match.standings[0].netWorth) : "Completed"}</strong></div>) : <p className="muted">Your completed matches will appear here.</p>}</section>
       <section className="panel leaderboard-panel lobby-secondary"><div className="section-head"><div><p className="eyebrow">GLOBAL RANKINGS</p><h2>Top City Builders</h2></div><span className="seat-count">All-time</span></div>{leaderboard.length ? leaderboard.map(player=><div className="player-row" key={player.id}><span className="player-avatar">#{player.rank}</span><div className="player-info"><b>{player.username}</b><small>{player.gamesWon} wins · {player.gamesPlayed} matches</small></div><strong>{player.rating} ELO</strong></div>) : <p className="muted">Complete matches to appear on the leaderboard.</p>}</section>
     </> : <>
-      {room.state.phase === "finished" && <section className="panel final-standings"><p className="eyebrow">MATCH COMPLETE</p><h2>{players.find(p => p.userId === room.state.winnerId)?.name || "Winner"} takes the empire</h2>{(room.state.finalStandings || players.filter(p => !p.bankrupt).map(p => ({ userId:p.userId, name:p.name, netWorth:p.cash-(p.loans||0)+p.properties.reduce((sum,id)=>{const tile=room.state.tiles.find(t=>t.id===id);return sum+(tile?.mortgaged?0:(tile?.price||0)*(1+(tile?.level||0)*0.5));},0)})).sort((a,b)=>b.netWorth-a.netWorth)).map((p,i)=><div className="player-row" key={p.userId}><b>#{p.rank || i+1} · {p.name}</b><strong>${money(p.netWorth)}</strong></div>)}</section>}
+      {room.state.phase === "finished" && <section className="panel final-standings"><p className="eyebrow">MATCH COMPLETE</p><h2>{players.find(p => p.userId === room.state.winnerId)?.name || "Winner"} takes the empire</h2>{(room.state.finalStandings || players.filter(p => !p.bankrupt).map(p => ({ userId:p.userId, name:p.name, netWorth:p.cash-(p.loans||0)+p.properties.reduce((sum,id)=>{const tile=room.state.tiles.find(t=>t.id===id);return sum+(tile?.mortgaged?0:(tile?.price||0)*(1+(tile?.level||0)*0.5));},0)})).sort((a,b)=>b.netWorth-a.netWorth)).map((p,i)=><div className="player-row" key={p.userId}><b>#{p.rank || i+1} · {p.name}</b><strong>${money(p.netWorth)}</strong></div>)}<div className="end-actions"><button className="primary" disabled={busy} onClick={createRoom}>New game</button><button className="secondary" onClick={toLobby}>🏠 Lobby</button></div></section>}
       <section className="game-layout" ref={boardRef}>
-        <div className="board-wrap"><div className="board-grid">{room.state.tiles.map((tile, i) => { const [row, col] = tilePosition(i); const owner = tileOwner(tile); const activeHere = players.filter(p => p.position === i); return <button key={tile.id} className={"tile tile-" + tile.type + (selected === i ? " selected" : "") + (owner ? " owned" : "")} style={{ gridRow: row, gridColumn: col, "--tile-accent": GROUP_COLORS[tile.group] || "#8aa0c0" }} title={tile.name} aria-label={tile.name} onClick={() => setSelected(i)}><span className="tile-index">{String(i + 1).padStart(2, "0")}</span><span className="tile-short" aria-hidden="true">{TILE_ICONS[tile.type] || shortName(tile.name)}</span>{TILE_ICONS[tile.type] && <span className="tile-icon" aria-hidden="true">{TILE_ICONS[tile.type]}</span>}<b>{tile.name}</b>{tile.price ? <small>${money(tile.price)}</small> : tile.amount ? <small>Pay ${money(tile.amount)}</small> : null}{owner && <em>{owner.name}</em>}{tile.level > 0 && <i>LV {tile.level}</i>}{activeHere.length > 0 && <span className="tokens">{activeHere.map(p => { const seat = players.findIndex(x => String(x.userId) === String(p.userId)); return <span key={p.userId} title={p.name} className={"token token-" + (seat % 4)} data-seat={seat}>{p.name.slice(0, 1).toUpperCase()}</span>; })}</span>}</button>; })}<div className="board-center">
+        <div className="board-wrap"><div className="board-grid">{room.state.tiles.map((tile, i) => { const [row, col] = tilePosition(i); const owner = tileOwner(tile); const activeHere = players.filter(p => p.position === i); return <button key={tile.id} className={"tile tile-" + tile.type + (selected === i ? " selected" : "") + (owner ? " owned" : "") + (tile.mortgaged ? " mortgaged" : "")} style={{ gridRow: row, gridColumn: col, "--tile-accent": GROUP_COLORS[tile.group] || "#8aa0c0" }} title={tile.name} aria-label={tile.mortgaged ? tile.name + ", mortgaged" : tile.name} onClick={() => setSelected(i)}><span className="tile-index">{String(i + 1).padStart(2, "0")}</span><span className="tile-short" aria-hidden="true">{TILE_ICONS[tile.type] || shortName(tile.name)}</span>{TILE_ICONS[tile.type] && <span className="tile-icon" aria-hidden="true">{TILE_ICONS[tile.type]}</span>}<b>{tile.name}</b>{tile.price ? <small>${money(tile.price)}</small> : tile.amount ? <small>Pay ${money(tile.amount)}</small> : null}{owner && <em>{owner.name}</em>}{tile.level > 0 && <i>LV {tile.level}</i>}{tile.mortgaged && <span className="mortgage-tag">M</span>}{activeHere.length > 0 && <span className="tokens">{activeHere.map(p => { const seat = players.findIndex(x => String(x.userId) === String(p.userId)); return <span key={p.userId} title={p.name} className={"token token-" + (seat % 4)} data-seat={seat}>{p.name.slice(0, 1).toUpperCase()}</span>; })}</span>}</button>; })}<div className="board-center">
               {wide && sidebar}
               <div className="center-cards-row">
                 <div className="center-card chance-card">
@@ -361,12 +397,15 @@ export default function App() {
                   {(() => { const focus = selectedTile || room.state.tiles[(me || current)?.position ?? 0]; return focus ? <p className="center-focus"><b>{focus.name}</b>{focus.price ? " · $" + money(focus.price) : focus.amount ? " · Pay $" + money(focus.amount) : ""}</p> : null; })()}
                   <div className="center-turn">
                     <b>{room.state.phase === "finished" ? "Final standings" : room.state.phase === "waiting" ? "Waiting for player..." : (current?.name || "Player")}</b>
-                    {room.state.phase === "waiting" && <small>Tap to invite or start the game</small>}
+                    {room.state.phase === "waiting" && <small>Share the invite or add an AI</small>}
+                    {secondsLeft !== null && <small className={"turn-timer" + (secondsLeft <= 10 ? " urgent" : "")} role="timer">⏱ {secondsLeft}s · {shortOfCash ? "raise cash or the bank sells" : "then the turn passes"}</small>}
                   </div>
-                  {myTurn && room.state.phase === "playing" && !me?.hasRolled && !me?.pendingDebt && <button className="primary roll-button" disabled={busy} onClick={() => game("roll")}>Roll dice</button>}
-                  {myTurn && me?.hasRolled && !me?.pendingDebt && <button className="secondary roll-button" disabled={busy} onClick={() => game("end-turn")}>Not Interested</button>}
+                  {forceSell && !finished && <p className="force-sell" role="alert">⚠ Your next roll sells {forceSell.tileName}. Repay loan to keep it.</p>}
+                  {finished && <div className="end-actions"><button className="primary" disabled={busy} onClick={createRoom}>New game</button><button className="secondary" onClick={toLobby}>🏠 Lobby</button></div>}
+                  {myTurn && room.state.phase === "playing" && !me?.hasRolled && !me?.pendingDebt && <button className="primary roll-button" disabled={busy} onClick={rollNow}>Roll dice</button>}
+                  {myTurn && me?.hasRolled && !me?.pendingDebt && <button className="secondary roll-button" disabled={busy} onClick={() => game("end-turn")}>End Turn</button>}
                   {myTurn && me?.pendingDebt && <button className="primary roll-button" disabled={busy || me.cash < me.pendingDebt.amount} onClick={() => game("debt/settle")}>Pay now ${money(me.pendingDebt.amount)}</button>}
-                  {me?.loans > 0 && <button className="secondary roll-button" disabled={busy || me.cash <= 0} onClick={() => game("loan/repay", { amount: me.loans })}>Pay loan now ${money(me.loans)}</button>}
+                  {!finished && me?.loans > 0 && <button className="secondary roll-button" disabled={busy || me.cash <= 0} onClick={() => game("loan/repay", { amount: me.loans })}>Pay loan now ${money(me.loans)}</button>}
                   {compact && <div className="compact-actions">
                     {(() => { const here = room.state.tiles[me?.position ?? -1]; return myTurn && room.state.phase === "playing" && here && !here.ownerId && here.purchaseAvailable !== false && ["property","transport","utility"].includes(here.type) ? <button className="primary" disabled={busy} onClick={() => game("purchase", { tileId: here.id })}>Buy {here.name} ${money(here.price)}</button> : null; })()}
                     <button className="secondary" onClick={() => setMenuOpen(true)}>☰ Menu</button>
@@ -389,7 +428,7 @@ export default function App() {
         {compact && menuOpen && <div className="drawer-backdrop" onClick={() => setMenuOpen(false)}><div className="drawer" onClick={e => e.stopPropagation()}><button className="secondary" onClick={() => setMenuOpen(false)}>✕ Close</button>{sidebar}</div></div>}
       </section>
       <div className={chatOpen ? "chat-dock open" : "chat-dock"}><section className="panel chat-panel"><div className="section-head"><div><p className="eyebrow">LIVE ROOM CHAT</p><h3>Talk with the table</h3></div><span className="seat-count">{chatMessages.length}/100</span></div><div className="chat-feed">{chatMessages.length ? chatMessages.filter(m=>!blocked.includes(String(m.userId))).slice(-30).map(message=><div className={String(message.userId)===String(me?.userId)?"chat-message own":"chat-message"} key={message.id}><b>{message.username}</b><span>{message.message}</span><small>{new Date(message.createdAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</small>{String(message.userId)!==String(me?.userId)&&<small><button type="button" className="text-button" onClick={()=>reportMessage(message.id)}>Report</button> <button type="button" className="text-button" onClick={()=>saveBlocked([...blocked,String(message.userId)])}>Block</button></small>}</div>) : <p className="muted">Room chat is ready. Say hello to the players.</p>}</div>{blocked.length>0&&<button type="button" className="text-button" onClick={()=>saveBlocked([])}>Unblock all ({blocked.length})</button>}<div className="reaction-bar">{["👏","🔥","🎲","💰","😮","👍"].map(reaction=><button type="button" key={reaction} onClick={()=>sendReaction(reaction)}>{reaction}</button>)}</div>{chatReactions.slice(-3).map((reaction,index)=><span className="reaction-pop" key={reaction.userId+reaction.createdAt+index}>{reaction.reaction} {reaction.username}</span>)}<form className="chat-compose" onSubmit={sendChat}><input maxLength={280} value={chatInput} onChange={e=>setChatInput(e.target.value)} placeholder="Message your room (280 characters max)"/><button className="primary" disabled={!chatInput.trim()}>Send</button></form></section><button type="button" className="chat-toggle" aria-label={chatOpen ? "Close chat" : "Open chat"} aria-expanded={chatOpen} onClick={() => setChatOpen(o => !o)}>{chatOpen ? "✕" : <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>}</button></div>
-      <section className="panel asset-strip"><div><p className="eyebrow">PROPERTY PORTFOLIO</p><h3>City assets across the board</h3></div><div className="asset-list">{owned.length ? owned.map(t => <span key={t.id}>{t.name}<b>${money(t.price)}</b></span>) : <p className="muted">No cities purchased yet. Roll the dice and claim your first property.</p>}</div></section>
+      <section className="panel asset-strip"><div><p className="eyebrow">PROPERTY PORTFOLIO</p><h3>City assets across the board</h3></div><div className="asset-list">{owned.length ? owned.map(t => <span key={t.id}>{t.name}{t.mortgaged ? " (mortgaged)" : ""}<b>${money(t.price)}</b></span>) : <p className="muted">No cities purchased yet. Roll the dice and claim your first property.</p>}</div></section>
 
       <section className="panel rules-strip">
         <div className="rules-grid">
@@ -446,10 +485,10 @@ export default function App() {
         </div>
         <div className="mab-actions">
           {myTurn && !me?.hasRolled && !me?.pendingDebt && (
-            <button className="primary" disabled={busy} onClick={() => game("roll")}>Roll dice</button>
+            <button className="primary" disabled={busy} onClick={rollNow}>Roll dice</button>
           )}
           {myTurn && me?.hasRolled && !me?.pendingDebt && (
-            <button className="secondary" disabled={busy} onClick={() => game("end-turn")}>Not Interested</button>
+            <button className="secondary" disabled={busy} onClick={() => game("end-turn")}>End Turn</button>
           )}
           {myTurn && selectedTile && selectedTile.purchaseAvailable !== false && !selectedTile.ownerId && ["property","transport","utility"].includes(selectedTile.type) && me?.position === selected && (
             <button className="primary" disabled={busy} onClick={() => game("purchase", { tileId: selectedTile.id })}>Buy ${money(selectedTile.price)}</button>
@@ -460,6 +499,7 @@ export default function App() {
         </div>
       </div>
     ) : null}
+    {ask && <div className="jail-overlay"><div className="jail-popup" role="alertdialog" aria-modal="true" aria-labelledby="ask-title"><h2 id="ask-title">{ask.title}</h2><p>{ask.text}</p><div className="end-actions"><button className="secondary" autoFocus onClick={() => setAsk(null)}>Cancel</button><button className="danger" disabled={busy} onClick={() => { setAsk(null); ask.run(); }}>{ask.yes}</button></div></div></div>}
     {jailPopup && <div className="jail-overlay"><div className="jail-popup" role="alertdialog" aria-modal="true" aria-labelledby="jail-title"><h2 id="jail-title">🔒 You are in jail</h2><p>{"Tap Pay now to pay the $" + money(jailPopup.amount) + " fine."}</p><button className="primary" autoFocus onClick={() => setJailPopup(null)}>OK</button></div></div>}
       {notice && <div className="toast" role="status">{notice}<button onClick={() => setNotice("")}>×</button></div>}
     <footer>© PROMPT FOUNDRY · A strategy game of cities, deals and ambition.</footer>

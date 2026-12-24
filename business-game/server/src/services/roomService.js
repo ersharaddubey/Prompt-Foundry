@@ -2,14 +2,20 @@ import crypto from "node:crypto";
 import mongoose from "mongoose";
 import Room from "../models/Room.js";
 import User from "../models/User.js";
-import { newGameState, score } from "../game/engine.js";
+import { newGameState, score, currentPlayer } from "../game/engine.js";
+import { runAiTurn } from "../game/ai.js";
 const expires = () => new Date(Date.now() + Number(process.env.ROOM_TTL_DAYS || 30) * 86400000);
 const code = () => crypto.randomBytes(3).toString("hex").toUpperCase();
-const removePlayer = (state, userId) => {
+export const removePlayer = (state, userId) => {
   const leavingId = String(userId);
   state.players = state.players || [];
   state.tiles = state.tiles || [];
-  const currentId = state.players[state.turnIndex % Math.max(state.players.length, 1)]?.userId;
+  // turnIndex counts only players who are still in (not bankrupt).
+  const inBefore = state.players.filter(p => !p.bankrupt);
+  const turn = inBefore.length ? state.turnIndex % inBefore.length : 0;
+  const order = [...inBefore.slice(turn), ...inBefore.slice(0, turn)];
+  const currentId = order.find(p => String(p.userId) !== leavingId)?.userId;
+  if (String(inBefore[turn]?.userId) === leavingId) { state.turnDeadline = null; state.pendingPurchaseTileId = null; }
   state.players = state.players.filter(p => String(p.userId) !== leavingId);
   state.tiles = state.tiles.map(t => String(t.ownerId) === leavingId
     ? { ...t, ownerId: null, level: 0, mortgaged: false }
@@ -27,7 +33,7 @@ const removePlayer = (state, userId) => {
     }
   }
   state.trades = (state.trades || []).filter(t => String(t.fromUserId) !== leavingId && String(t.toUserId) !== leavingId);
-  const nextIndex = state.players.findIndex(p => String(p.userId) === String(currentId));
+  const nextIndex = state.players.filter(p => !p.bankrupt).findIndex(p => String(p.userId) === String(currentId));
   state.turnIndex = nextIndex >= 0 ? nextIndex : 0;
   if (state.players.length <= 1) {
     state.phase = "finished";
@@ -73,11 +79,18 @@ export async function quitAndClone(id, userId) {
       const survivors = active.filter(m => String(m.userId) !== String(userId));
       parent.lastActivityAt = new Date(); parent.expiresAt = expires(); parent.version++;
       if (!survivors.length) { await parent.save({ session }); return; }
+      quitter.status = "left";
+      // Only AI left: nothing to continue, and leaving must not count as a win.
+      if (!survivors.some(m => m.kind === "human")) { parent.status = "archived"; await parent.save({ session }); return; }
       const childState = JSON.parse(JSON.stringify(parent.state));
-      for (const member of survivors) { member.status = "left"; removePlayer(parent.state, String(member.userId)); }
+      for (const member of survivors) member.status = "left";
       removePlayer(childState, String(userId));
-      parent.status = parent.state.phase === "finished" ? "finished" : "active";
-      parent.markModified("state");
+      // If an AI is now on turn, let it play so the table does not get stuck.
+      for (let i = 0; i < 8 && childState.phase === "playing" && currentPlayer(childState)?.isAI; i++) {
+        const bot = currentPlayer(childState);
+        runAiTurn(childState, bot.userId, bot.aiDifficulty);
+      }
+      parent.status = "archived";
       await parent.save({ session });
       child = new Room({
         roomCode: code(), matchId: parent.matchId, board: parent.board, mode: parent.mode, matchLength: parent.matchLength, status: childState.phase === "finished" ? "finished" : "active",

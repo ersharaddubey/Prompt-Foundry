@@ -7,6 +7,7 @@ import crypto from 'crypto';
 import mongoose from 'mongoose';
 import GeneratedImage from '../models/GeneratedImage.js';
 import Story from '../models/Story.js';
+import { REASONS, REPORT_LIMIT } from '../lib/report.js';
 import User from '../models/User.js';
 import { protect } from '../middleware/auth.js';
 import { followingIds, followerIds, blockedIds } from '../lib/follow.js';
@@ -147,6 +148,9 @@ async function cleanupDueStories(limit = 10) {
   for (const story of due) await removeStorySafely(story);
 }
 
+// A reported Story is hidden from the reporter at once, and from everyone after REPORT_LIMIT reports.
+const unreported = (userId) => ({ 'reports.user': { $ne: userId }, openReports: { $not: { $gte: REPORT_LIMIT } } });
+
 // Who may see a Story:
 // - the owner always sees their own;
 // - 'public' Stories are visible to everyone (followers or not), except across a block;
@@ -157,8 +161,8 @@ async function storyVisibility(userId) {
   return {
     $or: [
       { owner: userId },
-      { audience: 'public', owner: notBlocked },
-      { audience: 'selected', eligibleViewerIds: userId, owner: blocked.length ? { $in: following, $nin: blocked } : { $in: following } },
+      { audience: 'public', owner: notBlocked, ...unreported(userId) },
+      { audience: 'selected', eligibleViewerIds: userId, owner: blocked.length ? { $in: following, $nin: blocked } : { $in: following }, ...unreported(userId) },
     ],
   };
 }
@@ -180,7 +184,7 @@ router.get('/', protect, async (req, res) => {
     // owners get counts only, everyone else only their own liked/seen state.
     const items = rows.filter((r) => r.owner && (!r.owner.isBlocked || String(r.owner._id) === me)).map((r) => {
       const { isBlocked, ...owner } = r.owner;
-      const { viewedBy = [], likedBy = [], eligibleViewerIds, ...story } = r;
+      const { viewedBy = [], likedBy = [], eligibleViewerIds, reports, openReports, ...story } = r;
       const mine = String(owner._id) === me;
       const seen = mine || viewedBy.some((id) => String(id) === me);
       const base = { ...story, owner, isFollowing: mine || followed.has(String(owner._id)), seen };
@@ -232,6 +236,22 @@ router.post('/:id/like', protect, async (req, res) => {
     await Story.updateOne({ _id: story._id }, liked ? { $addToSet: { likedBy: req.user._id } } : { $pull: { likedBy: req.user._id } });
     res.json({ liked });
   } catch (error) { res.status(500).json({ message: 'Could not update like.' }); }
+});
+
+// Report someone else's Story.
+router.post('/:id/report', protect, async (req, res) => {
+  try {
+    const reason = String(req.body?.reason || '');
+    if (!validId(req.params.id) || !REASONS.includes(reason)) return res.status(400).json({ message: 'Invalid report.' });
+    const story = await Story.findOne({ _id: req.params.id, ...(await storyVisibility(req.user._id)) }).select('owner');
+    if (!story) return res.status(404).json({ message: 'Story is no longer available.' });
+    if (String(story.owner) === String(req.user._id)) return res.status(400).json({ message: 'You cannot report your own Story.' });
+    await Story.updateOne(
+      { _id: story._id, 'reports.user': { $ne: req.user._id } },
+      { $push: { reports: { user: req.user._id, reason } }, $inc: { openReports: 1 } },
+    );
+    res.json({ message: 'Report submitted for review.' });
+  } catch (error) { res.status(500).json({ message: 'Could not report Story.' }); }
 });
 
 // Owner only: who viewed / liked this Story, and whether I already follow them.
