@@ -4,6 +4,7 @@ import api, { setUnauthorizedHandler } from '../api/client';
 import { Alert, AppState } from 'react-native';
 import { installReferralCode, markInstallUsed } from '../utils/referral';
 import { clearUserCache } from '../utils/cache';
+import { BUSINESS_GAME_API_URL } from '../constants/businessGame';
 import { unregisterPush } from '../utils/pushNotifications';
 
 const AuthContext = createContext(null);
@@ -99,6 +100,13 @@ export function AuthProvider({ children }) {
   };
 
   const deleteAccount = async () => {
+    // Game data first: it needs the main token to still be valid.
+    const token = await SecureStore.getItemAsync('token');
+    const res = await fetch(`${BUSINESS_GAME_API_URL}/auth/app-account`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error('Game data delete nahi hua. Thodi der baad try karein.');
     await api.delete('/auth/account');
     setUser(null);
     clearUserCache();

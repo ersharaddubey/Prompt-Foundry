@@ -13,8 +13,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ScreenOrientation from 'expo-screen-orientation';
+import * as SecureStore from 'expo-secure-store';
+import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
-import { BUSINESS_GAME_URL } from '../constants/businessGame';
+import { BUSINESS_GAME_URL, BUSINESS_GAME_API_URL } from '../constants/businessGame';
 import GAME_HTML from '../game/gameHtml';
 
 /**
@@ -29,8 +31,39 @@ export default function BusinessGameScreen() {
   const [error, setError] = useState(null);
   const [webKey, setWebKey] = useState(0);
 
-  // baseUrl server ka origin hai, taaki API, socket aur login storage waise hi chalein.
-  const source = useMemo(() => ({ html: GAME_HTML, baseUrl: `${BUSINESS_GAME_URL}/` }), []);
+  const { user } = useAuth();
+  const [gameToken, setGameToken] = useState(null);
+
+  // Single login: exchange the app's login for a game session.
+  useEffect(() => {
+    if (!user?._id) return undefined;
+    let cancelled = false;
+    setGameToken(null);
+    setError(null);
+    (async () => {
+      try {
+        const res = await fetch(`${BUSINESS_GAME_API_URL}/auth/app-login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: await SecureStore.getItemAsync('token') }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.token) throw new Error(data.message || `HTTP ${res.status}`);
+        if (!cancelled) setGameToken(data.token);
+      } catch (e) {
+        if (!cancelled) setError(e.message || 'Network error');
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [user?._id, webKey]);
+
+  // baseUrl server ka origin hai, taaki API aur socket waise hi chalein.
+  // Session is written before the game starts; its own login form stays hidden.
+  const source = useMemo(() => {
+    const boot = `<script>localStorage.setItem('ce-token',${JSON.stringify(gameToken)})</script>`
+      + '<style>.auth-card,.top-user .text-button{display:none!important}</style>';
+    return { html: GAME_HTML.replace('<head>', () => `<head>${boot}`), baseUrl: `${BUSINESS_GAME_URL}/` };
+  }, [gameToken]);
 
   // Landscape only while Business Game is open (APK / device).
   useFocusEffect(
@@ -85,7 +118,14 @@ export default function BusinessGameScreen() {
         </TouchableOpacity>
       </View>
 
-      {error ? (
+      {!user ? (
+        <View style={styles.center}>
+          <Text style={styles.errorTitle}>Game khelne ke liye login karein</Text>
+          <TouchableOpacity style={styles.retryBtn} onPress={() => router.push('/login')}>
+            <Text style={styles.retryText}>Login</Text>
+          </TouchableOpacity>
+        </View>
+      ) : error ? (
         <View style={styles.center}>
           <Ionicons name="cloud-offline-outline" size={40} color={COLORS.muted} />
           <Text style={styles.errorTitle}>Game load nahi hua</Text>
@@ -93,6 +133,10 @@ export default function BusinessGameScreen() {
           <TouchableOpacity style={styles.retryBtn} onPress={reload}>
             <Text style={styles.retryText}>Retry</Text>
           </TouchableOpacity>
+        </View>
+      ) : !gameToken ? (
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
         </View>
       ) : (
         <View style={styles.webWrap}>
