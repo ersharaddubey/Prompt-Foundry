@@ -1,4 +1,4 @@
-import { roll, buy, build, playCard, finishTurn, score, takeLoan, mortgage, settleDebt, declareBankruptcy } from "./engine.js";
+import { roll, buy, build, playCard, finishTurn, score, takeLoan, mortgage, settleDebt, declareBankruptcy, currentPlayer } from "./engine.js";
 
 const SETTINGS = {
   easy: { reserve: 1800, buyChance: 0.45, buildReserve: 5000 },
@@ -34,7 +34,7 @@ export function runAiTurn(state, userId, difficulty = "medium") {
   const rules = SETTINGS[level];
   const player = state.players.find(p => p.userId === String(userId));
   if (!player || !player.isAI || player.bankrupt) throw new Error("AI player is unavailable");
-  if (state.players[state.turnIndex]?.userId !== player.userId) throw new Error("It is not the AI turn");
+  if (currentPlayer(state)?.userId !== player.userId) throw new Error("It is not the AI turn");
 
   const events = [];
   if (!resolveAiDebt(state, player, events)) return events;

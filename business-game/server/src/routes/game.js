@@ -2,7 +2,7 @@ import { Router } from "express";
 import { auth } from "../middleware/auth.js";
 import Room from "../models/Room.js";
 import User from "../models/User.js";
-import { roll,buy,passPurchase,build,playCard,finishTurn,score,mortgage,redeemMortgage,takeLoan,repayLoan,startAuction,bidAuction,closeAuction,proposeTrade,respondTrade,settleDebt,declareBankruptcy,enforceTurnDeadline,acceptLoanOffer } from "../game/engine.js";
+import { roll,buy,passPurchase,build,playCard,finishTurn,score,mortgage,redeemMortgage,takeLoan,repayLoan,startAuction,bidAuction,closeAuction,proposeTrade,respondTrade,settleDebt,declareBankruptcy,enforceTurnDeadline,acceptLoanOffer,currentPlayer } from "../game/engine.js";
 import { saveRoom } from "../services/roomService.js";
 import { runAiTurn } from "../game/ai.js";
 const r=Router();r.use(auth);
@@ -19,8 +19,8 @@ function recordActionReceipt(room,id,action,userId){
  if(room.state.actionReceipts.length>100)room.state.actionReceipts=room.state.actionReceipts.slice(-100);
 }
 function runAiUntilHuman(room,aiEvents){
- for(let i=0;i<8&&room.state.phase==="playing"&&room.state.players[room.state.turnIndex]?.isAI;i++){
-  const bot=room.state.players[room.state.turnIndex];
+ for(let i=0;i<8&&room.state.phase==="playing"&&currentPlayer(room.state)?.isAI;i++){
+  const bot=currentPlayer(room.state);
   aiEvents.push(...runAiTurn(room.state,bot.userId,bot.aiDifficulty));
  }
 }
