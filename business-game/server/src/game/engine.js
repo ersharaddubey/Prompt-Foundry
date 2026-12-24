@@ -16,20 +16,49 @@ function openDecisionWindow(s, purchaseTileId = null) {
   s.pendingPurchaseTileId = purchaseTileId || null;
 }
 
-export const newGameState = (board, members, matchLength = "classic") => ({
-  boardKey: typeof board === "string" ? board : board?.key || "india",
-  matchLength,
-  phase: members?.length >= 2 ? "playing" : "waiting",
-  turnIndex: 0,
-  tiles: (typeof board === "object" && board?.tiles) ? board.tiles.map((t,i)=>({...t,position:i,ownerId:null,level:0,mortgaged:false})) : (BOARDS[board]?.tiles||BOARDS.india.tiles).map((t,i)=>({...t,position:i,ownerId:null,level:0,mortgaged:false})),
-  players: (members||[]).map(m=>({userId:m.userId||m._id,name:m.username||m.name||"Player",cash:START_CASH,position:0,properties:[],loans:0,bankrupt:false,isAI:!!m.isAI,hasRolled:false})),
-  dice: null,
-  tradeOffers: [],
-  auction: null,
-  round: 1,
-  turnDeadline: null,
-  pendingPurchaseTileId: null
-});
+function normalizeTiles(source) {
+  const list = Array.isArray(source) ? source : (source?.tiles || BOARDS.india);
+  return list.map((t, i) => ({
+    ...t,
+    position: typeof t.position === "number" ? t.position : i,
+    ownerId: t.ownerId ?? null,
+    level: t.level ?? 0,
+    mortgaged: t.mortgaged ?? false
+  }));
+}
+
+export const newGameState = (board, members, matchLength = "classic") => {
+  const boardKey = typeof board === "string" ? board : board?.key || "india";
+  const tileSource =
+    typeof board === "object" && (Array.isArray(board) || board?.tiles)
+      ? board
+      : (BOARDS[boardKey] || BOARDS.india);
+
+  return {
+    boardKey,
+    matchLength,
+    phase: members?.length >= 2 ? "playing" : "waiting",
+    turnIndex: 0,
+    tiles: normalizeTiles(tileSource),
+    players: (members || []).map(m => ({
+      userId: m.userId || m._id,
+      name: m.username || m.displayName || m.name || "Player",
+      cash: START_CASH,
+      position: 0,
+      properties: [],
+      loans: 0,
+      bankrupt: false,
+      isAI: !!m.isAI || m.kind === "ai",
+      hasRolled: false
+    })),
+    dice: null,
+    tradeOffers: [],
+    auction: null,
+    round: 1,
+    turnDeadline: null,
+    pendingPurchaseTileId: null
+  };
+};
 
 export const rollDice = () => [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
 
