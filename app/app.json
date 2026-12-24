@@ -9,7 +9,7 @@
     "android": {
       "package": "com.promptfoundry.app",
       "googleServicesFile": "./google-services.json",
-      "versionCode": 63,
+      "versionCode": 64,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0E1114"
