@@ -266,7 +266,7 @@ export default function App() {
         <aside className="game-sidebar">
           <section className="panel balance-panel">
             <div className="bank-total">
-              <span className="bank-label">🪙 YOUR BALANCE</span>
+              <span className="bank-label">YOUR BALANCE</span>
               <b>${money(me?.cash || 0)}</b>
             </div>
             <div className="bank-stats">
