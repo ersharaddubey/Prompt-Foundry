@@ -100,13 +100,12 @@ export function AuthProvider({ children }) {
   };
 
   const deleteAccount = async () => {
-    // Game data first: it needs the main token to still be valid.
+    // Best effort: the main server also removes game data and retries if this fails.
     const token = await SecureStore.getItemAsync('token');
-    const res = await fetch(`${BUSINESS_GAME_API_URL}/auth/app-account`, {
+    await fetch(`${BUSINESS_GAME_API_URL}/auth/app-account`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!res.ok) throw new Error('Game data delete nahi hua. Thodi der baad try karein.');
+    }).catch(() => {});
     await api.delete('/auth/account');
     setUser(null);
     clearUserCache();

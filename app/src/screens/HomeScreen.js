@@ -258,6 +258,14 @@ export default function HomeScreen() {
         )}
       </View>
 
+      <TouchableOpacity
+        onPress={() => router.push('/business-game')}
+        style={{ marginHorizontal: 16, marginBottom: 12, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: '#2F363E', backgroundColor: '#1A1F24' }}
+      >
+        <Text style={{ color: '#F2F4F5', fontSize: 16, fontWeight: '800' }}>🎲 Business Game</Text>
+        <Text style={{ color: '#98A1AB', fontSize: 12, marginTop: 4 }}>Property khareedo aur dosto ke saath khelo</Text>
+      </TouchableOpacity>
+
       <View style={styles.storiesSection}>
         <View style={styles.storiesHeading}>
           <Text style={styles.storiesTitle}>Stories</Text>

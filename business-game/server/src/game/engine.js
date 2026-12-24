@@ -305,7 +305,10 @@ export function enforceTurnDeadline(s) {
 export function build(s,userId,tileId,type="house") {
   const me = s.players.find(p => String(p.userId) === String(userId));
   const tile = s.tiles.find(t => t.id === tileId);
-  if (!me || !tile || String(tile.ownerId) !== String(userId)) throw new Error("Cannot build");
+  if (!me || me.bankrupt || !tile || String(tile.ownerId) !== String(userId)) throw new Error("Cannot build");
+  if (s.phase !== "playing" || String(currentPlayer(s).userId) !== String(userId)) throw new Error("Not your turn");
+  if (tile.type !== "property" || tile.mortgaged) throw new Error("Cannot build here");
+  if (me.pendingDebt) throw new Error("Settle your debt first");
   const cost = 2000;
   if (me.cash < cost) throw new Error("No cash");
   if ((tile.level||0) >= 4) throw new Error("Max");

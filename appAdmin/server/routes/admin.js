@@ -1,3 +1,4 @@
+import AiReport from '../models/AiReport.js';
 import express from 'express';
 import User from '../models/User.js';
 import Story from '../models/Story.js';
@@ -66,5 +67,13 @@ router.get('/banners', wrap(async (_req, res) => res.json(await Banner.find().so
 // Includes hidden categories, so they can be shown again.
 router.get('/categories', wrap(async (_req, res) => res.json(await Category.find().sort({ order: 1, name: 1 }))));
 
+
+router.get('/ai-reports', async (_req, res) => {
+  try {
+    res.json({ items: await AiReport.find().sort({ createdAt: -1 }).limit(200).populate('user', 'name email').lean() });
+  } catch (error) {
+    res.status(500).json({ message: 'Could not load reports.' });
+  }
+});
 
 export default router;

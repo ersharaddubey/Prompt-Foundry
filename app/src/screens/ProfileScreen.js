@@ -12,7 +12,7 @@ import { loadProgress } from '../utils/doorProgress';
 import api from '../api/client';
 import { CHALLENGE_LANGUAGES, useChallengeLang } from '../utils/challengeLang';
 import { getCached, setCached, userKey } from '../utils/cache';
-import { COLORS, API_URL } from '../constants/config';
+import { COLORS, API_URL, SHORT_BASE } from '../constants/config';
 import { companionForLevel } from '../constants/profileCompanions';
 import { referralLink, PLAY_URL } from '../utils/referral';
 import { shareText } from '../utils/share';
@@ -446,6 +446,9 @@ export default function ProfileScreen() {
               <Text style={styles.deleteText}>Delete Profile</Text>
             </>
           )}
+        </TouchableOpacity>
+      <TouchableOpacity onPress={() => Linking.openURL(`${SHORT_BASE}/privacy.html`)} style={{ padding: 14, alignItems: 'center' }}>
+          <Text style={{ color: '#98A1AB', textDecorationLine: 'underline' }}>Privacy Policy</Text>
         </TouchableOpacity>
       </ScrollView>
 

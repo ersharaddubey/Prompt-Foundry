@@ -32,16 +32,16 @@ r.post("/app-login", async (req, res, next) => {
     res.json(token(await gameUser(await mainProfile(String(req.body?.token || "")))));
   } catch (e) { next(e); }
 });
-// Web version: same email and password as the app.
-for (const path of ["/login", "/register"]) {
-  r.post(path, async (req, res, next) => {
-    try {
-      const { username, email, password } = req.body || {};
-      const body = JSON.stringify({ name: username, email, password });
-      res.json(token(await gameUser(await mainApi("/auth" + path, { method: "POST", body }))));
-    } catch (e) { next(e); }
-  });
-}
+// Called by the main server after an account is deleted (app, admin, web or email request).
+r.delete("/internal/:mainUserId", async (req, res, next) => {
+  try {
+    const secret = process.env.GAME_SYNC_SECRET;
+    if (!secret || req.headers["x-sync-secret"] !== secret) return res.status(403).json({ message: "Forbidden" });
+    const email = String(req.body?.email || "").toLowerCase();
+    await User.deleteMany({ $or: [{ mainUserId: req.params.mainUserId }, ...(email ? [{ email, mainUserId: null }] : [])] });
+    res.json({ ok: true });
+  } catch (e) { next(e); }
+});
 // Called by the app before it deletes the main account.
 r.delete("/app-account", async (req, res, next) => {
   try {

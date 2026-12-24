@@ -272,6 +272,17 @@ export default function GenerateScreen() {
     setProviderPickerVisible(true);
   };
 
+  const reportImage = () => {
+    const send = (reason) => api.post('/generate/report', { imageUrl: result, reason })
+      .then(() => Alert.alert('Thanks', 'Report submitted for review.'))
+      .catch((e) => Alert.alert('Could not report', e.response?.data?.message || e.message));
+    Alert.alert('Report image', 'Why are you reporting this?', [
+      { text: 'Inappropriate', onPress: () => send('inappropriate') },
+      { text: 'Copyright', onPress: () => send('copyright') },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  };
+
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
@@ -370,6 +381,9 @@ export default function GenerateScreen() {
           <View style={styles.resultWrap}>
             <Text style={styles.resultTitle}>Your generated image</Text>
             <Image source={{ uri: result }} style={styles.resultImg} contentFit="contain" />
+            <TouchableOpacity onPress={reportImage} style={{ padding: 10, alignItems: 'center' }}>
+              <Text style={{ color: '#F0645F', fontWeight: '700' }}>Report this image</Text>
+            </TouchableOpacity>
             <TouchableOpacity style={styles.shareBtn} onPress={() => shareResult(result)}>
               <Text style={styles.shareBtnText}>Share image</Text>
             </TouchableOpacity>

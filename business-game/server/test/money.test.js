@@ -55,3 +55,15 @@ test("a big loan gets no free relief", () => {
   assert.equal(s.players[0].loanOffer, null);
   assert.equal(tile.mortgaged, true);
 });
+
+test("building needs your own turn and a normal property", () => {
+  const s = game(), tile = props(s)[0];
+  tile.ownerId = "b";
+  assert.throws(() => g.build(s, "b", tile.id), /turn/);
+  tile.ownerId = "a";
+  tile.mortgaged = true;
+  assert.throws(() => g.build(s, "a", tile.id), /here/);
+  tile.mortgaged = false;
+  g.build(s, "a", tile.id);
+  assert.equal(tile.level, 1);
+});

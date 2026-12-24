@@ -4,12 +4,24 @@ import ImageKit from 'imagekit';
 import crypto from 'crypto';
 import sharp from 'sharp';
 import GeneratedImage from '../models/GeneratedImage.js';
+import AiReport from '../models/AiReport.js';
 import Prompt from '../models/Prompt.js';
 import CommunityPost from '../models/CommunityPost.js';
 import { removeFile } from '../lib/media.js';
 import { protect } from '../middleware/auth.js';
 
 const router = express.Router();
+
+// Flag an AI-generated image. Admins read these at /api/admin/ai-reports.
+router.post('/report', protect, async (req, res) => {
+  try {
+    const { imageUrl, reason } = req.body || {};
+    await AiReport.create({ user: req.user._id, imageUrl: String(imageUrl || ''), reason });
+    res.status(201).json({ message: 'Report submitted for review.' });
+  } catch (error) {
+    res.status(400).json({ message: 'Could not submit the report.' });
+  }
+});
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 },

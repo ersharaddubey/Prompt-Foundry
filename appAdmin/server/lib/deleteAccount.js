@@ -6,6 +6,8 @@ import Story from '../models/Story.js';
 import CommunityPost from '../models/CommunityPost.js';
 import DevicePushToken from '../models/DevicePushToken.js';
 import Challenge from '../models/Challenge.js';
+import { queueGameDeletion, flushGameDeletions } from './gameSync.js';
+import AiReport from '../models/AiReport.js';
 import PromoCode from '../models/PromoCode.js';
 import FriendRequest from '../models/FriendRequest.js';
 import Follow from '../models/Follow.js';
@@ -24,7 +26,7 @@ async function inBatches(items, fn, size = 5) {
 
 export async function deleteAccountData(userId) {
   const [user, images, stories] = await Promise.all([
-    User.findById(userId).select('avatar').lean(),
+    User.findById(userId).select('avatar email').lean(),
     GeneratedImage.find({ user: userId, isCached: false }).select('imageUrl storagePath').lean(),
     Story.find({ owner: userId }).select('storageFileId').lean(),
   ]);
@@ -42,6 +44,7 @@ export async function deleteAccountData(userId) {
   await Promise.all([
     GeneratedImage.deleteMany({ user: userId, isCached: false }),
     GenerationJob.deleteMany({ user: userId }),
+    AiReport.deleteMany({ user: userId }),
     Story.deleteMany({ owner: userId }),
     Story.updateMany({}, { $pull: { viewedBy: userId, likedBy: userId, eligibleViewerIds: userId } }),
     CommunityPost.deleteMany({ creator: userId }),
@@ -53,5 +56,7 @@ export async function deleteAccountData(userId) {
     Challenge.updateMany({ 'entries.user': userId }, { $pull: { entries: { user: userId } } }),
     PromoCode.updateMany({ usedBy: userId }, { $pull: { usedBy: userId } }),
   ]);
+  await queueGameDeletion(userId, user?.email);
   await User.findByIdAndDelete(userId);
+  await flushGameDeletions().catch((e) => console.error('Game sync failed:', e.message));
 }

@@ -142,10 +142,13 @@ io.on("connection", socket => {
 await connectDB();
 
 // Auto-advance timed-out human turns (30s decide window after roll).
+let sweeping = false;
 setInterval(async () => {
+  if (sweeping) return;
+  sweeping = true;
   try {
-    const rooms = await Room.find({ "state.phase": "playing", "state.turnDeadline": { $ne: null } }).limit(40);
-    for (const room of rooms) {
+    const rooms = Room.find({ "state.phase": "playing", "state.turnDeadline": { $ne: null, $lte: new Date().toISOString() } }).cursor();
+    for await (const room of rooms) {
       if (!enforceTurnDeadline(room.state)) continue;
       for (let i = 0; i < 8 && room.state.phase === "playing" && currentPlayer(room.state)?.isAI; i++) {
         const bot = currentPlayer(room.state);
@@ -156,6 +159,8 @@ setInterval(async () => {
     }
   } catch (err) {
     console.error("turn-deadline sweep failed", err.message);
+  } finally {
+    sweeping = false;
   }
 }, 4000);
 

@@ -1,3 +1,4 @@
+import { flushGameDeletions } from '../lib/gameSync.js';
 import express from 'express';
 import multer from 'multer';
 import axios from 'axios';
@@ -268,6 +269,7 @@ router.delete('/:id', protect, async (req, res) => {
 
 storyCronRouter.get('/stories-cleanup', cronOrAdmin, async (_req, res) => {
   try {
+    await flushGameDeletions().catch((e) => console.error('Game sync failed:', e.message));
     const due = await Story.find({ $or: [{ expiresAt: { $lte: new Date() } }, { cleanupPending: true }] }).sort({ expiresAt: 1 }).limit(100);
     let deleted = 0;
     let pending = 0;

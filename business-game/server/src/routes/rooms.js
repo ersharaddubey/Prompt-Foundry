@@ -1,3 +1,4 @@
+import ChatReport from "../models/ChatReport.js";
 import{Router}from"express";import mongoose from "mongoose";import {newGameState,score} from "../game/engine.js";import{auth}from"../middleware/auth.js";import Room from"../models/Room.js";import{createRoom,joinRoom,quitAndClone,resumeRoom}from"../services/roomService.js";const r=Router();r.use(auth);
 r.post("/",async(req,res,next)=>{try{res.status(201).json(await createRoom({board:req.body.board==="world"?"world":"india",mode:req.body.mode==="offline"?"offline":"online",matchLength:["quick","classic","empire"].includes(req.body.matchLength)?req.body.matchLength:"classic",user:req.user}));}catch(e){next(e);}});
 r.post("/:code/join",async(req,res,next)=>{try{const room=await joinRoom(req.params.code,req.user);req.app.get("io")?.to(String(room._id)).emit("room:state",room);res.json(room);}catch(e){next(e);}});
@@ -15,6 +16,15 @@ r.get("/history",async(req,res,next)=>{try{
  }));
  }catch(e){next(e);}});
 r.get("/:id",async(req,res,next)=>{try{const room=await Room.findById(req.params.id);if(!room)return res.status(404).json({message:"Room not found"});if(!room.members.some(m=>String(m.userId)===String(req.user._id)))return res.status(403).json({message:"Not a member"});res.json(room);}catch(e){next(e);}});
+r.post("/:id/chat/:messageId/report",async(req,res,next)=>{try{
+ const room=await Room.findById(req.params.id);
+ if(!room||!room.members.some(m=>String(m.userId)===String(req.user._id)))return res.status(404).json({message:"Room not found"});
+ const msg=(room.chat||[]).find(m=>m.id===req.params.messageId);
+ if(!msg)return res.status(404).json({message:"Message not found"});
+ const reporter=String(req.user._id);
+ await ChatReport.updateOne({reporter,messageId:msg.id},{roomId:String(room._id),userId:msg.userId,username:msg.username,message:msg.message},{upsert:true});
+ res.json({ok:true});
+ }catch(e){next(e);}});
 r.post("/:id/quit",async(req,res,next)=>{try{const p=await Room.findById(req.params.id);if(!p||!p.members.some(m=>String(m.userId)===String(req.user._id)&&m.status==="active"))return res.status(404).json({message:"Active membership not found"});const child=await quitAndClone(p._id,req.user._id);if(child){const io=req.app.get("io");for(const member of child.members)io?.to("user:"+String(member.userId)).emit("room:branch",child);}res.json({parentRoomId:p._id,childRoom:child,individualResume:true});}catch(e){next(e);}});
 r.post("/:id/ai-fill",async(req,res,next)=>{try{
  const room=await Room.findById(req.params.id);
