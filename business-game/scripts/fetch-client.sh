@@ -162,6 +162,36 @@ for name in ('style.css', 'board.css'):
     f = app_path.parent / name
     if name == 'board.css' and f.exists() and '/* rules one row */' not in f.read_text():
         f.write_text(f.read_text() + css_one_row)
+# Chat as a collapsible side box
+if 'chat-dock' not in app:
+    state = 'const [chatReactions, setChatReactions] = useState([]);'
+    assert state in app, 'chat state anchor not found'
+    app = app.replace(state, state + """
+  const [chatOpen, setChatOpen] = useState(() => window.matchMedia("(min-width: 1500px)").matches);
+  useEffect(() => {
+    const feed = document.querySelector(".chat-dock .chat-feed");
+    if (feed) feed.scrollTop = feed.scrollHeight;
+  }, [chatMessages, chatOpen, room?._id]);""", 1)
+    m = re.search(r'<section className="panel chat-panel">[\s\S]*?</section>', app)
+    assert m, 'chat panel not found'
+    dock = ('<div className={chatOpen ? "chat-dock open" : "chat-dock"}>' + m.group(0) +
+            '<button type="button" className="primary chat-toggle" aria-expanded={chatOpen} onClick={() => setChatOpen(o => !o)}>'
+            '{chatOpen ? "✕ Close chat" : `💬 Chat (${chatMessages.length})`}</button></div>')
+    app = app[:m.start()] + dock + app[m.end():]
+    app_path.write_text(app)
+chat_css = """
+/* chat dock */
+.chat-dock{position:fixed;right:16px;bottom:16px;z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.chat-dock .chat-panel{display:none;margin:0;width:min(320px,calc(100vw - 32px));max-height:min(620px,calc(100vh - 110px));overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.chat-dock.open .chat-panel{display:block}
+.chat-dock .chat-feed{max-height:300px;overflow-y:auto}
+.toast{right:auto;left:16px}
+@media(min-width:1100px){.app-shell:has(.chat-dock.open){padding-right:352px}}
+@media(max-width:900px){.chat-dock{bottom:calc(96px + env(safe-area-inset-bottom,0px));right:10px}.chat-dock .chat-panel{max-height:60vh}}
+"""
+board_css = app_path.parent / 'board.css'
+if board_css.exists() and '/* chat dock */' not in board_css.read_text():
+    board_css.write_text(board_css.read_text() + chat_css)
 print('patched rules UI')
 PY
   echo "==> Injected / refreshed rules-strip (player how-to)"
