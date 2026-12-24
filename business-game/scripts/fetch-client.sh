@@ -162,12 +162,12 @@ for name in ('style.css', 'board.css'):
     f = app_path.parent / name
     if name == 'board.css' and f.exists() and '/* rules one row */' not in f.read_text():
         f.write_text(f.read_text() + css_one_row)
-# Chat as a collapsible side box
+# Floating chat icon + single game header
 if 'chat-dock' not in app:
     state = 'const [chatReactions, setChatReactions] = useState([]);'
     assert state in app, 'chat state anchor not found'
     app = app.replace(state, state + """
-  const [chatOpen, setChatOpen] = useState(() => window.matchMedia("(min-width: 1500px)").matches);
+  const [chatOpen, setChatOpen] = useState(false);
   useEffect(() => {
     const feed = document.querySelector(".chat-dock .chat-feed");
     if (feed) feed.scrollTop = feed.scrollHeight;
@@ -175,19 +175,33 @@ if 'chat-dock' not in app:
     m = re.search(r'<section className="panel chat-panel">[\s\S]*?</section>', app)
     assert m, 'chat panel not found'
     dock = ('<div className={chatOpen ? "chat-dock open" : "chat-dock"}>' + m.group(0) +
-            '<button type="button" className="primary chat-toggle" aria-expanded={chatOpen} onClick={() => setChatOpen(o => !o)}>'
-            '{chatOpen ? "✕ Close chat" : `💬 Chat (${chatMessages.length})`}</button></div>')
+            '<button type="button" className="chat-toggle" aria-label={chatOpen ? "Close chat" : "Open chat"} aria-expanded={chatOpen} onClick={() => setChatOpen(o => !o)}>'
+            '{chatOpen ? "✕" : <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>}'
+            '</button></div>')
     app = app[:m.start()] + dock + app[m.end():]
+
+    start = app.find('<div className="game-heading">')
+    end = app.find('{room.state.phase === "finished" && <section', start)
+    top = app.find('<div className="top-user">')
+    assert -1 < top < start < end, 'header anchors not found'
+    heading = app[start:end].rstrip()
+    head = heading[len('<div className="game-heading">'):heading.index('<div className="turn-indicator">')].rstrip()
+    assert head.endswith('</div>'), 'unexpected heading markup'
+    app = app[:start] + app[end:]
+    app = app[:top] + '{room && <div className="header-room">' + head[:-len('</div>')] + '</div></div>}\n      ' + app[top:]
     app_path.write_text(app)
 chat_css = """
 /* chat dock */
-.chat-dock{position:fixed;right:16px;bottom:16px;z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
-.chat-dock .chat-panel{display:none;margin:0;width:min(320px,calc(100vw - 32px));max-height:min(620px,calc(100vh - 110px));overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.header-room{display:flex;flex:1;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;min-width:0;padding:0 12px}
+.header-room>div{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.header-room .eyebrow,.header-room .room-invite-actions{margin:0}
+.chat-dock{position:fixed;right:16px;bottom:16px;z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.chat-dock .chat-panel{display:none;margin:0;width:min(340px,calc(100vw - 32px));max-height:min(600px,calc(100vh - 110px));overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.55)}
 .chat-dock.open .chat-panel{display:block}
-.chat-dock .chat-feed{max-height:300px;overflow-y:auto}
+.chat-dock .chat-feed{max-height:280px;overflow-y:auto}
+.chat-toggle{width:56px;height:56px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;font-size:22px;cursor:pointer;background:#f2c14e;color:#101a33;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 .toast{right:auto;left:16px}
-@media(min-width:1100px){.app-shell:has(.chat-dock.open){padding-right:352px}}
-@media(max-width:900px){.chat-dock{bottom:calc(96px + env(safe-area-inset-bottom,0px));right:10px}.chat-dock .chat-panel{max-height:60vh}}
+@media(max-width:900px){.header-room{order:3;flex-basis:100%;padding:0}.topbar{flex-wrap:wrap}.chat-dock{bottom:calc(96px + env(safe-area-inset-bottom,0px));right:10px}.chat-dock .chat-panel{max-height:60vh}}
 """
 board_css = app_path.parent / 'board.css'
 if board_css.exists() and '/* chat dock */' not in board_css.read_text():
