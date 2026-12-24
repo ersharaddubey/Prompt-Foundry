@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { newGameState, roll, finishTurn, settleDebt, declareBankruptcy, currentPlayer } from "../src/game/engine.js";
+import { newGameState, roll, finishTurn, settleDebt, declareBankruptcy, currentPlayer, sellProperty } from "../src/game/engine.js";
 
 const setup = (ids = ["a", "b"]) => {
   const s = newGameState("india", ids.map(userId => ({ userId })));
@@ -41,4 +41,16 @@ test("bankruptcy passes the turn to the next player", () => {
   roll(s, "a", [0, tile.position]);
   declareBankruptcy(s, "a");
   assert.equal(currentPlayer(s).userId, "b");
+});
+
+test("selling a property raises the cash to settle a debt", () => {
+  const { s, tile, me } = setup();
+  const mine = s.tiles.filter(t => t.type === "property")[1];
+  mine.ownerId = "a";
+  me.cash = 0;
+  roll(s, "a", [0, tile.position]);
+  sellProperty(s, "a", mine.id);
+  settleDebt(s, "a");
+  assert.equal(me.pendingDebt, null);
+  assert.equal(mine.ownerId, null);
 });

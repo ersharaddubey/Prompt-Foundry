@@ -248,6 +248,17 @@ export function build(s,userId,tileId,type="house") {
   return s;
 }
 
+export function sellProperty(s, userId, tileId) {
+  const me = s.players.find(p => String(p.userId) === String(userId));
+  const tile = s.tiles.find(t => t.id === tileId);
+  if (!me || me.bankrupt || !tile || String(tile.ownerId) !== String(userId)) throw new Error("Cannot sell");
+  if (tile.mortgaged) throw new Error("Redeem the mortgage before selling");
+  const buildRefund = (tile.level || 0) * 1000;
+  releasePropertyToBank(s, tile, userId);
+  me.cash += buildRefund;
+  return s;
+}
+
 export function mortgage(s,userId,tileId) {
   const me = s.players.find(p => String(p.userId) === String(userId));
   const tile = s.tiles.find(t => t.id === tileId);

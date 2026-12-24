@@ -117,6 +117,14 @@ app = app.replace(
     '(room.state.lastDice && room.state.lastDice[0] ? room.state.lastDice : [null, null])',
     '(((room.state.lastDice || room.state.dice) && (room.state.lastDice || room.state.dice)[0]) ? (room.state.lastDice || room.state.dice) : [null, null])',
 )
+# Sell button + debt hint
+if 'game("sell"' not in app:
+    anchor = '{myTurn && selectedTile.ownerId === me?.userId && !selectedTile.level && !selectedTile.mortgaged &&'
+    sell = '{selectedTile.ownerId === me?.userId && !selectedTile.mortgaged && <button className="secondary" disabled={busy} onClick={() => game("sell", { tileId: selectedTile.id })}>Sell to bank</button>}'
+    due = '<p className="muted">₹{money(me.pendingDebt.amount)} due</p>'
+    assert anchor in app and due in app, 'debt UI anchors not found'
+    app = app.replace(anchor, sell + anchor, 1)
+    app = app.replace(due, due + '<p className="muted">Short of cash? Select your property to sell or mortgage it, or take a loan.</p>', 1)
 app_path.write_text(app)
 
 css = css_path.read_text() if css_path.exists() else ''
