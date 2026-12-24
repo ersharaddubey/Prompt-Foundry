@@ -34,6 +34,23 @@ assemble_from_parts() {
   return 0
 }
 
+# Harden assembled App.jsx against undefined .map crashes
+patch_app_safety() {
+  local app="$CLIENT_SRC/App.jsx"
+  [[ -f "$app" ]] || return 0
+  # tiles.map guard
+  sed -i 's/room\.state\.tiles\.map((tile, i)/(room.state.tiles || []).map((tile, i)/g' "$app"
+  # properties.reduce guard in final standings
+  sed -i 's/p\.properties\.reduce((sum,id)=>{/(p.properties||[]).reduce((sum,id)=>{/g' "$app"
+  # focus / here tile access
+  sed -i 's/room\.state\.tiles\[(me || current)?\.position ?? 0\]/(room.state.tiles || [])[(me || current)?.position ?? 0]/g' "$app"
+  sed -i 's/const here = room\.state\.tiles\[me?\.position ?? -1\]/const here = (room.state.tiles || [])[me?.position ?? -1]/g' "$app"
+  # leaderboard / history must stay arrays
+  sed -i 's/api("\/game\/leaderboard?limit=10")\.then(setLeaderboard)/api("\/game\/leaderboard?limit=10").then(d => setLeaderboard(Array.isArray(d) ? d : []))/g' "$app"
+  sed -i 's/api("\/rooms\/history?limit=10")\.then(setRecentMatches)/api("\/rooms\/history?limit=10").then(d => setRecentMatches(Array.isArray(d) ? d : []))/g' "$app"
+  echo "==> Applied safety patches to App.jsx"
+}
+
 is_stub() {
   grep -qE "PLACEHOLDER|temporary stub|Game UI stub|pre-assemble stub|Assembling client|Client sources are assembled" "$CLIENT_SRC/App.jsx" 2>/dev/null
 }
@@ -45,6 +62,8 @@ if [[ ! -f "$CLIENT_SRC/App.jsx" ]] || ! grep -q "socket.io-client\|useMemo" "$C
     exit 1
   }
 fi
+
+patch_app_safety
 
 ok=0
 for f in App.jsx style.css board.css main.jsx; do
