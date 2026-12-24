@@ -4,6 +4,7 @@ import { drawCard } from "./cards.js";
 
 export const START_CASH = 15000;
 export const TURN_DECISION_SECONDS = 30;
+export const LOAN_AMOUNT = 10000;
 const TURN_DECISION_MS = TURN_DECISION_SECONDS * 1000;
 
 function clearDecisionWindow(s) {
@@ -49,7 +50,7 @@ export function roll(s, userId, dice = rollDice()) {
   const tile = s.tiles[me.position];
   const canBuy = tile && !tile.ownerId && ["property","transport","utility"].includes(tile.type);
   openDecisionWindow(s, canBuy ? tile.id : null);
-  return { state: s, result: { dice, tile: tile?.name, tileId: tile?.id, turnDeadline: s.turnDeadline, purchaseAvailable: !!canBuy } };
+  return { state: s, result: { dice, tile: tile?.name, tileId: tile?.id, turnDeadline: s.turnDeadline, purchaseAvailable: !!canBuy, position: me.position } };
 }
 
 export function buy(s, userId, tileId) {
@@ -126,8 +127,10 @@ export function redeemMortgage(s,userId,tileId) {
 export function takeLoan(s,userId,amount) {
   const me = s.players.find(p => String(p.userId) === String(userId));
   if (!me) throw new Error("No player");
-  me.cash += amount;
-  me.loans = (me.loans||0)+amount;
+  // Fixed single-shot loan: always ₹10,000 per take
+  const grant = LOAN_AMOUNT;
+  me.cash += grant;
+  me.loans = (me.loans||0) + grant;
   return s;
 }
 
