@@ -266,6 +266,12 @@ export default function ProfileScreen() {
         {/* ——— Challenges & Community ——— */}
         <Text style={styles.menuSection}>Challenges & Community</Text>
 
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/business-game')}>
+          <Ionicons name="dice-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Business Game</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
         <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/doors')}>
           <Ionicons name="calendar-outline" size={22} color={COLORS.primary} />
           <Text style={styles.menuText}>Blue Tick Challenge</Text>
