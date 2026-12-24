@@ -11,6 +11,7 @@ import {
 import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
+import AdBanner from '../components/AdBanner';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import * as SecureStore from 'expo-secure-store';
@@ -18,6 +19,9 @@ import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
 import { BUSINESS_GAME_URL, BUSINESS_GAME_API_URL } from '../constants/businessGame';
 import GAME_HTML from '../game/gameHtml';
+
+const AD = { appId: 'c7097c9d-160e-4926-9988-25e9e9338733', apiBase: 'https://api.crossindie.com', category: 'mobile_app' };
+const LOAN_AD_MS = 10000;
 
 /**
  * Business Game = Prompt Foundry UI bundled inside the APK; API + multiplayer server se.
@@ -32,6 +36,25 @@ export default function BusinessGameScreen() {
   const [webKey, setWebKey] = useState(0);
 
   const { user } = useAuth();
+  const [waitingAd, setWaitingAd] = useState(false);
+  const [loanAd, setLoanAd] = useState(0); // 0 = hidden, otherwise a new key for each lap
+  const [focused, setFocused] = useState(true);
+
+  useEffect(() => {
+    if (!loanAd) return undefined;
+    const t = setTimeout(() => setLoanAd(0), LOAN_AD_MS);
+    return () => clearTimeout(t);
+  }, [loanAd]);
+
+  const onGameMessage = useCallback((event) => {
+    try {
+      const msg = JSON.parse(event.nativeEvent.data);
+      if (msg.type === 'waiting-ad') setWaitingAd(!!msg.on);
+      if (msg.type === 'loan-ad') setLoanAd(msg.on ? Date.now() : 0);
+    } catch (_) {
+      /* not a game message */
+    }
+  }, []);
   const [gameToken, setGameToken] = useState(null);
 
   // Single login: exchange the app's login for a game session.
@@ -68,6 +91,7 @@ export default function BusinessGameScreen() {
   // Landscape only while Business Game is open (APK / device).
   useFocusEffect(
     useCallback(() => {
+      setFocused(true);
       (async () => {
         try {
           await ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE);
@@ -76,6 +100,7 @@ export default function BusinessGameScreen() {
         }
       })();
       return () => {
+        setFocused(false);
         ScreenOrientation.unlockAsync().catch(() => {});
         ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
       };
@@ -93,6 +118,8 @@ export default function BusinessGameScreen() {
   const reload = () => {
     setError(null);
     setLoading(true);
+    setWaitingAd(false);
+    setLoanAd(0);
     setWebKey((k) => k + 1);
   };
 
@@ -150,6 +177,7 @@ export default function BusinessGameScreen() {
             key={webKey}
             ref={webRef}
             source={source}
+            onMessage={onGameMessage}
             style={styles.web}
             onLoadStart={() => setLoading(true)}
             onLoadEnd={() => setLoading(false)}
@@ -189,6 +217,17 @@ export default function BusinessGameScreen() {
             setBuiltInZoomControls={false}
             setDisplayZoomControls={false}
           />
+          {(waitingAd || !!loanAd) && (
+            <View style={styles.adOverlay} pointerEvents="box-none">
+              <AdBanner key={loanAd || 'waiting'} {...AD} format="rectangle" visible={focused} />
+            </View>
+          )}
+        </View>
+      )}
+
+      {!!user && !!gameToken && !error && (
+        <View style={styles.adBar}>
+          <AdBanner {...AD} format="mobile" closeable={false} refreshSeconds={60} visible={focused} />
         </View>
       )}
     </View>
@@ -227,6 +266,14 @@ const styles = StyleSheet.create({
   web: {
     flex: 1,
     backgroundColor: COLORS.bg,
+  },
+  adOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  adBar: {
+    alignItems: 'center',
   },
   loadingOverlay: {
     ...StyleSheet.absoluteFillObject,
