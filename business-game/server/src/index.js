@@ -15,7 +15,7 @@ import roomRoutes from "./routes/rooms.js";
 import gameRoutes from "./routes/game.js";
 import Room from "./models/Room.js";
 import User from "./models/User.js";
-import { enforceTurnDeadline } from "./game/engine.js";
+import { enforceTurnDeadline, currentPlayer } from "./game/engine.js";
 import { runAiTurn } from "./game/ai.js";
 import { saveRoom } from "./services/roomService.js";
 
@@ -147,8 +147,8 @@ setInterval(async () => {
     const rooms = await Room.find({ "state.phase": "playing", "state.turnDeadline": { $ne: null } }).limit(40);
     for (const room of rooms) {
       if (!enforceTurnDeadline(room.state)) continue;
-      for (let i = 0; i < 8 && room.state.phase === "playing" && room.state.players[room.state.turnIndex]?.isAI; i++) {
-        const bot = room.state.players[room.state.turnIndex];
+      for (let i = 0; i < 8 && room.state.phase === "playing" && currentPlayer(room.state)?.isAI; i++) {
+        const bot = currentPlayer(room.state);
         runAiTurn(room.state, bot.userId, bot.aiDifficulty);
       }
       await saveRoom(room, "turn-timeout");

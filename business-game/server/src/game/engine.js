@@ -49,6 +49,34 @@ function releasePropertyToBank(s, tile, userId) {
   return payout;
 }
 
+const RENT_MULTIPLIERS = [1, 2, 4, 7, 10];
+
+export function currentPlayer(s) {
+  const alive = s.players.filter(p => !p.bankrupt);
+  return alive[s.turnIndex % alive.length];
+}
+
+export function rentFor(tile) {
+  if (!tile || tile.mortgaged) return 0;
+  const base = tile.rent ?? Math.round((tile.price || 0) * 0.12);
+  return base * (RENT_MULTIPLIERS[tile.level || 0] ?? 1);
+}
+
+function chargeRent(s, me, tile) {
+  if (!tile?.ownerId || String(tile.ownerId) === String(me.userId)) return null;
+  const owner = s.players.find(p => String(p.userId) === String(tile.ownerId));
+  const amount = rentFor(tile);
+  if (!owner || owner.bankrupt || amount <= 0) return null;
+  const paid = me.cash >= amount;
+  if (paid) {
+    me.cash -= amount;
+    owner.cash += amount;
+  } else {
+    me.pendingDebt = { amount, to: owner.userId, tileId: tile.id };
+  }
+  return { amount, to: owner.userId, paid };
+}
+
 export function chargeRoundInterest(s) {
   const events = [];
   for (const p of s.players || []) {
@@ -139,6 +167,7 @@ export function roll(s, userId, dice = rollDice()) {
     me.cash += 2000;
     applyStartLoanPressure(s, me);
   }
+  const rent = chargeRent(s, me, s.tiles[me.position]);
   me.hasRolled = true;
   s.dice = dice;
   s.lastDice = dice;
@@ -149,7 +178,7 @@ export function roll(s, userId, dice = rollDice()) {
     state: s,
     result: {
       dice, tile: tile?.name, tileId: tile?.id, turnDeadline: s.turnDeadline,
-      purchaseAvailable: !!canBuy, position: me.position, passedStart, loanOffer: me.loanOffer
+      purchaseAvailable: !!canBuy, position: me.position, passedStart, loanOffer: me.loanOffer, rent
     }
   };
 }
@@ -276,7 +305,16 @@ export function settleDebt(s,userId) {
 export function declareBankruptcy(s,userId) {
   const me = s.players.find(p => String(p.userId) === String(userId));
   if (!me) throw new Error("No player");
+  if (me.bankrupt) throw new Error("Already bankrupt");
+  const before = s.players.filter(p => !p.bankrupt);
+  const turnPos = s.turnIndex % before.length;
+  const myPos = before.indexOf(me);
   me.bankrupt = true;
+  me.pendingDebt = null;
+  me.hasRolled = false;
+  if (myPos === turnPos) clearDecisionWindow(s);
+  const nextPos = myPos < turnPos ? turnPos - 1 : turnPos;
+  s.turnIndex = nextPos % Math.max(before.length - 1, 1);
   me.cash = 0;
   me.loans = 0;
   me.loanOffer = null;
@@ -337,6 +375,7 @@ export function finishTurn(s,userId) {
   const alive = s.players.filter(p => !p.bankrupt);
   const current = alive[s.turnIndex % alive.length];
   if (String(current.userId) !== String(userId)) throw new Error("Not your turn");
+  if (current.pendingDebt) throw new Error("Settle your debt or declare bankruptcy first");
   current.hasRolled = false;
   clearDecisionWindow(s);
   s.turnIndex = (s.turnIndex + 1) % alive.length;
