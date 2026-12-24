@@ -15,8 +15,7 @@
         "backgroundColor": "#0E1114"
       },
       "permissions": [
-        "INTERNET",
-        "com.google.android.gms.permission.AD_ID"
+        "INTERNET"
       ],
       "blockedPermissions": [
         "android.permission.READ_MEDIA_IMAGES",
@@ -59,7 +58,6 @@
           }
         }
       ],
-      "./plugins/withAppaloo.js",
       "@sentry/react-native",
       "expo-font",
       "expo-image",

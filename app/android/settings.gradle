@@ -40,6 +40,5 @@ includeBuild(expoAutolinking.reactNativeGradlePlugin)
 
 dependencyResolutionManagement {
   repositories {
-    maven { url = uri("https://download.appaloo.io/appaloo-sdk/android") }
   }
 }

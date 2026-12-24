@@ -18,7 +18,6 @@ import api from '../api/client';
 import { getCached, setCached } from '../utils/cache';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
-import { showInterstitial } from '../utils/appaloo';
 import { shareText } from '../utils/share';
 
 const EXTERNAL_PROVIDERS = ['Grok', 'Gemini', 'ChatGPT Images', 'Bing Image Creator', 'Adobe Firefly', 'Leonardo AI', 'Ideogram', 'Krea', 'Canva AI', 'Playground'];
@@ -121,7 +120,6 @@ export default function GenerateScreen() {
         savedGalleryId = saved.data?.imageId || null;
         if (!linkedPromptId && saved.data?.sourcePromptId) linkedPromptId = String(saved.data.sourcePromptId);
       } catch (_) { /* gallery save is best-effort */ }
-      showInterstitial().catch(() => {});
       const sourcePromptId = linkedPromptId || '';
       const afterPhonePrompt = () => {
         Alert.alert(

@@ -11,12 +11,12 @@ const removePlayer = (state, userId) => {
   state.tiles = state.tiles || [];
   const currentId = state.players[state.turnIndex % Math.max(state.players.length, 1)]?.userId;
   state.players = state.players.filter(p => String(p.userId) !== leavingId);
-  state.tiles = state.tiles.map(t => t.ownerId === leavingId
+  state.tiles = state.tiles.map(t => String(t.ownerId) === leavingId
     ? { ...t, ownerId: null, level: 0, mortgaged: false }
     : t);
   state.players.forEach(p => {
-    p.properties = (p.properties || []).filter(id => state.tiles.some(t => t.id === id && t.ownerId === p.userId));
-    p.businesses = (p.businesses || []).filter(b => state.tiles.some(t => t.id === b.tileId && t.ownerId === p.userId));
+    p.properties = (p.properties || []).filter(id => state.tiles.some(t => t.id === id && String(t.ownerId) === String(p.userId)));
+    p.businesses = (p.businesses || []).filter(b => state.tiles.some(t => t.id === b.tileId && String(t.ownerId) === String(p.userId)));
   });
   if (state.pendingAuction) {
     state.pendingAuction.bids = (state.pendingAuction.bids || []).filter(b => String(b.userId) !== leavingId);

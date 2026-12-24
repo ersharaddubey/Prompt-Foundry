@@ -15,11 +15,11 @@ function resolveAiDebt(state, player, events) {
     if (!allowed) break;
     try { takeLoan(state, player.userId, allowed); } catch { break; }
   }
-  for (const tile of state.tiles.filter(t => t.ownerId === player.userId && !t.mortgaged && !t.level)) {
+  for (const tile of state.tiles.filter(t => String(t.ownerId) === String(player.userId) && !t.mortgaged && !t.level)) {
     if (player.cash >= player.pendingDebt.amount) break;
     try { mortgage(state, player.userId, tile.id); } catch { /* Skip ineligible assets. */ }
   }
-  for (const tile of state.tiles.filter(t => t.ownerId === player.userId && !t.mortgaged)) {
+  for (const tile of state.tiles.filter(t => String(t.ownerId) === String(player.userId) && !t.mortgaged)) {
     if (player.cash >= player.pendingDebt.amount) break;
     sellProperty(state, player.userId, tile.id);
   }
@@ -36,19 +36,19 @@ function resolveAiDebt(state, player, events) {
 export function runAiTurn(state, userId, difficulty = "medium") {
   const level = SETTINGS[difficulty] ? difficulty : "medium";
   const rules = SETTINGS[level];
-  const player = state.players.find(p => p.userId === String(userId));
+  const player = state.players.find(p => String(p.userId) === String(userId));
   if (!player || !player.isAI || player.bankrupt) throw new Error("AI player is unavailable");
-  if (currentPlayer(state)?.userId !== player.userId) throw new Error("It is not the AI turn");
+  if (String(currentPlayer(state)?.userId) !== String(player.userId)) throw new Error("It is not the AI turn");
 
   const events = [];
   if (!resolveAiDebt(state, player, events)) return events;
-  if (currentPlayer(state)?.userId !== player.userId) return events;
+  if (String(currentPlayer(state)?.userId) !== String(player.userId)) return events;
 
   const diceEvent = roll(state, player.userId);
   events.push(diceEvent);
   if (!resolveAiDebt(state, player, events)) return events;
   // Jail ends the turn on its own.
-  if (currentPlayer(state)?.userId !== player.userId) return events;
+  if (String(currentPlayer(state)?.userId) !== String(player.userId)) return events;
 
   if (diceEvent.result.purchaseAvailable) {
     const tile = state.tiles[player.position];
@@ -70,11 +70,11 @@ export function runAiTurn(state, userId, difficulty = "medium") {
   }
 
   if (level !== "easy") {
-    const groups = [...new Set(state.tiles.filter(t => t.type === "property" && t.ownerId === player.userId).map(t => t.group))];
+    const groups = [...new Set(state.tiles.filter(t => t.type === "property" && String(t.ownerId) === String(player.userId)).map(t => t.group))];
     for (const groupName of groups) {
       const group = state.tiles.filter(t => t.type === "property" && t.group === groupName);
       const candidate = group.find(t => t.level < 4 && !t.mortgaged);
-      if (candidate && group.every(t => t.ownerId === player.userId) &&
+      if (candidate && group.every(t => String(t.ownerId) === String(player.userId)) &&
           player.cash - Math.round(candidate.price * 0.5) >= rules.buildReserve) {
         try {
           build(state, player.userId, candidate.id, "house");
@@ -86,7 +86,7 @@ export function runAiTurn(state, userId, difficulty = "medium") {
 
   const beforeScore = score(player, state.tiles);
   // Buying already ends the turn.
-  if (player.hasRolled && currentPlayer(state)?.userId === player.userId) finishTurn(state, player.userId);
+  if (player.hasRolled && String(currentPlayer(state)?.userId) === String(player.userId)) finishTurn(state, player.userId);
   events.push({ type: "ai_turn_complete", userId: player.userId, difficulty: level, netWorth: beforeScore });
   return events;
 }

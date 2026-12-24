@@ -38,7 +38,7 @@ function normalizeTiles(source) {
 }
 
 function mostExpensiveOwned(s, userId) {
-  const owned = (s.tiles || []).filter(t => String(t.ownerId) === String(userId));
+  const owned = (s.tiles || []).filter(t => String(t.ownerId) === String(userId) && !t.mortgaged);
   if (!owned.length) return null;
   return owned.reduce((best, t) => ((t.price || 0) > (best.price || 0) ? t : best), owned[0]);
 }
@@ -46,7 +46,8 @@ function mostExpensiveOwned(s, userId) {
 function releasePropertyToBank(s, tile, userId) {
   const me = s.players.find(p => String(p.userId) === String(userId));
   if (!me || !tile) return 0;
-  const payout = Math.floor((tile.price || 0) / 2);
+  // A mortgaged property was already paid for by the mortgage.
+  const payout = tile.mortgaged ? 0 : Math.floor((tile.price || 0) / 2);
   tile.ownerId = null;
   tile.level = 0;
   tile.mortgaged = false;
@@ -251,6 +252,7 @@ export function buy(s, userId, tileId) {
   const tile = s.tiles.find(t => t.id === tileId || String(t.position) === String(tileId));
   if (!me || !tile) throw new Error("Invalid");
   if (tile.ownerId) throw new Error("Owned");
+  if (String(currentPlayer(s).userId) !== String(userId) || !me.hasRolled) throw new Error("Roll first");
   if (s.auction) throw new Error("Auction is running");
   if (me.position !== tile.position) throw new Error("Not on tile");
   if (me.cash < (tile.price||0)) throw new Error("No cash");
@@ -332,6 +334,8 @@ export function mortgage(s,userId,tileId) {
   const me = s.players.find(p => String(p.userId) === String(userId));
   const tile = s.tiles.find(t => t.id === tileId);
   if (!me || !tile || String(tile.ownerId) !== String(userId)) throw new Error("Cannot mortgage");
+  if (s.phase !== "playing" || String(currentPlayer(s).userId) !== String(userId)) throw new Error("Not your turn");
+  if (tile.level) throw new Error("Cannot mortgage a property with buildings");
   if (tile.mortgaged) throw new Error("Already");
   tile.mortgaged = true;
   me.cash += Math.floor((tile.price||0)/2);

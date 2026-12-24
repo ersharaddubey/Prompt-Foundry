@@ -10,7 +10,6 @@ import { doorsFor, doorText } from '../constants/doorChallenges';
 import { CHALLENGE_LANGUAGES, useChallengeLang } from '../utils/challengeLang';
 import { DAY, PENALTY, completeDoor, loadProgress, openNextDoor, milestoneLabel, shareRecover, claimDailyBonus } from '../utils/doorProgress';
 import BlueTickCard from '../components/BlueTickCard';
-import { showInterstitial } from '../utils/appaloo';
 import { shareText } from '../utils/share';
 import { COPY } from '../constants/doorsCopy';
 import { styles } from '../constants/doorsStyles';
@@ -54,11 +53,6 @@ export default function DoorsScreen() {
     if (busy) return;
     setBusy(true);
     try {
-      const ad = await showInterstitial();
-      if (!ad?.success && !__DEV__) {
-        Alert.alert('Ad not available', 'Please try again in a moment.');
-        return;
-      }
       const next = await openNextDoor();
       setProgress(next);
       show(door);

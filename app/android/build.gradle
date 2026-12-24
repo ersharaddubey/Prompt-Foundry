@@ -16,7 +16,6 @@ buildscript {
 
 allprojects {
   repositories {
-        maven { url 'https://download.appaloo.io/appaloo-sdk/android' }
     google()
     mavenCentral()
     maven { url 'https://www.jitpack.io' }

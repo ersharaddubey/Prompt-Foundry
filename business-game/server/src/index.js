@@ -149,6 +149,8 @@ setInterval(async () => {
   try {
     const rooms = Room.find({ "state.phase": "playing", "state.turnDeadline": { $ne: null, $lte: new Date().toISOString() } }).cursor();
     for await (const room of rooms) {
+      // One broken room must not stop the others.
+      try {
       if (!enforceTurnDeadline(room.state)) continue;
       for (let i = 0; i < 8 && room.state.phase === "playing" && currentPlayer(room.state)?.isAI; i++) {
         const bot = currentPlayer(room.state);
@@ -156,6 +158,7 @@ setInterval(async () => {
       }
       await saveRoom(room, "turn-timeout");
       io.to(String(room._id)).emit("room:state", room);
+      } catch (err) { console.error("turn timeout failed", String(room._id), err.message); }
     }
   } catch (err) {
     console.error("turn-deadline sweep failed", err.message);

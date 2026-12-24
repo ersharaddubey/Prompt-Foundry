@@ -94,3 +94,12 @@ test("AI resolves unpaid rent with a loan before ending its turn", () => {
     Math.random = originalRandom;
   }
 });
+
+test("AI plays when player ids are objects, as loaded from the database", async () => {
+  const g = await import("../src/game/engine.js");
+  const { runAiTurn: play } = await import("../src/game/ai.js");
+  const id = (v) => ({ toString: () => v });
+  const s = g.newGameState("india", [{ userId: id("bot"), isAI: true }, { userId: id("human") }]);
+  play(s, g.currentPlayer(s).userId, "medium");
+  assert.equal(String(g.currentPlayer(s).userId), "human");
+});
