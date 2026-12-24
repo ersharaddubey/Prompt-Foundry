@@ -2,6 +2,8 @@
 # City-Empire UI ko ek HTML me build karke APK ke andar (src/game/gameHtml.js) daalta hai.
 # Game UI badalne ke baad chalao:  bash scripts/bundle-game.sh
 set -euo pipefail
+# gameHtml.js has changes made directly in this repo; rebuilding from City-Empire would erase them.
+[[ "${FORCE:-}" == "1" ]] || { echo "Stopped: this would overwrite gameHtml.js. Port the changes to City-Empire first, or run with FORCE=1."; exit 1; }
 APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 SERVER="${GAME_SERVER:-https://prompt-foundry.onrender.com}"
 TMP="$(mktemp -d)"

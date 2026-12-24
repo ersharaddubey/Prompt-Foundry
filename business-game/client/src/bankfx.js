@@ -81,3 +81,48 @@ window.ceRent = function (r) {
   o.querySelector("button").onclick = function () { o.remove(); };
   document.body.appendChild(o);
 };
+
+// Card message popup.
+window.ceCard = function (text) {
+  var o = document.createElement("button");
+  o.textContent = text + "  (OK)";
+  o.style.cssText = "position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:65;width:min(320px,90vw);background:#10223b;color:#fff;border:2px solid #f2c14e;border-radius:16px;padding:22px;font:700 16px system-ui";
+  o.onclick = function () { o.remove(); };
+  document.body.appendChild(o);
+};
+// Sound on/off button, and a chime with vibration when your turn starts.
+(function () {
+  var muted = false, mine = false, ctx = null;
+  try { muted = localStorage.getItem("ce-muted") === "1"; } catch (e) {}
+  var Ctx = window.AudioContext || window.webkitAudioContext;
+  if (Ctx) {
+    var start = Ctx.prototype.createOscillator;
+    Ctx.prototype.createOscillator = function () {
+      var osc = start.call(this);
+      if (muted) osc.connect = function () {};
+      return osc;
+    };
+  }
+  document.addEventListener("pointerdown", function () {
+    if (Ctx) { ctx = ctx || new Ctx(); ctx.resume(); }
+  }, true);
+  var b = document.createElement("button");
+  b.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:55;width:40px;height:40px;padding:0;border-radius:50%;background:#1a314d;border:1px solid #3a5575;font-size:18px";
+  function paint() { b.textContent = muted ? "\u{1F507}" : "\u{1F50A}"; b.setAttribute("aria-label", muted ? "Sound off" : "Sound on"); }
+  b.onclick = function () { muted = !muted; try { localStorage.setItem("ce-muted", muted ? "1" : "0"); } catch (e) {} paint(); };
+  paint();
+  new MutationObserver(function () {
+    if (!b.isConnected && document.body) document.body.appendChild(b);
+    var now = Array.prototype.some.call(document.querySelectorAll(".roll-button"), function (el) { return el.textContent === "Roll dice"; });
+    if (now && !mine) {
+      if (navigator.vibrate && !muted) navigator.vibrate(150);
+      if (ctx) {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = 880; g.gain.value = 0.15;
+        o.connect(g); g.connect(ctx.destination);
+        o.start(); o.stop(ctx.currentTime + 0.25);
+      }
+    }
+    mine = now;
+  }).observe(document.documentElement, { childList: true, subtree: true });
+})();

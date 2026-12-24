@@ -50,7 +50,7 @@ export function runAiTurn(state, userId, difficulty = "medium") {
   // Jail ends the turn on its own.
   if (currentPlayer(state)?.userId !== player.userId) return events;
 
-  if (diceEvent.purchaseAvailable) {
+  if (diceEvent.result.purchaseAvailable) {
     const tile = state.tiles[player.position];
     const canAfford = player.cash - tile.price >= rules.reserve;
     if (canAfford && Math.random() <= rules.buyChance) {
@@ -85,7 +85,8 @@ export function runAiTurn(state, userId, difficulty = "medium") {
   }
 
   const beforeScore = score(player, state.tiles);
-  finishTurn(state, player.userId);
+  // Buying already ends the turn.
+  if (player.hasRolled && currentPlayer(state)?.userId === player.userId) finishTurn(state, player.userId);
   events.push({ type: "ai_turn_complete", userId: player.userId, difficulty: level, netWorth: beforeScore });
   return events;
 }

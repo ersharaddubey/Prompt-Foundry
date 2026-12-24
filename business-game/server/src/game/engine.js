@@ -3,6 +3,11 @@ import { BOARDS } from "./boards.js";
 import { drawCard } from "./cards.js";
 
 export const RENT_RATE = 0.1;
+export const LOAN_CAP = 50000;
+export const REST_BONUS = 500;
+const ROUNDS = { quick: 10, classic: 25, empire: 50 };
+const ROLL_MS = 120000;   // time to roll before the turn is skipped
+const DEBT_GRACE_MS = 90000; // extra time to raise money before the bank steps in
 export const START_CASH = 15000;
 export const TURN_DECISION_SECONDS = 30;
 export const LOAN_AMOUNT = 10000;
@@ -164,33 +169,72 @@ export function roll(s, userId, dice = rollDice()) {
     me.cash += 2000;
     applyStartLoanPressure(s, me);
   }
-  const rent = chargeRent(s, me, s.tiles[me.position]);
   me.hasRolled = true;
   s.dice = dice;
   s.lastDice = dice;
+  const out = land(s, me);
   const tile = s.tiles[me.position];
-  if (tile?.type === "goToJail") {
-    const jailAt = s.tiles.findIndex(t => t.type === "jail");
-    if (jailAt >= 0) me.position = jailAt;
-    me.pendingDebt = { amount: JAIL_FINE, to: null, tileId: tile.id, reason: "jail" };
-    openDecisionWindow(s);
-    return {
-      state: s,
-      result: { dice, tile: tile.name, tileId: tile.id, position: me.position, passedStart, purchaseAvailable: false, jail: { amount: JAIL_FINE, paid: false } }
-    };
-  }
-  if (tile?.type === "tax" && tile.amount > 0) {
-    me.pendingDebt = { amount: tile.amount, to: null, tileId: tile.id, reason: "tax" };
-  }
   const canBuy = tile && !tile.ownerId && ["property","transport","utility"].includes(tile.type);
   openDecisionWindow(s, canBuy ? tile.id : null);
   return {
     state: s,
     result: {
       dice, tile: tile?.name, tileId: tile?.id, turnDeadline: s.turnDeadline,
-      purchaseAvailable: !!canBuy, position: me.position, passedStart, loanOffer: me.loanOffer, rent
+      purchaseAvailable: !!canBuy, position: me.position, passedStart, loanOffer: me.loanOffer, ...out
     }
   };
+}
+
+const owe = (me, amount, tileId, reason) => { me.pendingDebt = { amount, to: null, tileId, reason }; };
+
+function land(s, me, depth = 0) {
+  const tile = s.tiles[me.position];
+  if (tile.type === "goToJail") {
+    if (me.jailFree > 0) { me.jailFree -= 1; return { card: "Jail free card used. You stay out of jail." }; }
+    const jailAt = s.tiles.findIndex(t => t.type === "jail");
+    if (jailAt >= 0) me.position = jailAt;
+    owe(me, JAIL_FINE, tile.id, "jail");
+    return { jail: { amount: JAIL_FINE, paid: false } };
+  }
+  if (tile.type === "tax" && tile.amount > 0) owe(me, tile.amount, tile.id, "tax");
+  if (tile.type === "rest") { me.cash += REST_BONUS; return { card: "Rest House: you get $" + REST_BONUS + "." }; }
+  if (tile.type === "card" && depth === 0) return drawTileCard(s, me, tile);
+  const rent = chargeRent(s, me, tile);
+  return rent ? { rent } : {};
+}
+
+function moveTo(s, me, position) {
+  if (position < me.position) me.cash += 2000;
+  me.position = position;
+}
+
+function drawTileCard(s, me, tile) {
+  const chest = /community/i.test(tile.name);
+  const n = Math.floor(Math.random() * 5);
+  const say = (text, more = {}) => ({ ...more, card: (chest ? "Community Chest: " : "Chance: ") + text });
+  const gain = (amount) => { me.cash += amount; return say("you get $" + amount + "."); };
+  const pay = () => { owe(me, 1000, tile.id, "card"); return say("pay $1000."); };
+  if (!chest) {
+    if (n === 0) { moveTo(s, me, 0); return say("advance to Start and collect $2000."); }
+    if (n === 1) return pay();
+    if (n === 2) { moveTo(s, me, (me.position + 3) % s.tiles.length); return say("move forward 3 spaces.", land(s, me, 1)); }
+    if (n === 3) { me.jailFree = (me.jailFree || 0) + 1; return say("you got a Get out of Jail free card."); }
+    return gain(1500);
+  }
+  if (n === 0) {
+    const next = [...s.tiles.keys()].map(i => (me.position + 1 + i) % s.tiles.length).find(i => s.tiles[i].type === "transport");
+    moveTo(s, me, next);
+    return say("advance to " + s.tiles[next].name + ".", land(s, me, 1));
+  }
+  if (n === 1) return gain(1000);
+  if (n === 2) return gain(2000);
+  if (n === 3) return pay();
+  const free = s.tiles.filter(t => t.type === "property" && !t.ownerId);
+  if (!free.length) return gain(1000);
+  const won = free[Math.floor(Math.random() * free.length)];
+  won.ownerId = me.userId;
+  me.properties = [...(me.properties || []), won.id];
+  return say("you won " + won.name + " for free.");
 }
 
 export function acceptLoanOffer(s, userId, accept = true) {
@@ -236,10 +280,16 @@ export function enforceTurnDeadline(s) {
   if (!Number.isFinite(due) || Date.now() < due) return false;
   const alive = s.players.filter(p => !p.bankrupt);
   const current = alive[s.turnIndex % alive.length];
-  if (!current || current.isAI || !current.hasRolled) return false;
-  // Time up with a payment due: pay it if the cash is there, otherwise keep waiting.
+  if (!current || current.isAI) return false;
   if (current.pendingDebt) {
-    if (current.cash < current.pendingDebt.amount) return false;
+    if (current.cash < current.pendingDebt.amount) {
+      if (Date.now() < due + DEBT_GRACE_MS) return false;
+      for (const t of s.tiles.filter(t => String(t.ownerId) === String(current.userId) && !t.mortgaged)) {
+        if (current.cash >= current.pendingDebt.amount) break;
+        sellProperty(s, current.userId, t.id);
+      }
+      if (current.cash < current.pendingDebt.amount) { declareBankruptcy(s, current.userId); return true; }
+    }
     settleDebt(s, current.userId);
     return true;
   }
@@ -301,8 +351,8 @@ export function takeLoan(s,userId,amount) {
   if (!me) throw new Error("No player");
   const grant = LOAN_AMOUNT;
   const nextLoans = (me.loans || 0) + grant;
-  if (Math.ceil(nextLoans * LOAN_INTEREST_RATE) > LOAN_MAX_INTEREST_CAP) {
-    throw new Error("Loan limit reached — 5% interest would exceed $10,000 per round");
+  if (nextLoans > LOAN_CAP) {
+    throw new Error("Loan limit reached: $50,000");
   }
   me.cash += grant;
   me.loans = nextLoans;
@@ -351,7 +401,8 @@ export function declareBankruptcy(s,userId) {
     if (String(t.ownerId) === String(userId)) { t.ownerId = null; t.level = 0; t.mortgaged = false; }
   }
   me.properties = [];
-  if (s.players.filter(p => !p.bankrupt).length <= 1) s.phase = "finished";
+  if (s.players.filter(p => !p.bankrupt).length <= 1) endGame(s);
+  else s.turnDeadline = s.turnDeadline || new Date(Date.now() + ROLL_MS).toISOString();
   return s;
 }
 
@@ -411,8 +462,17 @@ export function finishTurn(s,userId) {
   if (s.turnIndex === 0) {
     s.round = (s.round||1)+1;
     s.lastInterestEvents = chargeRoundInterest(s);
+    if (s.round > (ROUNDS[s.matchLength] || ROUNDS.classic)) endGame(s);
   }
+  if (s.phase === "playing") s.turnDeadline = new Date(Date.now() + ROLL_MS).toISOString();
   return s;
 }
 
 export const score=(p,tiles)=>p.cash-p.loans-(p.pendingDebt?.amount||0)+(p.properties||[]).reduce((n,id)=>{const t=tiles.find(x=>x.id===id);return n+(t?.mortgaged?0:(t?.price||0)*(1+(t?.level||0)*.5));},0);
+
+function endGame(s) {
+  const best = s.players.filter(p => !p.bankrupt).sort((a, b) => score(b, s.tiles) - score(a, s.tiles))[0];
+  s.phase = "finished";
+  s.winnerId = best?.userId || null;
+  s.turnDeadline = null;
+}

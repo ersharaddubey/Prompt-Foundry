@@ -69,7 +69,7 @@ test("Hard AI buys an affordable landing property while Easy AI may decline", ()
     }
     return tile.ownerId;
   };
-  assert.equal(runDifficulty("easy"), undefined);
+  assert.equal(runDifficulty("easy"), null);
   assert.equal(runDifficulty("hard"), "bot");
 });
 
@@ -88,7 +88,7 @@ test("AI resolves unpaid rent with a loan before ending its turn", () => {
     const events = runAiTurn(state, "bot", "hard");
     assert.ok(events.some(event => event.type === "ai_debt_settled"));
     assert.equal(bot.pendingDebt, null);
-    assert.equal(bot.loans, 2000);
+    assert.equal(bot.loans, 10000);
     assert.equal(state.turnIndex, 0);
   } finally {
     Math.random = originalRandom;

@@ -223,7 +223,7 @@ export default function App() {
     }
   }
   async function game(action, body = {}) {
-    await run(async () => { const data = await api("/game/" + room._id + "/" + action, { method: "POST", body: JSON.stringify(body), headers: { "Idempotency-Key": crypto.randomUUID() } }); setRoom(data.room); if (data.result?.jail) setJailPopup(data.result.jail); if (data.result?.rent && !data.result.duplicate) window.ceRent(data.result.rent); if (data.room?.state?.phase === "finished") { api("/auth/me").then(setUser).catch(() => {}); api("/game/leaderboard?limit=10").then(setLeaderboard).catch(() => {}); api("/rooms/history?limit=10").then(setRecentMatches).catch(() => {}); } if (data.result?.duplicate) setNotice("This action was already applied."); else if (action === "roll" && data.result?.dice) { setNotice("Dice: " + data.result.dice.join(" + ") + " · " + data.result.tile); if (typeof data.result.position === "number") setSelected(data.result.position); else setSelected(null); } else if (action !== "roll") { setSelected(null); } });
+    await run(async () => { const data = await api("/game/" + room._id + "/" + action, { method: "POST", body: JSON.stringify(body), headers: { "Idempotency-Key": crypto.randomUUID() } }); setRoom(data.room); if (data.result?.jail) setJailPopup(data.result.jail); if (data.result?.card) window.ceCard(data.result.card); if (data.result?.rent && !data.result.duplicate) window.ceRent(data.result.rent); if (data.room?.state?.phase === "finished") { api("/auth/me").then(setUser).catch(() => {}); api("/game/leaderboard?limit=10").then(setLeaderboard).catch(() => {}); api("/rooms/history?limit=10").then(setRecentMatches).catch(() => {}); } if (data.result?.duplicate) setNotice("This action was already applied."); else if (action === "roll" && data.result?.dice) { setNotice("Dice: " + data.result.dice.join(" + ") + " · " + data.result.tile); if (typeof data.result.position === "number") setSelected(data.result.position); else setSelected(null); } else if (action !== "roll") { setSelected(null); } });
   }
   async function quit() {
     await run(async () => { const d = await api("/rooms/" + room._id + "/quit", { method: "POST", body: "{}" }); setRoom(d.childRoom || null); }, "Room branch updated.");
@@ -413,7 +413,7 @@ export default function App() {
               <li>Cash kam ho to Actions se <b>Loan 10k</b> dabao — account mein $10,000 aa jayenge</li>
               <li>Har round khatam hone par bank loan par <b>5% byaj</b> kaat lega (auto)</li>
               <li>Byaj cash se nahi kata to wo bhi loan mein jud jayega — jaldi wapas chukao</li>
-              <li>Jab tak round ka 5% byaj $10,000 se kam hai, aur loan le sakte ho</li>
+              <li>Total loan $50,000 tak le sakte ho</li>
               <li>Loan $25,000+ ho aur START pe aao → bank free relief de sakta hai (mehengi property free)</li>
               <li>Loan $50,000+ ho aur START pe aao → bechna padega; nahi becha to bank sabse mehengi property khud bech dega</li>
             </ol>
