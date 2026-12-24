@@ -200,7 +200,7 @@ function land(s, me, depth = 0) {
 }
 
 function moveTo(s, me, position) {
-  if (position < me.position) me.cash += 2000;
+  if (position < me.position) { me.cash += 2000; applyStartLoanPressure(s, me); }
   me.position = position;
 }
 
@@ -323,7 +323,7 @@ export function build(s,userId,tileId,type="house") {
 export function sellProperty(s, userId, tileId) {
   const me = s.players.find(p => String(p.userId) === String(userId));
   const tile = s.tiles.find(t => t.id === tileId);
-  if (!me || me.bankrupt || !tile || String(tile.ownerId) !== String(userId)) throw new Error("Cannot sell");
+  if (s.phase !== "playing" || !me || me.bankrupt || !tile || String(tile.ownerId) !== String(userId)) throw new Error("Cannot sell");
   if (tile.mortgaged) throw new Error("Redeem the mortgage before selling");
   const buildRefund = (tile.level || 0) * 1000;
   releasePropertyToBank(s, tile, userId);
@@ -346,7 +346,7 @@ export function mortgage(s,userId,tileId) {
 export function redeemMortgage(s,userId,tileId) {
   const me = s.players.find(p => String(p.userId) === String(userId));
   const tile = s.tiles.find(t => t.id === tileId);
-  if (!me || !tile || !tile.mortgaged) throw new Error("Cannot redeem");
+  if (s.phase !== "playing" || !me || !tile || !tile.mortgaged || String(tile.ownerId) !== String(userId)) throw new Error("Cannot redeem");
   const cost = Math.floor((tile.price||0)/2 * 1.1);
   if (me.cash < cost) throw new Error("No cash");
   me.cash -= cost;
@@ -402,6 +402,7 @@ export function declareBankruptcy(s,userId) {
   const me = s.players.find(p => String(p.userId) === String(userId));
   if (!me) throw new Error("No player");
   if (me.bankrupt) throw new Error("Already bankrupt");
+  if (s.phase !== "playing") throw new Error("Game not playing");
   const before = s.players.filter(p => !p.bankrupt);
   const turnPos = s.turnIndex % before.length;
   const myPos = before.indexOf(me);

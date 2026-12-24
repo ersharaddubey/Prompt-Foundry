@@ -111,7 +111,8 @@ io.on("connection", socket => {
       const room = await Room.findById(roomId);
       if (!room || !room.members.some(m => String(m.userId) === socket.user.sub && m.status === "active"))
         return socket.emit("game:error", { message: "Not an active room member." });
-      const user = await User.findById(socket.user.sub).select("username");
+      const user = await User.findById(socket.user.sub).select("username chatBanned");
+      if (user?.chatBanned) return socket.emit("game:error", { message: "Chat is turned off for your account." });
       const entry = { id: randomUUID(), userId: socket.user.sub, username: user?.username || "Player", message: text, createdAt: new Date() };
       const expiresAt = new Date(Date.now() + Number(process.env.ROOM_TTL_DAYS || 30) * 86400000);
       const saved = await Room.updateOne(

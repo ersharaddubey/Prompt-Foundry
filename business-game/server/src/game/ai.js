@@ -1,4 +1,4 @@
-import { roll, buy, build, playCard, finishTurn, score, takeLoan, mortgage, settleDebt, declareBankruptcy, currentPlayer, sellProperty } from "./engine.js";
+import { roll, buy, build, playCard, finishTurn, score, takeLoan, mortgage, settleDebt, declareBankruptcy, currentPlayer, sellProperty, repayLoan } from "./engine.js";
 
 const SETTINGS = {
   easy: { reserve: 1800, buyChance: 0.45, buildReserve: 5000 },
@@ -43,6 +43,13 @@ export function runAiTurn(state, userId, difficulty = "medium") {
   const events = [];
   if (!resolveAiDebt(state, player, events)) return events;
   if (String(currentPlayer(state)?.userId) !== String(player.userId)) return events;
+
+  // Pay the loan back with whatever is above the safety cushion.
+  const spare = Math.min(player.loans || 0, player.cash - rules.reserve);
+  if (spare > 0 && state.phase === "playing") {
+    repayLoan(state, player.userId, spare);
+    events.push({ type: "ai_loan_repaid", amount: spare });
+  }
 
   const diceEvent = roll(state, player.userId);
   events.push(diceEvent);

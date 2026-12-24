@@ -18,6 +18,7 @@ import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
 import StylesPanel from '../components/StylesPanel';
 import ManagePanel from '../components/ManagePanel';
+import ReportsPanel from '../components/ReportsPanel';
 import WaImportPanel from '../components/waimport/WaImportPanel';
 import AnalyticsPanel from '../components/AnalyticsPanel';
 import CommunityModerationPanel from '../components/CommunityModerationPanel';
@@ -392,6 +393,7 @@ export default function Admin() {
         )}
 
         {['users', 'stories', 'gallery', 'banners'].includes(tab) && <ManagePanel key={tab} type={tab} />}
+        {tab === 'reports' && <ReportsPanel />}
         {tab === 'wa' && <WaImportPanel />}
         {tab === 'analytics' && <AnalyticsPanel />}
         {tab === 'community' && <CommunityModerationPanel />}

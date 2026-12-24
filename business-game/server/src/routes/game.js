@@ -39,6 +39,7 @@ const run=(fn,name)=>(async(req,res,next)=>{try{
  if(actionId&&room.state.actionReceipts.some(receipt=>receipt.id===actionId&&String(receipt.userId)===String(req.user._id))){
   return res.json({room,result:{duplicate:true},aiEvents:[]});
  }
+ if(room.state.phase!=="playing")throw Error("This match is not running");
  const result=fn(room.state,String(req.user._id),req.body);
  const aiEvents=[];
  if(ADVANCES_TURN.has(name)) runAiUntilHuman(room,aiEvents);
