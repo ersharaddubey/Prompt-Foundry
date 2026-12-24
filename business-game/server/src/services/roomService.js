@@ -7,6 +7,8 @@ const expires = () => new Date(Date.now() + Number(process.env.ROOM_TTL_DAYS || 
 const code = () => crypto.randomBytes(3).toString("hex").toUpperCase();
 const removePlayer = (state, userId) => {
   const leavingId = String(userId);
+  state.players = state.players || [];
+  state.tiles = state.tiles || [];
   const currentId = state.players[state.turnIndex % Math.max(state.players.length, 1)]?.userId;
   state.players = state.players.filter(p => String(p.userId) !== leavingId);
   state.tiles = state.tiles.map(t => t.ownerId === leavingId
@@ -48,6 +50,7 @@ export async function joinRoom(roomCode, user) {
   const seat = [0, 1, 2, 3].find(n => !active.some(m => m.seat === n));
   if (existing) { existing.status = "active"; existing.seat = seat; existing.displayName = user.username; }
   else room.members.push({ userId: user._id, seat, displayName: user.username, kind: "human", status: "active" });
+  room.state.players = room.state.players || [];
   const statePlayer = room.state.players.find(p => String(p.userId) === String(user._id));
   if (!statePlayer) room.state.players.push(newGameState(room.board, [{ userId: user._id, displayName: user.username || "Player", rating: user.rating, seat }], room.matchLength).players[0]);
   if (room.state.players.length >= 2) room.state.phase = "playing";
