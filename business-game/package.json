@@ -6,7 +6,6 @@
   "scripts": {
     "dev:client": "npm run dev -w client",
     "dev:server": "npm run dev -w server",
-    "prebuild": "bash scripts/fetch-client.sh",
     "build": "npm run build -w client",
     "build:all": "npm install && npm run build",
     "start": "npm run start -w server",
