@@ -5,6 +5,10 @@ import { drawCard } from "./cards.js";
 export const START_CASH = 15000;
 export const TURN_DECISION_SECONDS = 30;
 export const LOAN_AMOUNT = 10000;
+export const LOAN_INTEREST_RATE = 0.05;
+export const LOAN_MAX_INTEREST_CAP = 10000;
+export const LOAN_WARN_THRESHOLD = 25000;
+export const LOAN_FORCE_SELL_THRESHOLD = 50000;
 const TURN_DECISION_MS = TURN_DECISION_SECONDS * 1000;
 
 function clearDecisionWindow(s) {
@@ -27,13 +31,49 @@ function normalizeTiles(source) {
   }));
 }
 
+function mostExpensiveOwned(s, userId) {
+  const owned = (s.tiles || []).filter(t => String(t.ownerId) === String(userId));
+  if (!owned.length) return null;
+  return owned.reduce((best, t) => ((t.price || 0) > (best.price || 0) ? t : best), owned[0]);
+}
+
+function releasePropertyToBank(s, tile, userId) {
+  const me = s.players.find(p => String(p.userId) === String(userId));
+  if (!me || !tile) return 0;
+  const payout = Math.floor((tile.price || 0) / 2);
+  tile.ownerId = null;
+  tile.level = 0;
+  tile.mortgaged = false;
+  me.properties = (me.properties || []).filter(id => id !== tile.id);
+  me.cash += payout;
+  return payout;
+}
+
+export function chargeRoundInterest(s) {
+  const events = [];
+  for (const p of s.players || []) {
+    if (p.bankrupt || !(p.loans > 0)) continue;
+    const interest = Math.ceil(p.loans * LOAN_INTEREST_RATE);
+    if (interest <= 0) continue;
+    if (p.cash >= interest) {
+      p.cash -= interest;
+      events.push({ userId: p.userId, type: "interest-paid", amount: interest });
+    } else {
+      const short = interest - p.cash;
+      p.cash = 0;
+      p.loans = (p.loans || 0) + short;
+      events.push({ userId: p.userId, type: "interest-rolled", amount: interest, rolled: short });
+    }
+  }
+  return events;
+}
+
 export const newGameState = (board, members, matchLength = "classic") => {
   const boardKey = typeof board === "string" ? board : board?.key || "india";
   const tileSource =
     typeof board === "object" && (Array.isArray(board) || board?.tiles)
       ? board
       : (BOARDS[boardKey] || BOARDS.india);
-
   return {
     boardKey,
     matchLength,
@@ -49,7 +89,8 @@ export const newGameState = (board, members, matchLength = "classic") => {
       loans: 0,
       bankrupt: false,
       isAI: !!m.isAI || m.kind === "ai",
-      hasRolled: false
+      hasRolled: false,
+      loanOffer: null
     })),
     dice: null,
     lastDice: null,
@@ -57,11 +98,25 @@ export const newGameState = (board, members, matchLength = "classic") => {
     auction: null,
     round: 1,
     turnDeadline: null,
-    pendingPurchaseTileId: null
+    pendingPurchaseTileId: null,
+    lastInterestEvents: []
   };
 };
 
 export const rollDice = () => [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
+
+function applyStartLoanPressure(s, me) {
+  me.loanOffer = null;
+  const loans = me.loans || 0;
+  if (loans < LOAN_WARN_THRESHOLD) return;
+  const top = mostExpensiveOwned(s, me.userId);
+  if (!top) return;
+  if (loans >= LOAN_FORCE_SELL_THRESHOLD) {
+    me.loanOffer = { type: "force-sell", tileId: top.id, tileName: top.name, price: top.price || 0 };
+  } else {
+    me.loanOffer = { type: "free-release", tileId: top.id, tileName: top.name, price: top.price || 0 };
+  }
+}
 
 export function roll(s, userId, dice = rollDice()) {
   const me = s.players.find(p => String(p.userId) === String(userId));
@@ -71,17 +126,47 @@ export function roll(s, userId, dice = rollDice()) {
   if (String(current.userId) !== String(userId)) throw new Error("Not your turn");
   if (s.phase !== "playing") throw new Error("Game not playing");
   if (me.hasRolled) throw new Error("Already rolled this turn");
+  if (me.loanOffer?.type === "force-sell") {
+    const tile = s.tiles.find(t => t.id === me.loanOffer.tileId && String(t.ownerId) === String(userId));
+    if (tile) releasePropertyToBank(s, tile, userId);
+    me.loanOffer = null;
+  }
   const total = dice[0] + dice[1];
   const old = me.position;
   me.position = (old + total) % s.tiles.length;
-  if (old + total >= s.tiles.length) me.cash += 2000;
+  const passedStart = old + total >= s.tiles.length;
+  if (passedStart) {
+    me.cash += 2000;
+    applyStartLoanPressure(s, me);
+  }
   me.hasRolled = true;
   s.dice = dice;
   s.lastDice = dice;
   const tile = s.tiles[me.position];
   const canBuy = tile && !tile.ownerId && ["property","transport","utility"].includes(tile.type);
   openDecisionWindow(s, canBuy ? tile.id : null);
-  return { state: s, result: { dice, tile: tile?.name, tileId: tile?.id, turnDeadline: s.turnDeadline, purchaseAvailable: !!canBuy, position: me.position } };
+  return {
+    state: s,
+    result: {
+      dice, tile: tile?.name, tileId: tile?.id, turnDeadline: s.turnDeadline,
+      purchaseAvailable: !!canBuy, position: me.position, passedStart, loanOffer: me.loanOffer
+    }
+  };
+}
+
+export function acceptLoanOffer(s, userId, accept = true) {
+  const me = s.players.find(p => String(p.userId) === String(userId));
+  if (!me?.loanOffer) throw new Error("No loan offer");
+  const offer = me.loanOffer;
+  const tile = s.tiles.find(t => t.id === offer.tileId && String(t.ownerId) === String(userId));
+  if (offer.type === "free-release") {
+    if (accept && tile) tile.mortgaged = false;
+    me.loanOffer = null;
+    return s;
+  }
+  if (tile) releasePropertyToBank(s, tile, userId);
+  me.loanOffer = null;
+  return s;
 }
 
 export function buy(s, userId, tileId) {
@@ -158,10 +243,13 @@ export function redeemMortgage(s,userId,tileId) {
 export function takeLoan(s,userId,amount) {
   const me = s.players.find(p => String(p.userId) === String(userId));
   if (!me) throw new Error("No player");
-  // Fixed single-shot loan: always ₹10,000 per take
   const grant = LOAN_AMOUNT;
+  const nextLoans = (me.loans || 0) + grant;
+  if (Math.ceil(nextLoans * LOAN_INTEREST_RATE) > LOAN_MAX_INTEREST_CAP) {
+    throw new Error("Loan limit reached — 5% interest would exceed ₹10,000 per round");
+  }
   me.cash += grant;
-  me.loans = (me.loans||0) + grant;
+  me.loans = nextLoans;
   return s;
 }
 
@@ -190,6 +278,8 @@ export function declareBankruptcy(s,userId) {
   if (!me) throw new Error("No player");
   me.bankrupt = true;
   me.cash = 0;
+  me.loans = 0;
+  me.loanOffer = null;
   for (const t of s.tiles) {
     if (String(t.ownerId) === String(userId)) { t.ownerId = null; t.level = 0; t.mortgaged = false; }
   }
@@ -250,7 +340,10 @@ export function finishTurn(s,userId) {
   current.hasRolled = false;
   clearDecisionWindow(s);
   s.turnIndex = (s.turnIndex + 1) % alive.length;
-  if (s.turnIndex === 0) s.round = (s.round||1)+1;
+  if (s.turnIndex === 0) {
+    s.round = (s.round||1)+1;
+    s.lastInterestEvents = chargeRoundInterest(s);
+  }
   return s;
 }
 
