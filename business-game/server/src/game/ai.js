@@ -1,4 +1,4 @@
-import { roll, buy, build, playCard, finishTurn, score, takeLoan, mortgage, settleDebt, declareBankruptcy, currentPlayer } from "./engine.js";
+import { roll, buy, build, playCard, finishTurn, score, takeLoan, mortgage, settleDebt, declareBankruptcy, currentPlayer, sellProperty } from "./engine.js";
 
 const SETTINGS = {
   easy: { reserve: 1800, buyChance: 0.45, buildReserve: 5000 },
@@ -18,6 +18,10 @@ function resolveAiDebt(state, player, events) {
   for (const tile of state.tiles.filter(t => t.ownerId === player.userId && !t.mortgaged && !t.level)) {
     if (player.cash >= player.pendingDebt.amount) break;
     try { mortgage(state, player.userId, tile.id); } catch { /* Skip ineligible assets. */ }
+  }
+  for (const tile of state.tiles.filter(t => t.ownerId === player.userId && !t.mortgaged)) {
+    if (player.cash >= player.pendingDebt.amount) break;
+    sellProperty(state, player.userId, tile.id);
   }
   if (player.cash >= player.pendingDebt.amount) {
     settleDebt(state, player.userId);
