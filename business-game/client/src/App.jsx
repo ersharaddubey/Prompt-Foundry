@@ -291,6 +291,24 @@ export default function App() {
   const rollNow = () => forceSell
     ? setAsk({ title: "Bank will sell " + forceSell.tileName, text: "Your loan is $50,000 or more. Rolling now sells this property. Repay some loan first to keep it.", yes: "Roll anyway", run: () => game("roll") })
     : game("roll");
+  // Ads are native views in the Android app; the web build has no listener and shows none.
+  const tellApp = (message) => window.ReactNativeWebView?.postMessage(JSON.stringify(message));
+  const waiting = room?.state?.phase === "waiting";
+  useEffect(() => {
+    tellApp({ type: "waiting-ad", on: !!waiting });
+  }, [waiting]);
+  const seenLap = useRef({});
+  useEffect(() => {
+    if (!room?._id || !me) return;
+    const laps = me.loans > 0 ? me.loanLaps || 0 : 0;
+    const seen = seenLap.current;
+    if (seen.room === room._id && laps > seen.laps && laps >= 2) tellApp({ type: "loan-ad", on: true });
+    if (!laps) tellApp({ type: "loan-ad", on: false });
+    seenLap.current = { room: room._id, laps };
+  }, [room?._id, me?.loans, me?.loanLaps]);
+  useEffect(() => {
+    if (!room) tellApp({ type: "loan-ad", on: false });
+  }, [!room]);
   const finished = room?.state?.phase === "finished";
   const playing = room?.state?.phase === "playing";
   const seatsOpen = !finished && players.length < 4;

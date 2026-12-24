@@ -138,6 +138,8 @@ export const rollDice = () => [1 + Math.floor(Math.random() * 6), 1 + Math.floor
 // No loan relief or forgiveness. At the force-sell limit the bank makes the player sell.
 function applyStartLoanPressure(s, me) {
   me.loanOffer = null;
+  // Laps completed while a loan is unpaid. The app shows an ad from the second one.
+  me.loanLaps = me.loans > 0 ? (me.loanLaps || 0) + 1 : 0;
   if ((me.loans || 0) < LOAN_FORCE_SELL_THRESHOLD) return;
   const top = mostExpensiveOwned(s, me.userId);
   if (top) me.loanOffer = { type: "force-sell", tileId: top.id, tileName: top.name, price: top.price || 0 };
@@ -371,6 +373,7 @@ export function takeLoan(s,userId) {
   const me = activePlayer(s, userId);
   const nextLoans = (me.loans || 0) + LOAN_AMOUNT;
   if (nextLoans > LOAN_CAP) throw new Error("Loan limit reached: $50,000");
+  if (!me.loans) me.loanLaps = 0;
   me.cash += LOAN_AMOUNT;
   me.loans = nextLoans;
   return s;
@@ -382,6 +385,7 @@ export function repayLoan(s,userId,amount) {
   if (pay <= 0) throw new Error("Nothing to repay");
   me.cash -= pay;
   me.loans -= pay;
+  if (!me.loans) me.loanLaps = 0;
   return s;
 }
 
