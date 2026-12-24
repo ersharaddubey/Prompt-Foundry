@@ -5,6 +5,7 @@ import { drawCard } from "./cards.js";
 export const START_CASH = 15000;
 export const TURN_DECISION_SECONDS = 30;
 export const LOAN_AMOUNT = 10000;
+export const JAIL_FINE = 1000;
 export const LOAN_INTEREST_RATE = 0.05;
 export const LOAN_MAX_INTEREST_CAP = 10000;
 export const LOAN_WARN_THRESHOLD = 25000;
@@ -172,6 +173,23 @@ export function roll(s, userId, dice = rollDice()) {
   s.dice = dice;
   s.lastDice = dice;
   const tile = s.tiles[me.position];
+  if (tile?.type === "goToJail") {
+    const jailAt = s.tiles.findIndex(t => t.type === "jail");
+    if (jailAt >= 0) me.position = jailAt;
+    const paid = me.cash >= JAIL_FINE;
+    if (paid) {
+      me.cash -= JAIL_FINE;
+      finishTurn(s, userId);
+    } else {
+      // Not enough cash: the fine becomes a bank debt and the turn ends once it is paid.
+      me.pendingDebt = { amount: JAIL_FINE, to: null, tileId: tile.id, reason: "jail" };
+      clearDecisionWindow(s);
+    }
+    return {
+      state: s,
+      result: { dice, tile: tile.name, tileId: tile.id, position: me.position, passedStart, purchaseAvailable: false, jail: { amount: JAIL_FINE, paid } }
+    };
+  }
   const canBuy = tile && !tile.ownerId && ["property","transport","utility"].includes(tile.type);
   openDecisionWindow(s, canBuy ? tile.id : null);
   return {
@@ -286,7 +304,7 @@ export function takeLoan(s,userId,amount) {
   const grant = LOAN_AMOUNT;
   const nextLoans = (me.loans || 0) + grant;
   if (Math.ceil(nextLoans * LOAN_INTEREST_RATE) > LOAN_MAX_INTEREST_CAP) {
-    throw new Error("Loan limit reached — 5% interest would exceed ₹10,000 per round");
+    throw new Error("Loan limit reached — 5% interest would exceed $10,000 per round");
   }
   me.cash += grant;
   me.loans = nextLoans;
@@ -309,7 +327,9 @@ export function settleDebt(s,userId) {
   me.cash -= me.pendingDebt.amount;
   const owner = s.players.find(p => String(p.userId) === String(me.pendingDebt.to));
   if (owner) owner.cash += me.pendingDebt.amount;
+  const jailFine = me.pendingDebt.reason === "jail";
   me.pendingDebt = null;
+  if (jailFine) finishTurn(s, userId);
   return s;
 }
 

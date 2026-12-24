@@ -46,6 +46,8 @@ export function runAiTurn(state, userId, difficulty = "medium") {
   const diceEvent = roll(state, player.userId);
   events.push(diceEvent);
   if (!resolveAiDebt(state, player, events)) return events;
+  // Jail ends the turn on its own.
+  if (currentPlayer(state)?.userId !== player.userId) return events;
 
   if (diceEvent.purchaseAvailable) {
     const tile = state.tiles[player.position];

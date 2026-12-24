@@ -1,9 +1,286 @@
 /* Game board. All sizes follow the board's own width (cqi), so it scales as one piece. */
-.game-layout {
-  container-type: inline-size;
-  container-name: board;
-  width: min(100%, 920px);
-  margin: 0 auto;
-  display: grid;
-  gap: 12px;
+.game-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.board-wrap{container-type:inline-size;width:100%;max-width:960px;margin:0 auto;padding:6px;border-radius:14px;border:1px solid #3d5a7a;background:#0a1a2d;box-shadow:0 20px 60px #0008}
+.board-grid{display:grid;grid-template-columns:1.35fr repeat(9,minmax(0,1fr)) 1.35fr;grid-template-rows:1.35fr repeat(9,minmax(0,1fr)) 1.35fr;gap:.3cqi;width:100%;aspect-ratio:1}
+
+.tile{position:relative;min-width:0;min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2cqi;padding:1.5cqi .2cqi .3cqi;border:1px solid #4a6789;border-radius:.6cqi;background:#1b3453;color:#f4f7fb;text-align:center}
+.tile:before{content:"";position:absolute;inset:0 0 auto;height:1.1cqi;background:var(--tile-accent)}
+.tile:hover:not(:disabled){z-index:2}
+.tile b{font-size:1.2cqi;line-height:1.15;max-width:100%}
+.tile small,.tile em{font-size:1.05cqi;line-height:1.1;font-style:normal;color:#c8d8ec}
+.tile em{color:#ffe0a0;font-weight:800}
+.tile i{position:absolute;right:.3cqi;top:1.3cqi;font-style:normal;font-size:.9cqi;padding:0 .3cqi;border-radius:.3cqi;background:#e9b85a;color:#172a40}
+.tile-index,.tile-short{display:none}
+.tile-card{background:#3d3a6b}
+.tile-tax{background:#5c3548}
+.tile-transport,.tile-utility{background:#264456}
+.tile-start,.tile-jail,.tile-rest,.tile-goToJail{background:#35536f}
+.tile.owned{border:2px solid #ffd477}
+.tile.selected{outline:2px solid #ffd477;outline-offset:1px;background:#48668a}
+
+.tokens{position:absolute;left:0;right:0;bottom:.2cqi;display:flex;flex-wrap:wrap;justify-content:center;gap:.2cqi}
+.tokens .token{display:grid;place-items:center;width:2.6cqi;height:2.6cqi;border-radius:50%;font-size:1.3cqi;font-weight:900;border:1px solid #fff;box-shadow:0 2px 5px #0006}
+.token-0,.tokens .token-0{background:#ffd477;color:#1a2438}
+.token-1,.tokens .token-1{background:#5ec8ff;color:#0b1e2e}
+.token-2,.tokens .token-2{background:#7ddea0;color:#0d2418}
+.token-3,.tokens .token-3{background:#ff8fab;color:#2a0f18}
+
+.board-center{grid-row:2 / 11;grid-column:2 / 11;min-width:0;min-height:0;overflow:hidden;display:flex;padding:1.5cqi;border:1px solid #3a5a7a;border-radius:1.2cqi;background:radial-gradient(ellipse at center,#14325a,#081528 80%)}
+.center-cards-row{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:1.2cqi;width:100%;align-items:center}
+.center-card{background:#f3ead6;color:#2c3e55;border-radius:1cqi;padding:1.2cqi;font-size:1.15cqi}
+.center-card .cc-title{font:900 1.4cqi Manrope,sans-serif;margin:0 0 .8cqi;text-align:center;color:#b45309}
+.community-card .cc-title{color:#1d4e89}
+.center-card ol{margin:0;padding-left:2cqi;line-height:1.55;text-align:left}
+.center-logo-block{display:flex;flex-direction:column;align-items:center;gap:1cqi;text-align:center;min-width:0}
+.crown-icon{font-size:3.2cqi;line-height:1}
+.center-brand{font:900 3.2cqi/1.05 Manrope,sans-serif}
+.center-brand span{color:#f0bd67}
+.center-sub{margin:0;font-size:1.1cqi;font-weight:700;letter-spacing:.14em;color:#9eb8d6}
+.center-focus{margin:0;font-size:1.4cqi;color:#ffe0a0}
+.center-turn b{display:block;font-size:1.5cqi}
+.center-turn small{font-size:1.1cqi;color:#9eb1cb}
+.round-badge{background:#f0bd67;color:#17243b;font-weight:800;font-size:1.3cqi;padding:.5cqi 1.6cqi;border-radius:999px}
+.roll-button{font-size:1.6cqi;padding:1cqi 3cqi}
+
+.dice-display{display:flex;gap:1.2cqi}
+.dice-face{width:5.2cqi;height:5.2cqi;padding:.6cqi;border-radius:1cqi;background:#fff;box-shadow:0 4px 10px #0005;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:center}
+.dice-face.idle{opacity:.45}
+.dice-face.show{animation:dice-pop .55s ease-out both}
+@keyframes dice-pop{from{transform:scale(.7) rotate(-18deg)}to{transform:none}}
+.dice-face i{width:1cqi;height:1cqi;border-radius:50%;background:#14263d;visibility:hidden}
+.dice-face[data-value="1"] i:nth-child(4),
+.dice-face[data-value="2"] i:is(:nth-child(1),:nth-child(7)),
+.dice-face[data-value="3"] i:is(:nth-child(1),:nth-child(4),:nth-child(7)),
+.dice-face[data-value="4"] i:is(:nth-child(1),:nth-child(2),:nth-child(6),:nth-child(7)),
+.dice-face[data-value="5"] i:is(:nth-child(1),:nth-child(2),:nth-child(4),:nth-child(6),:nth-child(7)),
+.dice-face[data-value="6"] i:is(:nth-child(1),:nth-child(2),:nth-child(3),:nth-child(5),:nth-child(6),:nth-child(7)){visibility:visible}
+/* seven pips: 1 top-left, 2 top-right, 3 mid-left, 4 centre, 5 mid-right, 6 bottom-left, 7 bottom-right */
+.dice-face i:nth-child(1){grid-area:1/1}
+.dice-face i:nth-child(2){grid-area:1/3}
+.dice-face i:nth-child(3){grid-area:2/1}
+.dice-face i:nth-child(4){grid-area:2/2}
+.dice-face i:nth-child(5){grid-area:2/3}
+.dice-face i:nth-child(6){grid-area:3/1}
+.dice-face i:nth-child(7){grid-area:3/3}
+
+.game-sidebar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.game-sidebar>.panel{min-width:0}
+
+/* Wide screens: board and controls side by side */
+@media(min-width:1100px){
+  .game-layout{grid-template-columns:minmax(0,1fr) 320px}
+  .board-wrap{max-width:min(100%,max(620px,calc(100vh - 40px)))}
+  .game-sidebar{grid-template-columns:minmax(0,1fr)}
 }
+@media(max-width:1099px){.game-sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.game-sidebar{grid-template-columns:1fr}}
+
+/* Small boards (phones): short codes and icons, details shown in the centre */
+@container (max-width:600px){
+  .board-grid{gap:1px}
+  .tile{padding:1.5cqi 0 0;justify-content:flex-start;border-radius:3px}
+  .tile b,.tile small,.tile em,.tile i,.center-card{display:none}
+  .tile-short{display:block;font-size:2.6cqi;font-weight:800;line-height:1.3}
+  .tokens .token{width:3.8cqi;height:3.8cqi;font-size:2.2cqi}
+  .center-cards-row{grid-template-columns:1fr}
+  .crown-icon{display:none}
+  .center-brand{font-size:5.5cqi}
+  .center-sub{font-size:2.3cqi}
+  .center-focus,.center-turn b{font-size:3.4cqi}
+  .center-turn small{font-size:2.6cqi}
+  .round-badge{font-size:2.8cqi}
+  .roll-button{font-size:3.6cqi;padding:2cqi 6cqi}
+  .dice-face{width:11cqi;height:11cqi;padding:1.4cqi;border-radius:2cqi}
+  .dice-face i{width:2cqi;height:2cqi}
+}
+@container (min-width:601px){.tile:has(.tokens){padding-bottom:2.6cqi}}
+
+/* Board-game look: light tiles, solid colour bands, readable type. */
+.board-wrap{padding:1.2%;background:#c9973f;border-color:#f0cf85}
+.board-grid{background:#0d2b2a}
+.tile{background:#f6efdc;color:#182338;border-color:#b9ab86;padding-top:2.3cqi}
+.tile:before{height:2cqi;border-bottom:1px solid #0003}
+.tile b{font-size:1.18cqi;font-weight:800;letter-spacing:-.02em}
+.tile small{font-size:1.2cqi;color:#4a566b;font-weight:700}
+.tile em{color:#7a4a00}
+.tile-icon{font-size:1.8cqi;line-height:1}
+.tile-card{background:#e6def7}
+.tile-tax{background:#f7d9d6}
+.tile-transport,.tile-utility{background:#d8ecea}
+.tile-start,.tile-jail,.tile-rest,.tile-goToJail{background:#ffe3a3}
+.tile-card:before,.tile-tax:before,.tile-transport:before,.tile-utility:before,.tile-start:before,.tile-jail:before,.tile-rest:before,.tile-goToJail:before{display:none}
+.tile.owned{border:.35cqi solid #c27c0e}
+.tile.selected{background:#fff;outline:.4cqi solid #ff8a3d}
+.board-center{border:0;background:radial-gradient(ellipse at center,#1d6256,#0d3532 75%)}
+.center-sub,.center-turn small{color:#cfe8df}
+
+/* ===== Bigger board, bigger centre boxes ===== */
+.board-wrap{max-width:100%;padding:1%;border-width:2px;border-radius:18px;background:linear-gradient(145deg,#e6bd68,#b9822f 55%,#d9ac55);box-shadow:0 24px 70px #000a,inset 0 1px 0 #fff6}
+.board-grid{grid-template-columns:1.4fr repeat(9,minmax(0,1fr)) 1.4fr;grid-template-rows:1.4fr repeat(9,minmax(0,1fr)) 1.4fr;border-radius:.8cqi}
+.tile{padding-left:.1cqi;padding-right:.1cqi;box-shadow:inset 0 0 0 1px #fff8,0 .2cqi .5cqi #0004;transition:transform .15s,box-shadow .15s}
+.tile:hover:not(:disabled){transform:scale(1.07);box-shadow:0 .8cqi 1.8cqi #0009}
+.tile b{font-size:1.24cqi;letter-spacing:-.03em}
+.tile small,.tile em{font-size:1.24cqi}
+.tile-icon{font-size:2cqi}
+.tile-card,.tile-tax,.tile-transport,.tile-utility,.tile-start,.tile-jail,.tile-rest,.tile-goToJail{padding-top:.2cqi;gap:.1cqi}
+.tokens .token{width:2.9cqi;height:2.9cqi;font-size:1.5cqi;border-width:2px}
+
+.board-center{padding:2cqi;box-shadow:inset 0 0 6cqi #0007}
+.center-cards-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:2cqi;align-content:center}
+.center-logo-block{grid-column:1 / -1;grid-row:1;gap:.8cqi}
+.chance-card{grid-column:1;grid-row:2}
+.community-card{grid-column:2;grid-row:2}
+.center-card{align-self:stretch;padding:1.8cqi 2cqi;font-size:1.75cqi;font-weight:600;border-radius:1.4cqi;border-top:1cqi solid #d9772b;box-shadow:0 1cqi 2.4cqi #0006}
+.community-card{border-top-color:#2f6db5}
+.center-card .cc-title{font-size:2.1cqi;letter-spacing:.04em;margin-bottom:1cqi;padding-bottom:.8cqi;border-bottom:1px dashed #0003}
+.center-card ol{line-height:1.7;padding-left:2.6cqi}
+.crown-icon{font-size:3.6cqi}
+.center-brand{font-size:4.6cqi}
+.center-sub{font-size:1.3cqi}
+.center-focus{font-size:1.7cqi}
+.center-turn b{font-size:1.7cqi}
+.center-turn small{font-size:1.3cqi}
+.round-badge{font-size:1.5cqi}
+.roll-button{font-size:1.9cqi;padding:1.2cqi 4cqi}
+.dice-face{width:6cqi;height:6cqi}
+.dice-face i{width:1.15cqi;height:1.15cqi}
+
+@media(min-width:1100px){
+  .app-shell{max-width:1600px}
+  .game-layout{grid-template-columns:minmax(0,1fr) 300px}
+  .board-wrap{max-width:100%}
+}
+@media(prefers-reduced-motion:reduce){.tile{transition:none}.tile:hover:not(:disabled){transform:none}}
+
+@container (max-width:600px){
+  .board-grid{grid-template-columns:1.3fr repeat(9,minmax(0,1fr)) 1.3fr;grid-template-rows:1.3fr repeat(9,minmax(0,1fr)) 1.3fr}
+  .tile{padding:2.4cqi 0 0;justify-content:center;border-width:1px}
+  .tile:before{height:2.2cqi}
+  .tile-icon{display:none}
+  .tile-short{font-size:3cqi}
+  .center-cards-row{grid-template-columns:1fr}
+  .center-logo-block{grid-column:1}
+  .crown-icon{display:none}
+  .center-brand{font-size:5.5cqi}
+  .center-sub{font-size:2.3cqi}
+  .center-focus,.center-turn b{font-size:3.4cqi}
+  .center-turn small{font-size:2.6cqi}
+  .round-badge{font-size:2.8cqi}
+  .roll-button{font-size:3.6cqi;padding:2cqi 6cqi}
+  .dice-face{width:11cqi;height:11cqi}
+  .dice-face i{width:2cqi;height:2cqi}
+  .tokens .token{width:3.8cqi;height:3.8cqi;font-size:2.2cqi}
+}
+@media(max-width:700px){.app-shell{padding-left:6px;padding-right:6px}.board-wrap{padding:3px}}
+
+/* ===== Wide screens: one full-screen board with the panels inside it ===== */
+@media(min-width:1100px){
+  .app-shell{max-width:none}
+  .game-layout{grid-template-columns:minmax(0,1fr);scroll-margin-top:8px}
+  .board-wrap{container-type:size;max-width:100%;height:max(680px,calc(100vh - 16px));height:max(680px,calc(100dvh - 16px));padding:10px}
+  /* Rows and columns follow the screen, so tiles are wide as well as tall. */
+  .board-grid{height:100%;aspect-ratio:auto;gap:4px;grid-template-columns:1.25fr repeat(9,minmax(0,1fr)) 1.25fr;grid-template-rows:1.35fr repeat(9,minmax(0,1fr)) 1.35fr}
+
+  .tile{gap:1px;padding:min(1.1cqw,1.8cqh) 3px 2px;border-radius:7px}
+  .tile:before{height:min(.9cqw,1.5cqh)}
+  .tile b{font-size:min(1.05cqw,1.75cqh)}
+  .tile small,.tile em{font-size:min(.95cqw,1.55cqh)}
+  .tile-icon{font-size:min(1.3cqw,2.1cqh)}
+  .tile-card,.tile-tax,.tile-transport,.tile-utility,.tile-start,.tile-jail,.tile-rest,.tile-goToJail{padding-top:2px}
+  .tile:has(.tokens){padding-bottom:min(1.5cqw,2.5cqh)}
+  .tile i{top:min(1cqw,1.7cqh);font-size:min(.75cqw,1.2cqh)}
+  .tokens{bottom:1px}
+  .tokens .token{width:min(1.6cqw,2.6cqh);height:min(1.6cqw,2.6cqh);font-size:min(.85cqw,1.4cqh)}
+
+  .board-center{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:10px;padding:10px;overflow:auto}
+  .center-cards-row,.game-sidebar{display:contents}
+  .center-logo-block{grid-column:2;grid-row:1;gap:min(.45cqw,.8cqh)}
+  .chance-card,.community-card{grid-column:2;grid-row:2;align-self:center;width:calc(50% - 5px);padding:10px;font-size:min(.95cqw,1.65cqh);border-top-width:5px}
+  .chance-card{justify-self:start}
+  .community-card{justify-self:end}
+  .center-card .cc-title{font-size:min(1.05cqw,1.8cqh);margin-bottom:6px;padding-bottom:5px}
+  .center-card ol{line-height:1.5;padding-left:1.6em}
+
+  .balance-panel{grid-column:1;grid-row:1}
+  .players-panel{grid-column:1;grid-row:2}
+  .action-panel{grid-column:3;grid-row:1 / 3;align-self:start;max-height:100%}
+  .chance-card,.community-card{height:fit-content}
+  .game-sidebar>.panel{min-height:0;overflow:auto;padding:12px;border-radius:14px}
+  .balance-panel,.players-panel{align-self:start;max-height:100%}
+  .balance-panel .bank-total{padding:0 0 8px;margin-bottom:4px}
+  .balance-panel .bank-total b{font-size:min(2cqw,3.4cqh)}
+  .balance-panel .bank-row{padding-top:5px}
+  .balance-panel .bank-stats{margin-bottom:6px}
+  .balance-panel .wide{margin-top:0;padding:8px}
+  .game-sidebar .player-row,.game-sidebar .empty-seat{padding:6px 8px;margin-bottom:5px}
+  .game-sidebar .section-head h3{margin:0 0 8px}
+  .game-sidebar button{padding:8px 10px}
+
+  .crown-icon{font-size:min(2.4cqw,3.6cqh)}
+  .center-brand{font-size:min(2.8cqw,4.6cqh)}
+  .center-sub{font-size:min(.8cqw,1.3cqh)}
+  .center-focus,.center-turn b{font-size:min(1.1cqw,1.9cqh)}
+  .center-turn small{font-size:min(.85cqw,1.4cqh)}
+  .round-badge{font-size:min(.95cqw,1.6cqh);padding:4px 12px}
+  .roll-button{font-size:min(1.15cqw,2cqh);padding:8px 24px}
+  .dice-face{width:min(3.4cqw,5.6cqh);height:min(3.4cqw,5.6cqh);padding:4px;border-radius:8px}
+  .dice-face i{width:min(.65cqw,1.1cqh);height:min(.65cqw,1.1cqh)}
+}
+
+/* ===== Phones held sideways (the Android app) ===== */
+@media(orientation:landscape) and (max-width:1099px){
+  .app-shell{max-width:none;padding:8px max(6px,env(safe-area-inset-right)) 0 max(6px,env(safe-area-inset-left))}
+  .mobile-action-bar{display:none}
+  .game-layout{grid-template-columns:minmax(0,1fr);scroll-margin-top:2px}
+  .board-wrap{container-type:size;max-width:100%;height:max(320px,calc(100vh - 4px));height:max(320px,calc(100dvh - 4px));padding:2px;border-radius:8px}
+  .board-grid{height:100%;aspect-ratio:auto;gap:1px;grid-template-columns:1.3fr repeat(9,minmax(0,1fr)) 1.3fr;grid-template-rows:1.25fr repeat(9,minmax(0,1fr)) 1.25fr}
+  .tile{justify-content:center;gap:0;padding:4px 1px 0;border-width:1px;border-radius:4px}
+  .tile:before{height:4px;border:0}
+  .tile b{display:block;font-size:min(1.35cqw,2.7cqh);line-height:1.05}
+  .tile small{display:block;font-size:min(1.2cqw,2.4cqh);line-height:1.05}
+  /* No room for icons or owner names here: owned tiles keep their gold border. */
+  .tile-icon,.tile-short,.tile em,.tile i,.center-card{display:none}
+  .tile-card,.tile-tax,.tile-transport,.tile-utility,.tile-start,.tile-jail,.tile-rest,.tile-goToJail{padding-top:0}
+  .tile.owned{border-width:2px}
+  .tile:has(.tokens){padding-bottom:0}
+  .tokens{left:auto;right:0;bottom:0;flex-wrap:nowrap;gap:0}
+  .tokens .token{width:11px;height:11px;font-size:7px;border-width:1px}
+  .board-center{padding:4px;border-radius:6px;overflow:auto}
+  .center-cards-row{display:flex;justify-content:center}
+  .center-logo-block{gap:2px;margin:auto}
+  .crown-icon,.center-sub{display:none}
+  .center-brand{font-size:min(3.4cqw,6cqh)}
+  .center-focus,.center-turn b{font-size:max(11px,3cqh)}
+  .center-turn small{font-size:max(9px,2.4cqh)}
+  .round-badge{font-size:max(9px,2.6cqh);padding:2px 10px}
+  .dice-face{width:max(26px,9cqh);height:max(26px,9cqh);padding:3px;border-radius:6px}
+  .dice-face i{width:max(5px,1.7cqh);height:max(5px,1.7cqh)}
+  .roll-button,.compact-actions button{font-size:13px;padding:7px 18px}
+  .compact-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+  .drawer-backdrop{position:fixed;inset:0;z-index:50;background:#0008;display:flex;justify-content:flex-end}
+  .drawer{width:min(340px,80vw);height:100%;overflow:auto;background:#0a1a2d;padding:10px max(10px,env(safe-area-inset-right)) 10px 10px;display:flex;flex-direction:column;gap:10px}
+  .drawer .game-sidebar{display:flex;flex-direction:column;gap:10px}
+  .drawer .game-sidebar>.panel{padding:12px;flex-shrink:0}
+}
+
+/* hide center chance/community — moved below assets */
+.center-cards-row .chance-card,.center-cards-row .community-card{display:none}
+
+/* rules one row */
+.rules-grid{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
+.rules-grid>.rules-card{grid-column:auto;grid-row:auto;width:auto;height:auto;justify-self:stretch;align-self:stretch;font-size:inherit;padding:16px 18px;border-top-width:5px}
+.rules-grid>.loan-card{order:1}.rules-grid>.bank-card{order:2}.rules-grid>.chance-card{order:3}.rules-grid>.community-card{order:4}
+@media(max-width:1100px){.rules-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.rules-grid{grid-template-columns:1fr}}
+
+/* chat dock */
+.header-room{display:flex;flex:1;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;min-width:0;padding:0 12px}
+.header-room>div{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.header-room .eyebrow,.header-room .room-invite-actions{margin:0}
+.chat-dock{position:fixed;right:16px;bottom:16px;z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.chat-dock .chat-panel{display:none;margin:0;width:min(340px,calc(100vw - 32px));max-height:min(600px,calc(100vh - 110px));overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.chat-dock.open .chat-panel{display:block}
+.chat-dock .chat-feed{max-height:280px;overflow-y:auto}
+.chat-toggle{width:56px;height:56px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;font-size:22px;cursor:pointer;background:#f2c14e;color:#101a33;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.toast{right:auto;left:16px}
+@media(max-width:900px){.header-room{order:3;flex-basis:100%;padding:0}.topbar{flex-wrap:wrap}.chat-dock{bottom:calc(96px + env(safe-area-inset-bottom,0px));right:10px}.chat-dock .chat-panel{max-height:60vh}}
