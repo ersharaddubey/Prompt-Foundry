@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Modal, ScrollView, TouchableOpacity, View, KeyboardAvoidingView, Platform, TextInput } from 'react-native';
 import { Text } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { FontAwesome5, Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '../constants/config';
@@ -233,6 +233,9 @@ export default function DoorsScreen() {
             <ScrollView style={styles.sheet} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: insets.bottom + 20 }}>
               <Text style={styles.help}>Door {selected.day} · {selected.type}</Text>
               <Text style={styles.challenge}>{doorText(selected, lang)}</Text>
+              {selected.logo && (
+                <FontAwesome5 name={selected.logo} brand size={96} color={COLORS.primary} style={{ alignSelf: 'center', marginVertical: 8 }} />
+              )}
               {!current && <Text style={styles.help}>✅ {t.complete}</Text>}
               {memorising && <Text style={styles.challenge}>{t.memorise} {selected.memorise}</Text>}
               {current && selected.choices && !memorising && (
