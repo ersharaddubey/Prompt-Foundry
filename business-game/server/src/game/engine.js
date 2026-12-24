@@ -77,7 +77,7 @@ function chargeRent(s, me, tile) {
   } else {
     me.pendingDebt = { amount, to: owner.userId, tileId: tile.id };
   }
-  return { amount, to: owner.userId, paid };
+  return { amount, to: owner.userId, toName: owner.name, paid };
 }
 
 export function chargeRoundInterest(s) {
