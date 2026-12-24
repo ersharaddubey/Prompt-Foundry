@@ -149,6 +149,19 @@ if board_path.exists():
     if 'hide center chance' not in board:
         board += '\n/* hide center chance/community — moved below assets */\n.center-cards-row .chance-card,.center-cards-row .community-card{display:none}\n'
         board_path.write_text(board)
+# Keep the four rule cards in one row (overrides the board's .chance-card/.community-card placement)
+css_one_row = """
+/* rules one row */
+.rules-grid{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
+.rules-grid>.rules-card{grid-column:auto;grid-row:auto;width:auto;height:auto;justify-self:stretch;align-self:stretch;font-size:inherit;padding:16px 18px;border-top-width:5px}
+.rules-grid>.loan-card{order:1}.rules-grid>.bank-card{order:2}.rules-grid>.chance-card{order:3}.rules-grid>.community-card{order:4}
+@media(max-width:1100px){.rules-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.rules-grid{grid-template-columns:1fr}}
+"""
+for name in ('style.css', 'board.css'):
+    f = app_path.parent / name
+    if name == 'board.css' and f.exists() and '/* rules one row */' not in f.read_text():
+        f.write_text(f.read_text() + css_one_row)
 print('patched rules UI')
 PY
   echo "==> Injected / refreshed rules-strip (player how-to)"
