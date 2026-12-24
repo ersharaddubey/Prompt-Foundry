@@ -24,7 +24,7 @@ function runAiUntilHuman(room,aiEvents){
   aiEvents.push(...runAiTurn(room.state,bot.userId,bot.aiDifficulty));
  }
 }
-const ADVANCES_TURN=new Set(["end-turn","purchase","pass-purchase","roll","debt-settlement","bankruptcy"]);
+const ADVANCES_TURN=new Set(["end-turn","purchase","pass-purchase","roll","debt-settlement","bankruptcy","auction-close"]);
 const run=(fn,name)=>(async(req,res,next)=>{try{
  const room=await load(req);
  if(enforceTurnDeadline(room.state)){
