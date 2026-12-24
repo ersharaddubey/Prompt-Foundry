@@ -1,18 +1,1 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap');
-:root {
-  --bg: #081326;
-  --panel: #0f1f38;
-  --accent: #3dd6c6;
-  --text: #e8f0ff;
-  --muted: #8fa3bf;
-  --danger: #ff6b6b;
-  --ok: #4ade80;
-  --warn: #fbbf24;
-  --radius: 12px;
-  --shadow: 0 8px 32px rgba(0,0,0,.35);
-  font-family: 'DM Sans', system-ui, sans-serif;
-  color: var(--text);
-  background: var(--bg);
-}
-* { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at top, #0c1a30 0%, #081326 60%); }
+PLACEHOLDER
