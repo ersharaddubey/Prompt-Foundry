@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { newGameState, roll } from "../src/game/engine.js";
+import { newGameState, roll, settleDebt } from "../src/game/engine.js";
 
 test("every visit to an owned tile pays 10% of its price to the owner", () => {
   const s = newGameState("india", [{ userId: "a" }, { userId: "b" }]);
@@ -12,6 +12,7 @@ test("every visit to an owned tile pays 10% of its price to the owner", () => {
     me.hasRolled = false;
     s.turnIndex = 0;
     roll(s, "a", [1, 2]);
+    settleDebt(s, "a");
     assert.equal(me.cash, 15000 - tile.price * 0.1 * visit);
     assert.equal(owner.cash, 15000 + tile.price * 0.1 * visit);
   }

@@ -13,6 +13,7 @@ test("rent moves from visitor to owner and scales with level", () => {
   const { s, tile, me, owner } = setup();
   tile.level = 1;
   roll(s, "a", [0, tile.position]);
+  settleDebt(s, "a");
   assert.equal(me.cash, 15000 - tile.rent * 2);
   assert.equal(owner.cash, 15000 + tile.rent * 2);
 });
@@ -32,7 +33,7 @@ test("unpaid rent becomes debt that blocks end turn", () => {
   me.cash = tile.rent;
   settleDebt(s, "a");
   assert.equal(owner.cash, 15000 + tile.rent);
-  finishTurn(s, "a");
+  assert.equal(currentPlayer(s).userId, "b");
 });
 
 test("bankruptcy passes the turn to the next player", () => {

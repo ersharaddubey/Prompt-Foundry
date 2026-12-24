@@ -42,6 +42,7 @@ export function runAiTurn(state, userId, difficulty = "medium") {
 
   const events = [];
   if (!resolveAiDebt(state, player, events)) return events;
+  if (currentPlayer(state)?.userId !== player.userId) return events;
 
   const diceEvent = roll(state, player.userId);
   events.push(diceEvent);

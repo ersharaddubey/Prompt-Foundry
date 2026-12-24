@@ -77,7 +77,7 @@ window.ceRent = function (r) {
   o.style.cssText = "position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:rgba(3,9,20,.72)";
   o.innerHTML = '<div role="alertdialog" aria-modal="true" style="width:min(340px,100%);text-align:center;background:#10223b;color:#f4f6fb;border:1px solid #344b69;border-radius:18px;padding:22px"><h2>Visit tax</h2><p></p><button class="primary">OK</button></div>';
   var amount = "$" + r.amount.toLocaleString("en-US");
-  o.querySelector("p").textContent = r.paid ? "You paid " + amount + " to " + r.toName + "." : "You owe " + r.toName + " " + amount + ". Settle the debt to continue.";
+  o.querySelector("p").textContent = "Tap Pay now to pay " + amount + " to " + r.toName + ".";
   o.querySelector("button").onclick = function () { o.remove(); };
   document.body.appendChild(o);
 };

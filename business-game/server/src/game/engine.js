@@ -70,14 +70,8 @@ function chargeRent(s, me, tile) {
   const owner = s.players.find(p => String(p.userId) === String(tile.ownerId));
   const amount = rentFor(tile);
   if (!owner || owner.bankrupt || amount <= 0) return null;
-  const paid = me.cash >= amount;
-  if (paid) {
-    me.cash -= amount;
-    owner.cash += amount;
-  } else {
-    me.pendingDebt = { amount, to: owner.userId, tileId: tile.id };
-  }
-  return { amount, to: owner.userId, toName: owner.name, paid };
+  me.pendingDebt = { amount, to: owner.userId, tileId: tile.id, reason: "rent" };
+  return { amount, to: owner.userId, toName: owner.name, paid: false };
 }
 
 export function chargeRoundInterest(s) {
@@ -178,19 +172,15 @@ export function roll(s, userId, dice = rollDice()) {
   if (tile?.type === "goToJail") {
     const jailAt = s.tiles.findIndex(t => t.type === "jail");
     if (jailAt >= 0) me.position = jailAt;
-    const paid = me.cash >= JAIL_FINE;
-    if (paid) {
-      me.cash -= JAIL_FINE;
-      finishTurn(s, userId);
-    } else {
-      // Not enough cash: the fine becomes a bank debt and the turn ends once it is paid.
-      me.pendingDebt = { amount: JAIL_FINE, to: null, tileId: tile.id, reason: "jail" };
-      clearDecisionWindow(s);
-    }
+    me.pendingDebt = { amount: JAIL_FINE, to: null, tileId: tile.id, reason: "jail" };
+    openDecisionWindow(s);
     return {
       state: s,
-      result: { dice, tile: tile.name, tileId: tile.id, position: me.position, passedStart, purchaseAvailable: false, jail: { amount: JAIL_FINE, paid } }
+      result: { dice, tile: tile.name, tileId: tile.id, position: me.position, passedStart, purchaseAvailable: false, jail: { amount: JAIL_FINE, paid: false } }
     };
+  }
+  if (tile?.type === "tax" && tile.amount > 0) {
+    me.pendingDebt = { amount: tile.amount, to: null, tileId: tile.id, reason: "tax" };
   }
   const canBuy = tile && !tile.ownerId && ["property","transport","utility"].includes(tile.type);
   openDecisionWindow(s, canBuy ? tile.id : null);
@@ -247,6 +237,12 @@ export function enforceTurnDeadline(s) {
   const alive = s.players.filter(p => !p.bankrupt);
   const current = alive[s.turnIndex % alive.length];
   if (!current || current.isAI || !current.hasRolled) return false;
+  // Time up with a payment due: pay it if the cash is there, otherwise keep waiting.
+  if (current.pendingDebt) {
+    if (current.cash < current.pendingDebt.amount) return false;
+    settleDebt(s, current.userId);
+    return true;
+  }
   try {
     clearDecisionWindow(s);
     finishTurn(s, current.userId);
@@ -329,9 +325,9 @@ export function settleDebt(s,userId) {
   me.cash -= me.pendingDebt.amount;
   const owner = s.players.find(p => String(p.userId) === String(me.pendingDebt.to));
   if (owner) owner.cash += me.pendingDebt.amount;
-  const jailFine = me.pendingDebt.reason === "jail";
   me.pendingDebt = null;
-  if (jailFine) finishTurn(s, userId);
+  // Paying ends the turn.
+  if (me.hasRolled) finishTurn(s, userId);
   return s;
 }
 
