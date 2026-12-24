@@ -6,6 +6,7 @@ import {
 const ITEMS = [
   { id: 'analytics', label: 'Analytics', icon: LayoutDashboard },
   { id: 'community', label: 'Community Review', icon: Users },
+  { id: 'reports', label: 'Reports', icon: Bell },
   { id: 'prompts', label: 'Prompts', icon: Images },
   { id: 'categories', label: 'Categories', icon: FolderOpen },
   { id: 'styles', label: 'Style Presets', icon: Sparkles },

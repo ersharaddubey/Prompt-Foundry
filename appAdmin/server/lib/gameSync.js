@@ -25,6 +25,17 @@ export async function flushGameDeletions() {
   }
 }
 
+export async function gameRequest(path, options = {}) {
+  const res = await fetch(GAME_API + path, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', 'x-sync-secret': process.env.GAME_SYNC_SECRET || '' },
+    signal: AbortSignal.timeout(45000), // the game server may be waking up
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(res.status === 403 ? 'Set the same GAME_SYNC_SECRET on both servers.' : data.message || `Game server ${res.status}`);
+  return data;
+}
+
 export async function queueGameDeletion(mainUserId, email) {
   await PendingGameDeletion.updateOne({ mainUserId: String(mainUserId) }, { email }, { upsert: true });
 }

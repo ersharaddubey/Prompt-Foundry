@@ -35,11 +35,51 @@ export const removePlayer = (state, userId) => {
   state.trades = (state.trades || []).filter(t => String(t.fromUserId) !== leavingId && String(t.toUserId) !== leavingId);
   const nextIndex = state.players.filter(p => !p.bankrupt).findIndex(p => String(p.userId) === String(currentId));
   state.turnIndex = nextIndex >= 0 ? nextIndex : 0;
-  if (state.players.length <= 1) {
+  const alive = state.players.filter(p => !p.bankrupt);
+  if (alive.length <= 1 && state.phase !== "waiting") {
     state.phase = "finished";
-    state.winnerId = state.players[0]?.userId || null;
+    state.winnerId = alive[0]?.userId || null;
+    state.turnDeadline = null;
   }
 };
+// Rating moves only against human opponents, so games against AI cannot push the leaderboard.
+async function recordResult(userId, { won, opponentIds, player, tiles }) {
+  const user = await User.findById(userId).select("rating gamesPlayed gamesWon achievements");
+  if (!user) return;
+  const ratings = [];
+  for (const id of opponentIds) {
+    const other = await User.findById(id).select("rating");
+    if (other) ratings.push(Number(other.rating) || 1000);
+  }
+  const update = { $inc: { gamesPlayed: 1, gamesWon: won ? 1 : 0 } };
+  if (ratings.length) {
+    const rating = Number(user.rating) || 1000;
+    const average = ratings.reduce((sum, value) => sum + value, 0) / ratings.length;
+    const expected = 1 / (1 + Math.pow(10, (average - rating) / 400));
+    update.$set = { rating: Math.max(100, Math.round(rating + 24 * ((won ? 1 : 0) - expected))) };
+  }
+  const unlocked = [];
+  if (!user.gamesPlayed) unlocked.push("first_match");
+  if (won && !user.gamesWon) unlocked.push("first_victory");
+  if (player && score(player, tiles) >= 30000) unlocked.push("empire_builder");
+  if ((player?.properties?.length || 0) >= 5) unlocked.push("property_collector");
+  if (player && !player.loans && !player.pendingDebt) unlocked.push("debt_free");
+  if (unlocked.length) update.$addToSet = { achievements: { $each: unlocked } };
+  await User.updateOne({ _id: userId }, update);
+}
+
+async function recordMatch(state, members, leaverIds = []) {
+  const humans = members.filter(member => member.kind === "human").map(member => String(member.userId));
+  for (const id of humans) {
+    await recordResult(id, {
+      won: String(state.winnerId) === id,
+      opponentIds: [...humans, ...leaverIds].filter(other => other !== id),
+      player: state.players.find(player => String(player.userId) === id),
+      tiles: state.tiles
+    });
+  }
+}
+
 export async function createRoom({ board, mode, matchLength = "classic", user }) {
   const members = [{ userId: user._id, seat: 0, displayName: user.username, rating: user.rating, kind: "human" }];
   const room = new Room({ roomCode: code(), matchId: crypto.randomUUID(), board, mode, branchId: crypto.randomUUID(), members, matchLength, state: newGameState(board, members, matchLength), expiresAt: expires() });
@@ -51,6 +91,8 @@ export async function joinRoom(roomCode, user) {
   if (!room) throw Error("Room not found or expired");
   const existing = room.members.find(m => String(m.userId) === String(user._id));
   if (existing?.status === "active") return room;
+  if ((room.state.leftIds || []).includes(String(user._id))) throw Error("You left this match and cannot join it again");
+  if ((room.state.round || 1) > 1) throw Error("This match is already under way. Join a new table");
   const active = room.members.filter(m => m.status === "active");
   if (active.length >= 4) throw Error("Room full");
   const seat = [0, 1, 2, 3].find(n => !active.some(m => m.seat === n));
@@ -69,8 +111,11 @@ export async function joinRoom(roomCode, user) {
 export async function quitAndClone(id, userId) {
   const session = await mongoose.startSession();
   let child = null;
+  let results = [];
   try {
     await session.withTransaction(async () => {
+      child = null;
+      results = [];
       const parent = await Room.findById(id).session(session);
       if (!parent) throw Error("Room not found");
       const active = parent.members.filter(m => m.status === "active");
@@ -80,11 +125,22 @@ export async function quitAndClone(id, userId) {
       parent.lastActivityAt = new Date(); parent.expiresAt = expires(); parent.version++;
       if (!survivors.length) { await parent.save({ session }); return; }
       quitter.status = "left";
+      const humanIds = survivors.filter(m => m.kind === "human").map(m => String(m.userId));
+      // Leaving a running match counts as a loss.
+      if (parent.state.phase === "playing") {
+        const before = JSON.parse(JSON.stringify(parent.state));
+        results.push(() => recordResult(String(userId), {
+          won: false, opponentIds: humanIds,
+          player: before.players.find(p => String(p.userId) === String(userId)), tiles: before.tiles
+        }));
+      }
       // Only AI left: nothing to continue, and leaving must not count as a win.
       if (!survivors.some(m => m.kind === "human")) { parent.status = "archived"; await parent.save({ session }); return; }
       const childState = JSON.parse(JSON.stringify(parent.state));
       for (const member of survivors) member.status = "left";
+      const wasRunning = childState.phase === "playing";
       removePlayer(childState, String(userId));
+      childState.leftIds = [...(childState.leftIds || []), String(userId)];
       // If an AI is now on turn, let it play so the table does not get stuck.
       for (let i = 0; i < 8 && childState.phase === "playing" && currentPlayer(childState)?.isAI; i++) {
         const bot = currentPlayer(childState);
@@ -100,7 +156,9 @@ export async function quitAndClone(id, userId) {
         history: [{ type: "branch_created", parentRoomId: parent._id, quitterId: String(userId) }]
       });
       await child.save({ session });
+      if (wasRunning && childState.phase === "finished") results.push(() => recordMatch(childState, child.members, [String(userId)]));
     });
+    for (const record of results) await record().catch(error => console.error("result not recorded", error.message));
     return child;
   } finally { await session.endSession(); }
 }
@@ -134,35 +192,6 @@ export async function saveRoom(room, action) {
     room.history.push(historyEntry);
     if (room.history.length > 200) room.history = room.history.slice(-200);
   }
-  if (newlyFinished) {
-    const humans = room.members.filter(member => member.kind === "human");
-    await Promise.all(humans.map(async member => {
-      const user = await User.findById(member.userId).select("rating gamesPlayed gamesWon achievements");
-      if (!user) return;
-      const playerId = String(member.userId);
-      const player = room.state.players.find(item => String(item.userId) === playerId);
-      const opponents = room.state.players.filter(item => String(item.userId) !== playerId);
-      const opponentRating = opponents.length
-        ? opponents.reduce((sum, item) => sum + (Number(item.rating) || 1000), 0) / opponents.length
-        : 1000;
-      const rating = Number(user.rating) || 1000;
-      const expected = 1 / (1 + Math.pow(10, (opponentRating - rating) / 400));
-      const actual = String(room.state.winnerId) === playerId ? 1 : 0;
-      const nextRating = Math.max(100, Math.round(rating + 24 * (actual - expected)));
-      const netWorth = player ? score(player, room.state.tiles) : 0;
-      const unlocked = [];
-      if (!user.gamesPlayed) unlocked.push("first_match");
-      if (actual && !user.gamesWon) unlocked.push("first_victory");
-      if (netWorth >= 30000) unlocked.push("empire_builder");
-      if ((player?.properties?.length || 0) >= 5) unlocked.push("property_collector");
-      if (player && !player.loans && !player.pendingDebt) unlocked.push("debt_free");
-      const update = {
-        $set: { rating: nextRating },
-        $inc: { gamesPlayed: 1, gamesWon: actual ? 1 : 0 }
-      };
-      if (unlocked.length) update.$addToSet = { achievements: { $each: unlocked } };
-      await User.updateOne({ _id: member.userId }, update);
-    }));
-  }
+  if (newlyFinished) await recordMatch(room.state, room.members);
   return room;
 }

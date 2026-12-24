@@ -1,6 +1,8 @@
 import { Router } from "express";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
+import Room from "../models/Room.js";
+import ChatReport from "../models/ChatReport.js";
 const r = Router();
 // Single login: accounts live in the main Prompt Foundry app. The game only keeps game stats.
 const MAIN_API = process.env.MAIN_API_URL || "https://prompt-foundry-nine.vercel.app/api";
@@ -30,6 +32,33 @@ async function gameUser(main) {
 r.post("/app-login", async (req, res, next) => {
   try {
     res.json(token(await gameUser(await mainProfile(String(req.body?.token || "")))));
+  } catch (e) { next(e); }
+});
+// Admin review of game chat reports, called by the main server.
+function syncOnly(req, res, next) {
+  const secret = process.env.GAME_SYNC_SECRET;
+  if (!secret || req.headers["x-sync-secret"] !== secret) return res.status(403).json({ message: "Forbidden" });
+  next();
+}
+r.get("/internal/reports", syncOnly, async (req, res, next) => {
+  try {
+    const reports = await ChatReport.find({ status: { $ne: "closed" } }).sort({ createdAt: -1 }).limit(200).lean();
+    const users = await User.find({ _id: { $in: reports.map(x => x.userId) } }).select("email chatBanned").lean();
+    const byId = new Map(users.map(u => [String(u._id), u]));
+    res.json({ items: reports.map(x => ({ ...x, email: byId.get(x.userId)?.email || "", chatBanned: !!byId.get(x.userId)?.chatBanned })) });
+  } catch (e) { next(e); }
+});
+r.post("/internal/reports/:id", syncOnly, async (req, res, next) => {
+  try {
+    const action = req.body?.action;
+    if (!["dismiss", "remove", "ban"].includes(action)) return res.status(400).json({ message: "Invalid action" });
+    const report = await ChatReport.findById(req.params.id);
+    if (!report) return res.status(404).json({ message: "Report not found" });
+    // Branched tables copy the chat, so remove the message from all of them.
+    if (action !== "dismiss") await Room.updateMany({ "chat.id": report.messageId }, { $pull: { chat: { id: report.messageId } } });
+    if (action === "ban") await User.updateOne({ _id: report.userId }, { chatBanned: true });
+    await ChatReport.updateMany({ messageId: report.messageId }, { status: "closed" });
+    res.json({ ok: true });
   } catch (e) { next(e); }
 });
 // Called by the main server after an account is deleted (app, admin, web or email request).

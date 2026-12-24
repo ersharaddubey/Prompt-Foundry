@@ -1,5 +1,6 @@
 import AiReport from '../models/AiReport.js';
 import express from 'express';
+import { gameRequest } from '../lib/gameSync.js';
 import User from '../models/User.js';
 import Story from '../models/Story.js';
 import Banner from '../models/Banner.js';
@@ -44,6 +45,15 @@ router.delete('/users/:id', wrap(async (req, res) => {
 
 router.get('/stories', wrap(async (_req, res) => res.json(
   await Story.find({ expiresAt: { $gt: new Date() } }).populate('owner', 'name profileId').sort({ createdAt: -1 }).limit(200).lean())));
+router.get('/story-reports', wrap(async (_req, res) => res.json(
+  await Story.find({ openReports: { $gt: 0 }, expiresAt: { $gt: new Date() } }).populate('owner', 'name profileId').sort({ openReports: -1, createdAt: -1 }).limit(200).lean())));
+// Keeps who reported, so the Story stays hidden for them.
+router.post('/stories/:id/dismiss-reports', wrap(async (req, res) => {
+  if (found(res, await Story.findByIdAndUpdate(req.params.id, { openReports: 0 }))) res.json({ success: true });
+}));
+router.get('/game-reports', wrap(async (_req, res) => res.json(await gameRequest('/auth/internal/reports'))));
+router.post('/game-reports/:id', wrap(async (req, res) => res.json(await gameRequest(
+  '/auth/internal/reports/' + encodeURIComponent(req.params.id), { method: 'POST', body: JSON.stringify({ action: req.body.action }) }))));
 router.get('/gallery', wrap(async (_req, res) => res.json(
   await GeneratedImage.find().populate('user', 'name profileId').sort({ createdAt: -1 }).limit(200).lean())));
 const removeImage = (Model, idField) => wrap(async (req, res) => {
