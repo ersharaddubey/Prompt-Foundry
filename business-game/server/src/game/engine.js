@@ -52,6 +52,7 @@ export const newGameState = (board, members, matchLength = "classic") => {
       hasRolled: false
     })),
     dice: null,
+    lastDice: null,
     tradeOffers: [],
     auction: null,
     round: 1,
@@ -76,6 +77,7 @@ export function roll(s, userId, dice = rollDice()) {
   if (old + total >= s.tiles.length) me.cash += 2000;
   me.hasRolled = true;
   s.dice = dice;
+  s.lastDice = dice;
   const tile = s.tiles[me.position];
   const canBuy = tile && !tile.ownerId && ["property","transport","utility"].includes(tile.type);
   openDecisionWindow(s, canBuy ? tile.id : null);
