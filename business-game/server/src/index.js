@@ -170,8 +170,8 @@ function ensureAiFlags(room) {
   }
 }
 
-// A computer turn: roll after 10s, then choose and press Buy or Pass like a player would.
-const AI_STEP_MS = { roll: 10000, choose: 3000, press: 3000 };
+// A computer turn: roll after 3s, then choose and press Buy or Pass like a player would.
+const AI_STEP_MS = { roll: 3000, choose: 3000, press: 3000 };
 function playAiStep(state) {
   const bot = currentPlayer(state);
   const stage = !bot.hasRolled ? "roll" : state.aiPressFor === String(bot.userId) ? "press" : "choose";
