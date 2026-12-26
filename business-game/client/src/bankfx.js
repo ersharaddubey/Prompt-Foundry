@@ -57,6 +57,7 @@
       bar.textContent = "\u{1F3E6}";
       bar.setAttribute("role", "img");
       bar.setAttribute("aria-label", "Bank");
+      bar.className = "bank-bar";
       bar.style.cssText = "width:max-content;margin:4px auto;padding:4px 26px;border-radius:12px;background:#10223b;border:1px solid #f2c14e;color:#ffd77d;font:44px/1.15 system-ui";
       document.body.insertBefore(bar, document.body.firstChild);
     }
@@ -107,7 +108,8 @@ window.ceCard = function (text) {
     if (Ctx) { ctx = ctx || new Ctx(); ctx.resume(); }
   }, true);
   var b = document.createElement("button");
-  b.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:55;width:40px;height:40px;padding:0;border-radius:50%;background:#1a314d;border:1px solid #3a5575;font-size:18px";
+  b.className = "sound-btn";
+    b.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:55;width:40px;height:40px;padding:0;border-radius:50%;background:#1a314d;border:1px solid #3a5575;font-size:18px";
   function paint() { b.textContent = muted ? "\u{1F507}" : "\u{1F50A}"; b.setAttribute("aria-label", muted ? "Sound off" : "Sound on"); }
   b.onclick = function () { muted = !muted; try { localStorage.setItem("ce-muted", muted ? "1" : "0"); } catch (e) {} paint(); };
   paint();
