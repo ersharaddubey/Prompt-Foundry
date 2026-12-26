@@ -175,11 +175,6 @@
   letter-spacing: .14em;
 }
 
-.center-focus {
-  margin: 0;
-  color: #ffe0a0;
-}
-
 .center-turn b {
   display: block;
 }
@@ -517,10 +512,6 @@
   font-size: 1.3cqi;
 }
 
-.center-focus {
-  font-size: 1.7cqi;
-}
-
 .center-turn b {
   font-size: 1.7cqi;
 }
@@ -602,7 +593,6 @@
     font-size: 2.3cqi;
   }
 
-  .center-focus,
   .center-turn b {
     font-size: 3.4cqi;
   }
@@ -829,7 +819,6 @@
     font-size: min(.8cqw,1.3cqh);
   }
 
-  .center-focus,
   .center-turn b {
     font-size: min(1.1cqw,1.9cqh);
   }
@@ -987,7 +976,6 @@
     font-size: min(3.4cqw,6cqh);
   }
 
-  .center-focus,
   .center-turn b {
     font-size: max(11px,3cqh);
   }
@@ -1324,44 +1312,7 @@
 }
 
 .ai-action {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px;
-  max-width: 100%;
   color: #fff;
-}
-
-.ai-action small {
-  width: 100%;
-  text-align: center;
-}
-
-.ai-btn {
-  padding: 5px 10px;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 800;
-  background: #ffffff26;
-}
-
-.ai-btn.pressed {
-  background: #f2c14e;
-  color: #172a40;
-  animation: ai-press 1s ease-in-out .5s both;
-}
-
-@keyframes ai-press {
-  40% {
-    transform: scale(.88);
-    box-shadow: 0 0 0 6px #f2c14e55;
-  }
-}
-
-@media (prefers-reduced-motion:reduce) {
-  .ai-btn.pressed {
-    animation: none;
-  }
 }
 
 /* Phone landscape: board poori width par, floating buttons board ke andar khaali right column me */
@@ -1421,17 +1372,6 @@
 }
 
 /* Aapki baari */
-
-.your-turn {
-  display: inline-block;
-  margin-bottom: 3px;
-  padding: 3px 12px;
-  border-radius: 999px;
-  background: #f2c14e;
-  color: #172a40;
-  font-weight: 900;
-  font-size: 13px;
-}
 
 .roll-button.primary:not(:disabled) {
   animation: turn-glow 1.4s ease-in-out infinite;
