@@ -1,6 +1,6 @@
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
-import { API_URL } from '../constants/config';
+import { API_URL, GAME_API_URL } from '../constants/config';
 
 const api = axios.create({
   baseURL: API_URL,
@@ -10,7 +10,10 @@ const api = axios.create({
 // Public lists bina token ke jaati hain, taaki Vercel CDN se turant mil sakein.
 const PUBLIC_GETS = ['/prompts', '/categories'];
 
+const GAME_PATHS = /^\/(blue-tick|daily-game|hidden-side)(\/|$)/;
+
 api.interceptors.request.use(async (config) => {
+  if (GAME_API_URL && GAME_PATHS.test(config.url || '')) config.baseURL = GAME_API_URL;
   if (config.method === 'get' && PUBLIC_GETS.includes(config.url)) return config;
   try {
     const token = await SecureStore.getItemAsync('token');
