@@ -3,7 +3,6 @@ import mongoose from "mongoose";
 import Room from "../models/Room.js";
 import User from "../models/User.js";
 import { newGameState, score, currentPlayer } from "../game/engine.js";
-import { runAiTurn } from "../game/ai.js";
 const expires = () => new Date(Date.now() + Number(process.env.ROOM_TTL_DAYS || 30) * 86400000);
 const code = () => crypto.randomBytes(3).toString("hex").toUpperCase();
 export const removePlayer = (state, userId) => {
@@ -78,7 +77,7 @@ async function recordMatch(state, members) {
   }
 }
 
-export function addAiPlayers(room, difficulty, count) {
+export function addAiPlayers(room, count) {
   const active = room.members.filter(m => m.status === "active");
   const created = [];
   const limit = Math.min(count, 4 - active.length); // active grows inside the loop
@@ -89,22 +88,25 @@ export function addAiPlayers(room, difficulty, count) {
     const member = { userId, seat, displayName, kind: "ai", status: "active" };
     const bot = newGameState(room.board, [member], room.matchLength).players[0];
     bot.isAI = true;
-    bot.aiDifficulty = difficulty || "medium";
     bot.name = displayName;
     // Keep state.players and members in lockstep so isAI can be recovered after Mongo load.
     room.state.players = room.state.players || [];
     room.state.players.push(bot);
     room.members.push(member);
     active.push(member);
-    created.push({ userId: String(userId), name: bot.name, difficulty: bot.aiDifficulty });
+    created.push({ userId: String(userId), name: bot.name });
   }
   if (room.state.players.length >= 2) room.state.phase = "playing";
   return created;
 }
 
-// Fills a table where one player is still waiting. Returns false if someone else changed the room first.
-export async function fillWithAi(room) {
-  if (room.state.phase !== "waiting" || !addAiPlayers(room, "medium", 3).length) return false;
+export const MATCH_WAIT_MS = 60000;
+
+// Ends the online search: real players if any joined, otherwise two computer players.
+export async function startOnlineMatch(room) {
+  if (room.state.phase !== "waiting" || room.mode === "friends") return false;
+  if (room.state.players.length < 2 && !addAiPlayers(room, 2).length) return false;
+  room.state.phase = "playing";
   room.state.turnDeadline = new Date(Date.now() + 120000).toISOString();
   const version = Number(room.version || 0);
   const result = await Room.updateOne(
@@ -117,20 +119,44 @@ export async function fillWithAi(room) {
   return true;
 }
 
-export async function createRoom({ board, mode, matchLength = "classic", user }) {
-  const members = [{ userId: user._id, seat: 0, displayName: user.username, rating: user.rating, kind: "human", status: "active" }];
-  const room = new Room({ roomCode: code(), matchId: crypto.randomUUID(), board, mode, branchId: crypto.randomUUID(), members, matchLength, state: newGameState(board, members, matchLength), expiresAt: expires() });
-  // "Play with computer" (online/offline): seat AI immediately so the player is not
-  // stuck waiting ~30s alone and computer turns actually run from the first round.
-  if (mode === "online" || mode === "offline") {
-    addAiPlayers(room, "medium", 3);
-    room.status = "active";
-    if (room.state.phase === "playing") {
+async function findOrCreateOnline({ board, matchLength, user }) {
+  const open = { mode: "online", board, matchLength, "state.phase": "waiting", "state.matchUntil": { $gt: new Date().toISOString() } };
+  const mine = await Room.findOne({ ...open, members: { $elemMatch: { userId: user._id, status: "active" } } });
+  if (mine) return mine;
+  const room = await Room.findOne({ ...open, "members.userId": { $ne: user._id } }).sort({ createdAt: 1 });
+  if (room && room.state.players.length < 4) {
+    const seat = [0, 1, 2, 3].find(n => !room.members.some(m => m.status === "active" && m.seat === n));
+    room.members.push({ userId: user._id, seat, displayName: user.username, rating: user.rating, kind: "human", status: "active" });
+    room.state.players.push(newGameState(board, [{ userId: user._id, displayName: user.username, rating: user.rating, seat }], matchLength).players[0]);
+    if (room.state.players.length === 4) {
+      room.state.phase = "playing";
+      room.status = "active";
       room.state.turnDeadline = new Date(Date.now() + 120000).toISOString();
     }
+    room.version++;
+    room.markModified("state");
+    await room.save();
+    return room;
   }
+  return newRoom({ board, mode: "online", matchLength, user, matchUntil: new Date(Date.now() + MATCH_WAIT_MS).toISOString() });
+}
+
+async function newRoom({ board, mode, matchLength, user, matchUntil }) {
+  const members = [{ userId: user._id, seat: 0, displayName: user.username, rating: user.rating, kind: "human", status: "active" }];
+  const state = newGameState(board, members, matchLength);
+  if (matchUntil) { state.matchUntil = matchUntil; state.phase = "waiting"; }
+  const room = new Room({ roomCode: code(), matchId: crypto.randomUUID(), board, mode, branchId: crypto.randomUUID(), members, matchLength, state, expiresAt: expires() });
   await room.save();
   return room;
+}
+
+// One search at a time, so two players pressing the button together still meet.
+let queue = Promise.resolve();
+export function createRoom({ board, mode, matchLength = "classic", user }) {
+  if (mode === "friends") return newRoom({ board, mode, matchLength, user });
+  const next = queue.then(() => findOrCreateOnline({ board, matchLength, user }));
+  queue = next.catch(() => {});
+  return next;
 }
 export async function joinRoom(roomCode, user) {
   const room = await Room.findOne({ roomCode, status: { $in: ["waiting", "active"] }, expiresAt: { $gt: new Date() } });
@@ -185,11 +211,6 @@ export async function quitAndClone(id, userId) {
       const wasRunning = childState.phase === "playing";
       removePlayer(childState, String(userId));
       childState.leftIds = [...(childState.leftIds || []), String(userId)];
-      // If an AI is now on turn, let it play so the table does not get stuck.
-      for (let i = 0; i < 8 && childState.phase === "playing" && currentPlayer(childState)?.isAI; i++) {
-        const bot = currentPlayer(childState);
-        runAiTurn(childState, bot.userId, bot.aiDifficulty);
-      }
       parent.status = "archived";
       await parent.save({ session });
       child = new Room({

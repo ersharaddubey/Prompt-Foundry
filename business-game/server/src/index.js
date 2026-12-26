@@ -16,8 +16,8 @@ import gameRoutes from "./routes/game.js";
 import Room from "./models/Room.js";
 import User from "./models/User.js";
 import { enforceTurnDeadline, currentPlayer } from "./game/engine.js";
-import { runAiTurn } from "./game/ai.js";
-import { saveRoom, fillWithAi } from "./services/roomService.js";
+import { aiRoll, aiFinish } from "./game/ai.js";
+import { saveRoom, startOnlineMatch } from "./services/roomService.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CLIENT_DIST = path.resolve(__dirname, "../../client/dist");
@@ -155,31 +155,28 @@ function ensureAiFlags(room) {
     const m = byId.get(String(p.userId));
     if (m?.kind === "ai" || p.isAI) {
       p.isAI = true;
-      if (!p.aiDifficulty) p.aiDifficulty = "medium";
     }
   }
 }
 
-function runAiSafe(room) {
-  ensureAiFlags(room);
-  for (let i = 0; i < 8 && room.state.phase === "playing" && currentPlayer(room.state)?.isAI; i++) {
-    const bot = currentPlayer(room.state);
-    try {
-      runAiTurn(room.state, bot.userId, bot.aiDifficulty || "medium");
-    } catch (err) {
-      console.error("AI turn failed (sweep)", bot?.userId, err.message);
-      try {
-        const alive = room.state.players.filter(p => !p.bankrupt);
-        const idx = alive.findIndex(p => String(p.userId) === String(bot.userId));
-        if (idx >= 0) {
-          bot.hasRolled = false;
-          bot.pendingDebt = null;
-          room.state.turnIndex = (idx + 1) % Math.max(alive.length, 1);
-          room.state.turnDeadline = new Date(Date.now() + 120000).toISOString();
-        }
-      } catch { /* ignore */ }
-    }
+// A computer turn takes about 30 seconds: 15s to roll, 15s more to buy and pass.
+const AI_STEP_MS = 15000;
+function playAiStep(state) {
+  const bot = currentPlayer(state);
+  const key = bot.userId + ":" + (bot.hasRolled ? "finish" : "roll");
+  if (state.aiStep !== key) {
+    state.aiStep = key;
+    state.aiNextAt = Date.now() + AI_STEP_MS;
+    return true;
   }
+  if (Date.now() < state.aiNextAt) return false;
+  const events = bot.hasRolled ? aiFinish(state, bot.userId) : aiRoll(state, bot.userId);
+  state.aiStep = null;
+  for (const e of events) {
+    if (e.type === "ai_roll") state.aiNote = `${bot.name} ne ${e.dice.join(" + ")} chala → ${e.tile?.name || e.tile}` + (e.paid ? ` · $${e.paid} pay kiye` : "");
+    if (e.type === "ai_purchase") state.aiNote = `${bot.name} ne ${e.tile} $${e.price} mein khareeda`;
+  }
+  return true;
 }
 
 // Auto-advance timed-out human turns + run any AI that is currently on turn.
@@ -193,36 +190,30 @@ setInterval(async () => {
     for await (const room of due) {
       try {
         ensureAiFlags(room);
-        const changed = enforceTurnDeadline(room.state);
-        runAiSafe(room);
-        if (changed || room.state.players.some(p => p.isAI)) {
+        if (enforceTurnDeadline(room.state)) {
           await saveRoom(room, "turn-timeout");
           io.to(String(room._id)).emit("room:state", room);
         }
       } catch (err) { console.error("turn timeout failed", String(room._id), err.message); }
     }
-    // 2) Rooms stuck on AI turn (isAI current but no human action to kick the loop)
-    const active = Room.find({ "state.phase": "playing", status: "active" }).limit(40).cursor();
+    // 2) Computer turns, one visible step at a time
+    const active = Room.find({ "state.phase": "playing", status: "active", "members.kind": "ai" }).cursor();
     for await (const room of active) {
       try {
         ensureAiFlags(room);
-        const cur = currentPlayer(room.state);
-        if (!cur?.isAI) continue;
-        runAiSafe(room);
-        await saveRoom(room, "ai-catchup");
+        if (!currentPlayer(room.state)?.isAI || !playAiStep(room.state)) continue;
+        await saveRoom(room, "ai-step");
         io.to(String(room._id)).emit("room:state", room);
-      } catch (err) { console.error("ai catchup failed", String(room._id), err.message); }
+      } catch (err) { console.error("ai step failed", String(room._id), err.message); }
     }
   } catch (err) {
     console.error("turn-deadline sweep failed", err.message);
   } finally {
     sweeping = false;
   }
-}, 4000);
+}, 2000);
 
-// Fallback: lone human in a non-friends room gets AI within a few seconds (online create already fills instantly).
-const AI_JOIN_MS = 4000;
-const waitingSince = new Map();
+// Online search: after one minute start the match with whoever is there.
 let filling = false;
 setInterval(async () => {
   if (filling) return;
@@ -230,18 +221,14 @@ setInterval(async () => {
   try {
     const open = [...io.sockets.adapter.rooms.keys()].filter(key => /^[a-f0-9]{24}$/i.test(key));
     const rooms = open.length ? await Room.find({ _id: { $in: open }, "state.phase": "waiting", mode: { $ne: "friends" } }) : [];
-    const stillWaiting = new Set(rooms.map(room => String(room._id)));
-    for (const id of waitingSince.keys()) if (!stillWaiting.has(id)) waitingSince.delete(id);
     for (const room of rooms) {
-      const id = String(room._id);
-      if (!waitingSince.has(id)) waitingSince.set(id, Date.now());
-      if (Date.now() - waitingSince.get(id) < AI_JOIN_MS) continue;
+      if (Date.parse(room.state.matchUntil || 0) > Date.now()) continue;
       try {
-        if (await fillWithAi(room)) io.to(id).emit("room:state", room);
-      } catch (err) { console.error("AI join failed", id, err.message); }
+        if (await startOnlineMatch(room)) io.to(String(room._id)).emit("room:state", room);
+      } catch (err) { console.error("match start failed", String(room._id), err.message); }
     }
   } catch (err) {
-    console.error("AI join check failed", err.message);
+    console.error("matchmaking check failed", err.message);
   } finally {
     filling = false;
   }
