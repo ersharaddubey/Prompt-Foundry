@@ -1,7 +1,7 @@
 import { randomUUID, randomInt } from "node:crypto";
 
-// Scripted chat for computer players. Their names carry "(AI)" and they say so when asked.
-export const AI_NAMES = ["Priya", "Ananya", "Kavya", "Isha", "Riya", "Neha", "Sneha", "Pooja"];
+// Scripted chat for computer players. Their names carry a 🤖 and they say so when asked.
+export const AI_NAMES = ["RocketRaja", "DiceQueen", "LuckyTiger", "CityBoss", "CoinMaster", "TurboPanda", "MegaMogul", "StarTrader"];
 
 const pick = list => list[randomInt(list.length)];
 

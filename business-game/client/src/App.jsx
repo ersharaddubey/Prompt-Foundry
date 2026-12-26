@@ -482,7 +482,7 @@ export default function App() {
                   <div className="round-badge">Round {Math.min(room.state.round || 1, 25)} / 25</div>
                   {(() => { const focus = selectedTile || room.state.tiles[(me || current)?.position ?? 0]; return focus ? <p className="center-focus"><b>{focus.name}</b>{focus.price ? " · $" + money(focus.price) : focus.amount ? " · Pay $" + money(focus.amount) : ""}</p> : null; })()}
                   <div className="center-turn">
-                    <b>{room.state.phase === "finished" ? "Final standings" : room.state.phase === "waiting" ? "Waiting for player..." : computerTurn ? `🤖 ${current?.name || "Computer"}'s turn` : `${current?.name || "Player"}'s turn`}</b>
+                    <b>{room.state.phase === "finished" ? "Final standings" : room.state.phase === "waiting" ? "Waiting for player..." : computerTurn ? `${current?.name || "Computer 🤖"}'s turn` : `${current?.name || "Player"}'s turn`}</b>
                     {room.state.phase === "waiting" && (room.mode === "friends"
                       ? <><small>Room code: <b>{room.roomCode}</b>. Dost ko bhejo, jab chahein join karein.</small><button className="primary" onClick={shareRoom}>🔗 Share invite</button></>
                       : <MatchCountdown until={room.state.matchUntil} />)}
