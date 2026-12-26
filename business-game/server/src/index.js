@@ -142,24 +142,70 @@ io.on("connection", socket => {
 
 await connectDB();
 
-// Auto-advance timed-out human turns (30s decide window after roll).
+function ensureAiFlags(room) {
+  if (!room?.state?.players) return;
+  const byId = new Map((room.members || []).map(m => [String(m.userId), m]));
+  for (const p of room.state.players) {
+    const m = byId.get(String(p.userId));
+    if (m?.kind === "ai" || p.isAI) {
+      p.isAI = true;
+      if (!p.aiDifficulty) p.aiDifficulty = "medium";
+    }
+  }
+}
+
+function runAiSafe(room) {
+  ensureAiFlags(room);
+  for (let i = 0; i < 8 && room.state.phase === "playing" && currentPlayer(room.state)?.isAI; i++) {
+    const bot = currentPlayer(room.state);
+    try {
+      runAiTurn(room.state, bot.userId, bot.aiDifficulty || "medium");
+    } catch (err) {
+      console.error("AI turn failed (sweep)", bot?.userId, err.message);
+      try {
+        const alive = room.state.players.filter(p => !p.bankrupt);
+        const idx = alive.findIndex(p => String(p.userId) === String(bot.userId));
+        if (idx >= 0) {
+          bot.hasRolled = false;
+          bot.pendingDebt = null;
+          room.state.turnIndex = (idx + 1) % Math.max(alive.length, 1);
+          room.state.turnDeadline = new Date(Date.now() + 120000).toISOString();
+        }
+      } catch { /* ignore */ }
+    }
+  }
+}
+
+// Auto-advance timed-out human turns + run any AI that is currently on turn.
 let sweeping = false;
 setInterval(async () => {
   if (sweeping) return;
   sweeping = true;
   try {
-    const rooms = Room.find({ "state.phase": "playing", "state.turnDeadline": { $ne: null, $lte: new Date().toISOString() } }).cursor();
-    for await (const room of rooms) {
-      // One broken room must not stop the others.
+    // 1) Deadline expired rooms
+    const due = Room.find({ "state.phase": "playing", "state.turnDeadline": { $ne: null, $lte: new Date().toISOString() } }).cursor();
+    for await (const room of due) {
       try {
-      if (!enforceTurnDeadline(room.state)) continue;
-      for (let i = 0; i < 8 && room.state.phase === "playing" && currentPlayer(room.state)?.isAI; i++) {
-        const bot = currentPlayer(room.state);
-        runAiTurn(room.state, bot.userId, bot.aiDifficulty);
-      }
-      await saveRoom(room, "turn-timeout");
-      io.to(String(room._id)).emit("room:state", room);
+        ensureAiFlags(room);
+        const changed = enforceTurnDeadline(room.state);
+        runAiSafe(room);
+        if (changed || room.state.players.some(p => p.isAI)) {
+          await saveRoom(room, "turn-timeout");
+          io.to(String(room._id)).emit("room:state", room);
+        }
       } catch (err) { console.error("turn timeout failed", String(room._id), err.message); }
+    }
+    // 2) Rooms stuck on AI turn (isAI current but no human action to kick the loop)
+    const active = Room.find({ "state.phase": "playing", status: "active" }).limit(40).cursor();
+    for await (const room of active) {
+      try {
+        ensureAiFlags(room);
+        const cur = currentPlayer(room.state);
+        if (!cur?.isAI) continue;
+        runAiSafe(room);
+        await saveRoom(room, "ai-catchup");
+        io.to(String(room._id)).emit("room:state", room);
+      } catch (err) { console.error("ai catchup failed", String(room._id), err.message); }
     }
   } catch (err) {
     console.error("turn-deadline sweep failed", err.message);
@@ -168,8 +214,8 @@ setInterval(async () => {
   }
 }, 4000);
 
-// A player left alone at a table gets 3 AI opponents within 30 seconds.
-const AI_JOIN_MS = 28000; // the check below runs every 2s
+// Fallback: lone human in a non-friends room gets AI within a few seconds (online create already fills instantly).
+const AI_JOIN_MS = 4000;
 const waitingSince = new Map();
 let filling = false;
 setInterval(async () => {

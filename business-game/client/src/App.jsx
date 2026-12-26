@@ -104,10 +104,17 @@ export default function App() {
     // Only retry what is safe to repeat: reads, and actions that carry an Idempotency-Key.
     const safe = !opts.method || opts.method === "GET" || opts.headers?.["Idempotency-Key"] || url.endsWith("/auth/app-login");
     for (let i = 0; ; i++) {
-      try { return await fetch(url, opts); }
-      catch {
-        if (!safe || i >= 3) throw new Error("Network slow hai. Internet check karke dobara try karein.");
-        await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+      try {
+        const res = await fetch(url, opts);
+        return res;
+      } catch (err) {
+        if (!safe || i >= 3) {
+          const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+          throw new Error(offline
+            ? "Internet off hai. Connection on karke dobara try karein."
+            : "Network not found / server slow. Thodi der baad try karein. Agar bar-bar aaye to app restart karein.");
+        }
+        await new Promise((r) => setTimeout(r, 1200 * (i + 1)));
       }
     }
   }
@@ -159,10 +166,23 @@ export default function App() {
 
   useEffect(() => {
     if (!room?._id || !token) return;
-    const socket = io(SOCKET_URL, { auth: { token } });
+    const socket = io(SOCKET_URL, {
+      auth: { token },
+      transports: ["websocket", "polling"],
+      reconnection: true,
+      reconnectionAttempts: 12,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 8000,
+      timeout: 15000
+    });
     socketRef.current = socket;
     let chatInitialized = false;
-    socket.on("connect", () => { chatInitialized = false; socket.emit("room:join", { roomId: room._id }); });
+    socket.on("connect", () => { chatInitialized = false; socket.emit("room:join", { roomId: room._id }); setNotice(""); });
+    socket.on("disconnect", (reason) => {
+      if (reason === "io server disconnect") setNotice("Server disconnected. Reconnecting…");
+      else setNotice("Network not found. Reconnecting…");
+    });
+    socket.on("connect_error", () => setNotice("Network not found. Server se connect nahi ho pa raha — check internet."));
     socket.on("room:branch", (nextRoom) => { setRoom(nextRoom); setChatMessages(nextRoom.chat || []); });
     socket.on("room:state", (latest) => {
       if (String(latest?._id) === String(room._id)) { setRoom(latest); if (!chatInitialized) { setChatMessages(latest.chat || []); chatInitialized = true; } if (latest.state?.phase === "finished") { api("/auth/me").then(setUser).catch(() => {}); api("/game/leaderboard?limit=10").then(setLeaderboard).catch(() => {}); api("/rooms/history?limit=10").then(setRecentMatches).catch(() => {}); } }
@@ -171,6 +191,9 @@ export default function App() {
     socket.on("room:reaction", (reaction) => setChatReactions(items => [...items.slice(-5), reaction]));
     socket.on("game:error", (error) => setNotice(error?.message || "Live connection error"));
     return () => {
+      socket.off("connect");
+      socket.off("disconnect");
+      socket.off("connect_error");
       socket.off("room:state");
       socket.off("room:branch");
       socket.off("game:error");
@@ -302,11 +325,26 @@ export default function App() {
   }
 
   const players = room?.state?.players || [];
-  const current = players.length ? players[room.state.turnIndex % players.length] : null;
+  // Must match server currentPlayer(): only non-bankrupt players, turnIndex into that list.
+  // Also re-derive isAI from members so a lost flag never hides the computer's turn.
+  const membersById = useMemo(() => {
+    const map = new Map();
+    for (const m of room?.members || []) map.set(String(m.userId), m);
+    return map;
+  }, [room?.members]);
+  const alivePlayers = useMemo(() => {
+    return players.filter(p => !p.bankrupt).map(p => {
+      const m = membersById.get(String(p.userId));
+      if (m?.kind === "ai" || p.isAI) return { ...p, isAI: true };
+      return p;
+    });
+  }, [players, membersById]);
+  const current = alivePlayers.length ? alivePlayers[(room?.state?.turnIndex || 0) % alivePlayers.length] : null;
   const me = players.find(p => String(p.userId) === String(user?._id || user?.id));
   const selectedTile = selected == null ? null : room?.state?.tiles?.find(t => t.position === selected);
   const owned = useMemo(() => room?.state?.tiles?.filter(t => t.ownerId && players.some(p => p.userId === t.ownerId)) || [], [room, players]);
   const myTurn = room?.state?.phase === "playing" && current && me && String(current.userId) === String(me.userId);
+  const computerTurn = room?.state?.phase === "playing" && current?.isAI;
   const tileOwner = (tile) => players.find(p => String(p.userId) === String(tile.ownerId));
   // Same amounts as the server (engine.js).
   const sellValue = (tile) => Math.floor((tile.price || 0) / 2) + (tile.level || 0) * 1000;
@@ -439,12 +477,13 @@ export default function App() {
                   <div className="round-badge">Round {Math.min(room.state.round || 1, 25)} / 25</div>
                   {(() => { const focus = selectedTile || room.state.tiles[(me || current)?.position ?? 0]; return focus ? <p className="center-focus"><b>{focus.name}</b>{focus.price ? " · $" + money(focus.price) : focus.amount ? " · Pay $" + money(focus.amount) : ""}</p> : null; })()}
                   <div className="center-turn">
-                    <b>{room.state.phase === "finished" ? "Final standings" : room.state.phase === "waiting" ? "Waiting for player..." : (current?.name || "Player")}</b>
+                    <b>{room.state.phase === "finished" ? "Final standings" : room.state.phase === "waiting" ? "Waiting for player..." : computerTurn ? `🤖 ${current?.name || "Computer"}'s turn` : `${current?.name || "Player"}'s turn`}</b>
                     {room.state.phase === "waiting" && (room.mode === "friends"
-                      ? <><small>Room code: <b>{room.roomCode}</b>. Dost ko bhejo, uske join karte hi game shuru hoga.</small><button className="primary" onClick={shareRoom}>🔗 Share code</button><button className="secondary" disabled={busy} onClick={() => addAI("medium")}>Computer ke saath khelo</button></>
-                      : <small>Computer players join in 30 seconds.</small>)}
+                      ? <><small>Room code: <b>{room.roomCode}</b>. Dost ko bhejo — join karte hi game start. Ya computer add karo.</small><button className="primary" onClick={shareRoom}>🔗 Share / Play with friend</button><button className="secondary" disabled={busy} onClick={() => addAI("medium")}>🤖 Add computer</button></>
+                      : <small>Computer players joining…</small>)}
+                    {computerTurn && <small>Computer soch raha hai… wait karo, turn automatic chalega.</small>}
                     {aiMoves.map((m, i) => <small key={i}>🤖 {m.name}: {m.dice.join(" + ")} → {m.tile}</small>)}
-                    {secondsLeft !== null && <small className={"turn-timer" + (secondsLeft <= 10 ? " urgent" : "")} role="timer">⏱ {secondsLeft}s · {shortOfCash ? "raise cash or the bank sells" : "then the turn passes"}</small>}
+                    {secondsLeft !== null && !computerTurn && <small className={"turn-timer" + (secondsLeft <= 10 ? " urgent" : "")} role="timer">⏱ {secondsLeft}s · {shortOfCash ? "raise cash or the bank sells" : "then the turn passes"}</small>}
                   </div>
                   {forceSell && !finished && <p className="force-sell" role="alert">⚠ Your next roll sells {forceSell.tileName}. Repay loan to keep it.</p>}
                   {finished && <div className="end-actions"><button className="primary" disabled={busy} onClick={createRoom}>New game</button><button className="secondary" onClick={toLobby}>🏠 Lobby</button></div>}

@@ -35,9 +35,17 @@ r.post("/:id/ai-fill",async(req,res,next)=>{try{
  const requested=Math.max(1,Math.min(3,Number(req.body.count)||1));
  if(room.members.filter(m=>m.status==="active").length>=4)return res.status(409).json({message:"This room already has four players"});
  const created=addAiPlayers(room,difficulty,requested);
+ // Guarantee isAI survives Mixed-type round-trips.
+ for (const p of room.state.players || []) {
+   const m = room.members.find(x => String(x.userId) === String(p.userId));
+   if (m?.kind === "ai") { p.isAI = true; p.aiDifficulty = p.aiDifficulty || difficulty; }
+ }
+ if (room.state.phase === "playing" && !room.state.turnDeadline) {
+   room.state.turnDeadline = new Date(Date.now() + 120000).toISOString();
+ }
  room.status="active";room.version++;room.lastActivityAt=new Date();room.expiresAt=new Date(Date.now()+Number(process.env.ROOM_TTL_DAYS||30)*86400000);
- // Room.state is Mixed; persist the newly added AI players and phase change.
  room.markModified("state");
+ room.markModified("members");
  await room.save();req.app.get("io")?.to(String(room._id)).emit("room:state",room);
  res.json({room,created});
  }catch(e){next(e);}});

@@ -85,14 +85,18 @@ export function addAiPlayers(room, difficulty, count) {
   for (let i = 0; i < limit; i++) {
     const userId = new mongoose.Types.ObjectId();
     const seat = [0, 1, 2, 3].find(n => !active.some(m => m.seat === n));
-    const member = { userId, seat, displayName: ["Atlas", "Nova", "Orion"][active.filter(m => m.kind === "ai").length] || "City AI", kind: "ai", status: "active" };
+    const displayName = ["Atlas", "Nova", "Orion"][active.filter(m => m.kind === "ai").length] || "City AI";
+    const member = { userId, seat, displayName, kind: "ai", status: "active" };
     const bot = newGameState(room.board, [member], room.matchLength).players[0];
     bot.isAI = true;
-    bot.aiDifficulty = difficulty;
+    bot.aiDifficulty = difficulty || "medium";
+    bot.name = displayName;
+    // Keep state.players and members in lockstep so isAI can be recovered after Mongo load.
+    room.state.players = room.state.players || [];
     room.state.players.push(bot);
     room.members.push(member);
     active.push(member);
-    created.push({ userId: String(userId), name: bot.name, difficulty });
+    created.push({ userId: String(userId), name: bot.name, difficulty: bot.aiDifficulty });
   }
   if (room.state.players.length >= 2) room.state.phase = "playing";
   return created;
@@ -114,8 +118,17 @@ export async function fillWithAi(room) {
 }
 
 export async function createRoom({ board, mode, matchLength = "classic", user }) {
-  const members = [{ userId: user._id, seat: 0, displayName: user.username, rating: user.rating, kind: "human" }];
+  const members = [{ userId: user._id, seat: 0, displayName: user.username, rating: user.rating, kind: "human", status: "active" }];
   const room = new Room({ roomCode: code(), matchId: crypto.randomUUID(), board, mode, branchId: crypto.randomUUID(), members, matchLength, state: newGameState(board, members, matchLength), expiresAt: expires() });
+  // "Play with computer" (online/offline): seat AI immediately so the player is not
+  // stuck waiting ~30s alone and computer turns actually run from the first round.
+  if (mode === "online" || mode === "offline") {
+    addAiPlayers(room, "medium", 3);
+    room.status = "active";
+    if (room.state.phase === "playing") {
+      room.state.turnDeadline = new Date(Date.now() + 120000).toISOString();
+    }
+  }
   await room.save();
   return room;
 }

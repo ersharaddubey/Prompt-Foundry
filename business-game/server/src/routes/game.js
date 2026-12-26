@@ -18,36 +18,73 @@ function recordActionReceipt(room,id,action,userId){
  room.state.actionReceipts.push({id,userId:String(userId),action,at:new Date().toISOString()});
  if(room.state.actionReceipts.length>100)room.state.actionReceipts=room.state.actionReceipts.slice(-100);
 }
-function runAiUntilHuman(room,aiEvents){
- for(let i=0;i<8&&room.state.phase==="playing"&&currentPlayer(room.state)?.isAI;i++){
-  const bot=currentPlayer(room.state);
-  aiEvents.push(...runAiTurn(room.state,bot.userId,bot.aiDifficulty));
- }
+/** Re-attach isAI from members so Mongo Mixed state never loses the flag. */
+function ensureAiFlags(room) {
+  if (!room?.state?.players) return;
+  const byId = new Map((room.members || []).map(m => [String(m.userId), m]));
+  for (const p of room.state.players) {
+    const m = byId.get(String(p.userId));
+    if (m?.kind === "ai" || p.isAI) {
+      p.isAI = true;
+      if (!p.aiDifficulty) p.aiDifficulty = "medium";
+    }
+  }
 }
-const ADVANCES_TURN=new Set(["end-turn","purchase","pass-purchase","roll","debt-settlement","bankruptcy","auction-close"]);
-const run=(fn,name)=>(async(req,res,next)=>{try{
- const room=await load(req);
- if(enforceTurnDeadline(room.state)){
-  const aiEvents=[];
-  runAiUntilHuman(room,aiEvents);
-  await saveRoom(room,"turn-timeout");
-  req.app.get("io")?.to(String(room._id)).emit("room:state",room);
- }
- const actionId=String(req.get("Idempotency-Key")||"").trim();
- if(actionId.length>128)throw Error("Invalid action id");
- room.state.actionReceipts=room.state.actionReceipts||[];
- if(actionId&&room.state.actionReceipts.some(receipt=>receipt.id===actionId&&String(receipt.userId)===String(req.user._id))){
-  return res.json({room,result:{duplicate:true},aiEvents:[]});
- }
- if(room.state.phase!=="playing")throw Error("This match is not running");
- const result=fn(room.state,String(req.user._id),req.body);
- const aiEvents=[];
- if(ADVANCES_TURN.has(name)) runAiUntilHuman(room,aiEvents);
- if(actionId){room.state.actionReceipts.push({id:actionId,userId:String(req.user._id),action:name,at:new Date().toISOString()});if(room.state.actionReceipts.length>100)room.state.actionReceipts=room.state.actionReceipts.slice(-100);}
- await saveRoom(room,name);
- req.app.get("io")?.to(String(room._id)).emit("room:state",room);
- res.json({room,result,aiEvents});
- }catch(e){next(e);}});
+
+function runAiUntilHuman(room, aiEvents) {
+  ensureAiFlags(room);
+  for (let i = 0; i < 8 && room.state.phase === "playing" && currentPlayer(room.state)?.isAI; i++) {
+    const bot = currentPlayer(room.state);
+    try {
+      aiEvents.push(...runAiTurn(room.state, bot.userId, bot.aiDifficulty || "medium"));
+    } catch (err) {
+      // Never leave the table stuck on a broken AI turn — force-end and continue.
+      console.error("AI turn failed", bot?.userId, err.message);
+      try {
+        const alive = room.state.players.filter(p => !p.bankrupt);
+        const idx = alive.findIndex(p => String(p.userId) === String(bot.userId));
+        if (idx >= 0) {
+          bot.hasRolled = false;
+          bot.pendingDebt = null;
+          room.state.turnIndex = (idx + 1) % Math.max(alive.length, 1);
+          room.state.turnDeadline = new Date(Date.now() + 120000).toISOString();
+        }
+      } catch { /* ignore recovery failure */ }
+      aiEvents.push({ type: "ai_turn_error", userId: bot?.userId, message: err.message });
+    }
+  }
+}
+
+const ADVANCES_TURN = new Set(["end-turn", "purchase", "pass-purchase", "roll", "debt-settlement", "bankruptcy", "auction-close"]);
+const run = (fn, name) => (async (req, res, next) => {
+  try {
+    const room = await load(req);
+    ensureAiFlags(room);
+    if (enforceTurnDeadline(room.state)) {
+      const aiEvents = [];
+      runAiUntilHuman(room, aiEvents);
+      await saveRoom(room, "turn-timeout");
+      req.app.get("io")?.to(String(room._id)).emit("room:state", room);
+    }
+    const actionId = String(req.get("Idempotency-Key") || "").trim();
+    if (actionId.length > 128) throw Error("Invalid action id");
+    room.state.actionReceipts = room.state.actionReceipts || [];
+    if (actionId && room.state.actionReceipts.some(receipt => receipt.id === actionId && String(receipt.userId) === String(req.user._id))) {
+      return res.json({ room, result: { duplicate: true }, aiEvents: [] });
+    }
+    if (room.state.phase !== "playing") throw Error("This match is not running");
+    const result = fn(room.state, String(req.user._id), req.body);
+    const aiEvents = [];
+    if (ADVANCES_TURN.has(name)) runAiUntilHuman(room, aiEvents);
+    if (actionId) {
+      room.state.actionReceipts.push({ id: actionId, userId: String(req.user._id), action: name, at: new Date().toISOString() });
+      if (room.state.actionReceipts.length > 100) room.state.actionReceipts = room.state.actionReceipts.slice(-100);
+    }
+    await saveRoom(room, name);
+    req.app.get("io")?.to(String(room._id)).emit("room:state", room);
+    res.json({ room, result, aiEvents });
+  } catch (e) { next(e); }
+});
 r.post("/:id/roll",run((s,u)=>roll(s,u),"roll"));
 r.post("/:id/purchase",run((s,u,b)=>buy(s,u,b.tileId),"purchase"));
 r.post("/:id/pass-purchase",run((s,u)=>passPurchase(s,u),"pass-purchase"));
