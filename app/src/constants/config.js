@@ -1,6 +1,6 @@
 export const API_URL = process.env.EXPO_PUBLIC_API_URL || 'https://prompt-foundry-nine.vercel.app/api';
-// Set this to move only the game requests to another server (Render). Empty = everything stays on API_URL.
-export const GAME_API_URL = process.env.EXPO_PUBLIC_GAME_API_URL || '';
+// Set this to move only the game requests to another server (Render). They run on the business-game service.
+export const GAME_API_URL = process.env.EXPO_PUBLIC_GAME_API_URL || 'https://prompt-foundry.onrender.com/api';
 // Short links live at the site root (/r/<id>, /s/<code>), without the /api part.
 export const SHORT_BASE = API_URL.replace(/\/api\/?$/, '');
 

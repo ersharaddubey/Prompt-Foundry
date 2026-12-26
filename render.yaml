@@ -4,12 +4,13 @@ services:
   - type: web
     name: city-empire
     runtime: node
-    rootDir: business-game
     plan: free
-    buildCommand: npm install && npm run build
-    startCommand: npm run start
+    buildCommand: npm install --prefix business-game && npm run build --prefix business-game && npm install --prefix appAdmin/server
+    startCommand: npm start --prefix business-game
     healthCheckPath: /api/health
     envVars:
+      - key: MONGO_URI
+        sync: false
       - key: NODE_ENV
         value: production
       - key: MONGODB_URI
@@ -21,68 +22,3 @@ services:
         sync: false
       - key: ROOM_TTL_DAYS
         value: "30"
-  # Game API (Blue Tick, Daily Game, Hidden Side). Same code and database as the Vercel API.
-  - type: web
-    name: prompt-foundry-games
-    runtime: node
-    rootDir: appAdmin/server
-    plan: starter
-    region: singapore
-    buildCommand: npm install
-    startCommand: npm start
-    healthCheckPath: /
-    envVars:
-      - key: MONGO_URI
-        sync: false
-      - key: JWT_SECRET
-        sync: false
-      - key: ADMIN_EMAIL
-        sync: false
-      - key: ADMIN_EMAILS
-        sync: false
-      - key: APIFY_TOKEN
-        sync: false
-      - key: APP_DOWNLOAD_URL
-        sync: false
-      - key: CORS_ORIGINS
-        sync: false
-      - key: CRON_BUDGET_SECONDS
-        sync: false
-      - key: CRON_SECRET
-        sync: false
-      - key: FREE_TESTING_MODE
-        sync: false
-      - key: GAME_API_URL
-        sync: false
-      - key: GAME_SYNC_SECRET
-        sync: false
-      - key: IMAGEKIT_PRIVATE_KEY
-        sync: false
-      - key: IMAGEKIT_PUBLIC_KEY
-        sync: false
-      - key: IMAGEKIT_URL_ENDPOINT
-        sync: false
-      - key: MAIL_FROM
-        sync: false
-      - key: PUBLIC_BASE_URL
-        sync: false
-      - key: SEED_COMMUNITY_AUTO
-        sync: false
-      - key: SEED_COMMUNITY_ENABLED
-        sync: false
-      - key: SEED_POSTS_PER_SECTION
-        sync: false
-      - key: SEED_TOPUP_ONLY
-        sync: false
-      - key: SMTP_HOST
-        sync: false
-      - key: SMTP_PASS
-        sync: false
-      - key: SMTP_PORT
-        sync: false
-      - key: SMTP_USER
-        sync: false
-      - key: TEST_USER_EMAIL
-        sync: false
-      - key: TEST_USER_PASSWORD
-        sync: false
