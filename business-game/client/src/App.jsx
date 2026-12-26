@@ -66,6 +66,12 @@ export default function App() {
   const socketRef = useRef(null);
   const boardRef = useRef(null);
   const [busy, setBusy] = useState(false);
+  const [aiMoves, setAiMoves] = useState([]);
+  useEffect(() => {
+    if (!aiMoves.length) return undefined;
+    const t = setTimeout(() => setAiMoves([]), 8000);
+    return () => clearTimeout(t);
+  }, [aiMoves]);
   const [wide, setWide] = useState(() => window.matchMedia("(min-width: 1100px)").matches);
   useEffect(() => {
     const query = window.matchMedia("(min-width: 1100px)");
@@ -94,9 +100,21 @@ export default function App() {
     setRoom(null);
   }
 
+  async function fetchRetry(url, opts) {
+    // Only retry what is safe to repeat: reads, and actions that carry an Idempotency-Key.
+    const safe = !opts.method || opts.method === "GET" || opts.headers?.["Idempotency-Key"] || url.endsWith("/auth/app-login");
+    for (let i = 0; ; i++) {
+      try { return await fetch(url, opts); }
+      catch {
+        if (!safe || i >= 3) throw new Error("Network slow hai. Internet check karke dobara try karein.");
+        await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+      }
+    }
+  }
+
   async function api(path, opts = {}) {
     const liveToken = localStorage.getItem("ce-token") || "";
-    const res = await fetch(API + path, {
+    const res = await fetchRetry(API + path, {
       ...opts,
       headers: { "Content-Type": "application/json", ...(liveToken ? { Authorization: "Bearer " + liveToken } : {}), ...opts.headers }
     });
@@ -194,8 +212,9 @@ export default function App() {
     });
   }
 
-  async function createRoom() {
-    await run(async () => { const r = await api("/rooms", { method: "POST", body: JSON.stringify({ board: room?.board || board, mode: "online", matchLength }) }); setRoom(r); setSelected(null); setMenuOpen(false); }, "Your game board is ready.");
+  async function createRoom(wanted) {
+    const mode = typeof wanted === "string" ? wanted : room?.mode === "friends" ? "friends" : "online";
+    await run(async () => { const r = await api("/rooms", { method: "POST", body: JSON.stringify({ board: room?.board || board, mode, matchLength }) }); setRoom(r); setSelected(null); setMenuOpen(false); }, "Your game board is ready.");
   }
   async function joinRoom() {
     await run(async () => { const r = await api("/rooms/" + roomCode.trim().toUpperCase() + "/join", { method: "POST", body: "{}" }); setRoom(r); setSelected(null); }, "Joined the city table.");
@@ -221,6 +240,10 @@ export default function App() {
     inviteUrl.searchParams.set("room", room.roomCode);
     const shareData = { title: "Join my Prompt Foundry game", text: "Join my Prompt Foundry table with room code " + room.roomCode, url: inviteUrl.toString() };
     const inviteMessage = shareData.text + "\n" + shareData.url;
+    if (window.ReactNativeWebView) {
+      window.ReactNativeWebView.postMessage(JSON.stringify({ type: "share", text: inviteMessage }));
+      return;
+    }
     try {
       if (navigator.share) {
         await navigator.share(shareData);
@@ -235,7 +258,7 @@ export default function App() {
     }
   }
   async function game(action, body = {}) {
-    await run(async () => { const data = await api("/game/" + room._id + "/" + action, { method: "POST", body: JSON.stringify(body), headers: { "Idempotency-Key": crypto.randomUUID() } }); setRoom(data.room); if (data.result?.jail) setJailPopup(data.result.jail); if (data.result?.card) window.ceCard(data.result.card); if (data.result?.rent && !data.result.duplicate) window.ceRent(data.result.rent); if (data.room?.state?.phase === "finished") { api("/auth/me").then(setUser).catch(() => {}); api("/game/leaderboard?limit=10").then(setLeaderboard).catch(() => {}); api("/rooms/history?limit=10").then(setRecentMatches).catch(() => {}); } if (data.result?.duplicate) setNotice("This action was already applied."); else if (action === "roll" && data.result?.dice) { setNotice("Dice: " + data.result.dice.join(" + ") + " · " + data.result.tile); if (typeof data.result.position === "number") setSelected(data.result.position); else setSelected(null); } else if (action !== "roll") { setSelected(null); } });
+    await run(async () => { const data = await api("/game/" + room._id + "/" + action, { method: "POST", body: JSON.stringify(body), headers: { "Idempotency-Key": crypto.randomUUID() } }); setRoom(data.room); setAiMoves((data.aiEvents || []).filter((e) => e.type === "ai_roll")); if (data.result?.jail) setJailPopup(data.result.jail); if (data.result?.card) window.ceCard(data.result.card); if (data.result?.rent && !data.result.duplicate) window.ceRent(data.result.rent); if (data.room?.state?.phase === "finished") { api("/auth/me").then(setUser).catch(() => {}); api("/game/leaderboard?limit=10").then(setLeaderboard).catch(() => {}); api("/rooms/history?limit=10").then(setRecentMatches).catch(() => {}); } if (data.result?.duplicate) setNotice("This action was already applied."); else if (action === "roll" && data.result?.dice) { setNotice("Dice: " + data.result.dice.join(" + ") + " · " + data.result.tile); if (typeof data.result.position === "number") setSelected(data.result.position); else setSelected(null); } else if (action !== "roll") { setSelected(null); } });
   }
   async function quit() {
     await run(async () => { const d = await api("/rooms/" + room._id + "/quit", { method: "POST", body: "{}" }); setRoom(null); setSelected(null); setMenuOpen(false); }, "You left the table.");
@@ -383,7 +406,7 @@ export default function App() {
     </header>
 
     {!room ? <><section className="welcome"><div><p className="eyebrow">THE WORLD IS YOUR BOARD</p><h1>Build your <span>empire.</span></h1><p className="muted">Choose a map, create a table or join your friends.</p></div><div className="welcome-stats"><b>4</b><span>PLAYERS PER TABLE</span><b>40</b><span>TILES PER BOARD</span></div></section>
-      <section className="lobby-grid"><div className="panel lobby-primary"><p className="eyebrow">NEW GAME</p><h2>Choose your board</h2><div className="board-choice"><button className={board === "india" ? "chosen" : ""} onClick={() => setBoard("india")}>🇮🇳 India Empire</button><button className={board === "world" ? "chosen" : ""} onClick={() => setBoard("world")}>🌍 World Empire</button></div><button className="primary wide" disabled={busy} onClick={createRoom}>＋ Create new table</button><button className="secondary wide" disabled={busy} onClick={resume}>↻ Continue saved game</button></div>
+      <section className="lobby-grid"><div className="panel lobby-primary"><p className="eyebrow">NEW GAME</p><h2>Choose your board</h2><div className="board-choice"><button className={board === "india" ? "chosen" : ""} onClick={() => setBoard("india")}>🇮🇳 India Empire</button><button className={board === "world" ? "chosen" : ""} onClick={() => setBoard("world")}>🌍 World Empire</button></div><button className="primary wide" disabled={busy} onClick={() => createRoom("online")}>🤖 Play with computer</button><button className="primary wide" disabled={busy} onClick={() => createRoom("friends")}>👥 Play with friend</button><button className="secondary wide" disabled={busy} onClick={resume}>↻ Continue saved game</button></div>
       <div className="panel join-panel lobby-primary"><p className="eyebrow">PLAY WITH FRIENDS</p><h2>Join a table</h2><p className="muted">Enter the 6-character room code shared by the host.</p><input maxLength={6} placeholder="ROOM CODE" value={roomCode} onChange={e => setRoomCode(e.target.value.toUpperCase())}/><button className="secondary wide" disabled={busy || roomCode.trim().length < 6} onClick={joinRoom}>Join game →</button><div className="feature-pills"><span>Live turn updates</span><span>Shared city market</span><span>Saved progress</span></div></div></section>
       <section className="panel achievements-panel lobby-secondary"><p className="eyebrow">YOUR ACHIEVEMENTS</p><h2>Empire milestones</h2>{user?.achievements?.length ? <div className="achievement-list">{user.achievements.map(id=><span className="achievement-badge" key={id}>{({first_match:"First Match",first_victory:"First Victory",empire_builder:"Empire Builder",property_collector:"Property Collector",debt_free:"Debt Free"})[id]||id}</span>)}</div> : <p className="muted">Play matches to unlock your first achievement.</p>}</section>
       <section className="panel match-history-panel lobby-secondary"><div className="section-head"><div><p className="eyebrow">YOUR MATCH HISTORY</p><h2>Recent empires</h2></div></div>{recentMatches.length ? recentMatches.map(match=><div className="history-row" key={match.roomId}><div><b>{match.board==="india"?"India":"World"}</b><small>{match.winnerName} won · {new Date(match.completedAt).toLocaleDateString()}</small></div><strong>{match.standings?.[0]?.netWorth ? "$"+money(match.standings[0].netWorth) : "Completed"}</strong></div>) : <p className="muted">Your completed matches will appear here.</p>}</section>
@@ -417,7 +440,10 @@ export default function App() {
                   {(() => { const focus = selectedTile || room.state.tiles[(me || current)?.position ?? 0]; return focus ? <p className="center-focus"><b>{focus.name}</b>{focus.price ? " · $" + money(focus.price) : focus.amount ? " · Pay $" + money(focus.amount) : ""}</p> : null; })()}
                   <div className="center-turn">
                     <b>{room.state.phase === "finished" ? "Final standings" : room.state.phase === "waiting" ? "Waiting for player..." : (current?.name || "Player")}</b>
-                    {room.state.phase === "waiting" && <small>Invite friends now. AI players join in 30 seconds.</small>}
+                    {room.state.phase === "waiting" && (room.mode === "friends"
+                      ? <><small>Room code: <b>{room.roomCode}</b>. Dost ko bhejo, uske join karte hi game shuru hoga.</small><button className="primary" onClick={shareRoom}>🔗 Share code</button><button className="secondary" disabled={busy} onClick={() => addAI("medium")}>Computer ke saath khelo</button></>
+                      : <small>Computer players join in 30 seconds.</small>)}
+                    {aiMoves.map((m, i) => <small key={i}>🤖 {m.name}: {m.dice.join(" + ")} → {m.tile}</small>)}
                     {secondsLeft !== null && <small className={"turn-timer" + (secondsLeft <= 10 ? " urgent" : "")} role="timer">⏱ {secondsLeft}s · {shortOfCash ? "raise cash or the bank sells" : "then the turn passes"}</small>}
                   </div>
                   {forceSell && !finished && <p className="force-sell" role="alert">⚠ Your next roll sells {forceSell.tileName}. Repay loan to keep it.</p>}

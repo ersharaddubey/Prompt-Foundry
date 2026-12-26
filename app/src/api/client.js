@@ -25,6 +25,17 @@ let onUnauthorized = null;
 export const setUnauthorizedHandler = (handler) => { onUnauthorized = handler; };
 
 // An expired or invalid token ends the session instead of leaving a half logged-in app.
+// Retry a read once when the network drops for a moment.
+api.interceptors.response.use(undefined, async (error) => {
+  const { config, response } = error;
+  if (!response && config?.method === 'get' && !config.retried) {
+    config.retried = true;
+    await new Promise((r) => setTimeout(r, 1500));
+    return api(config);
+  }
+  return Promise.reject(error);
+});
+
 api.interceptors.response.use(undefined, async (error) => {
   const sent = error.config?.headers?.Authorization;
   const isSignIn = /\/auth\/(login|register)$/.test(error.config?.url || '');

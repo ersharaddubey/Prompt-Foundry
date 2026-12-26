@@ -6,6 +6,7 @@ import {
   StyleSheet,
   ActivityIndicator,
   BackHandler,
+  Share,
   Platform,
 } from 'react-native';
 import { WebView } from 'react-native-webview';
@@ -22,6 +23,19 @@ import GAME_HTML from '../game/gameHtml';
 
 const AD = { appId: 'c7097c9d-160e-4926-9988-25e9e9338733', apiBase: 'https://api.crossindie.com', category: 'mobile_app' };
 const LOAN_AD_MS = 10000;
+
+// The free server sleeps when idle, so the first requests can fail while it wakes up.
+async function fetchRetry(url, opts) {
+  for (let i = 0; ; i++) {
+    try {
+      const res = await fetch(url, opts);
+      if (![502, 503, 504].includes(res.status) || i >= 5) return res;
+    } catch (e) {
+      if (i >= 5) throw e;
+    }
+    await new Promise((r) => setTimeout(r, 3000 * (i + 1)));
+  }
+}
 
 /**
  * Business Game = Prompt Foundry UI bundled inside the APK; API + multiplayer server se.
@@ -49,6 +63,7 @@ export default function BusinessGameScreen() {
   const onGameMessage = useCallback((event) => {
     try {
       const msg = JSON.parse(event.nativeEvent.data);
+      if (msg.type === 'share') Share.share({ message: String(msg.text) }).catch(() => {});
       if (msg.type === 'waiting-ad') setWaitingAd(!!msg.on);
       if (msg.type === 'loan-ad') setLoanAd(msg.on ? Date.now() : 0);
     } catch (_) {
@@ -65,7 +80,7 @@ export default function BusinessGameScreen() {
     setError(null);
     (async () => {
       try {
-        const res = await fetch(`${BUSINESS_GAME_API_URL}/auth/app-login`, {
+        const res = await fetchRetry(`${BUSINESS_GAME_API_URL}/auth/app-login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ token: await SecureStore.getItemAsync('token') }),
@@ -164,6 +179,7 @@ export default function BusinessGameScreen() {
       ) : !gameToken ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color={COLORS.primary} />
+          <Text style={styles.loadingText}>Server start ho raha hai, pehli baar 1 minute tak lag sakta hai…</Text>
         </View>
       ) : (
         <View style={styles.webWrap}>
