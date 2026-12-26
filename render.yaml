@@ -9,8 +9,6 @@ services:
     startCommand: npm start --prefix business-game
     healthCheckPath: /api/health
     envVars:
-      - key: MONGO_URI
-        sync: false
       - key: NODE_ENV
         value: production
       - key: MONGODB_URI
