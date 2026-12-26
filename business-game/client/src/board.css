@@ -1364,14 +1364,9 @@
   }
 }
 
-/* Phone landscape: board full width, floating buttons side gutters me */
+/* Phone landscape: board poori width par, floating buttons board ke andar khaali right column me */
 
 @media (max-height:500px) and (orientation:landscape) {
-  .app-shell {
-    padding-left: max(54px,env(safe-area-inset-left));
-    padding-right: max(54px,env(safe-area-inset-right));
-  }
-
   .chat-dock {
     right: 5px;
     bottom: 5px;
@@ -1384,6 +1379,17 @@
 
   .sound-btn {
     left: 6px !important;
+  }
+
+  body:has(.board-grid) .chat-dock {
+    right: calc(11.5vw + 8px);
+    bottom: calc(11vh + 6px);
+  }
+
+  body:has(.board-grid) .sound-btn {
+    left: auto !important;
+    right: calc(11.5vw + 10px);
+    bottom: calc(11vh + 56px) !important;
   }
 }
 
