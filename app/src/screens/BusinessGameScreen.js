@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import AdBanner from '../components/AdBanner';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ScreenOrientation from 'expo-screen-orientation';
@@ -43,6 +43,8 @@ async function fetchRetry(url, opts) {
  */
 export default function BusinessGameScreen() {
   const router = useRouter();
+  const { room } = useLocalSearchParams();
+  const inviteRoom = /^[A-F0-9]{6}$/i.test(room || '') ? room.toUpperCase() : '';
   const insets = useSafeAreaInsets();
   const webRef = useRef(null);
   const [loading, setLoading] = useState(true);
@@ -98,10 +100,10 @@ export default function BusinessGameScreen() {
   // baseUrl server ka origin hai, taaki API aur socket waise hi chalein.
   // Session is written before the game starts; its own login form stays hidden.
   const source = useMemo(() => {
-    const boot = `<script>localStorage.setItem('ce-token',${JSON.stringify(gameToken)})</script>`
+    const boot = `<script>localStorage.setItem('ce-token',${JSON.stringify(gameToken)});window.__INVITE_ROOM=${JSON.stringify(inviteRoom)}</script>`
       + '<style>.auth-card,.top-user .text-button{display:none!important}</style>';
     return { html: GAME_HTML.replace('<head>', () => `<head>${boot}`), baseUrl: `${BUSINESS_GAME_URL}/` };
-  }, [gameToken]);
+  }, [gameToken, inviteRoom]);
 
   // Landscape only while Business Game is open (APK / device).
   useFocusEffect(

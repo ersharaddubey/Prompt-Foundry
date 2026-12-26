@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import Room from "../models/Room.js";
 import User from "../models/User.js";
 import { newGameState, score, currentPlayer } from "../game/engine.js";
+import { AI_NAMES, chatEntry } from "../game/botChat.js";
 const expires = () => new Date(Date.now() + Number(process.env.ROOM_TTL_DAYS || 30) * 86400000);
 const code = () => crypto.randomBytes(3).toString("hex").toUpperCase();
 export const removePlayer = (state, userId) => {
@@ -84,7 +85,8 @@ export function addAiPlayers(room, count) {
   for (let i = 0; i < limit; i++) {
     const userId = new mongoose.Types.ObjectId();
     const seat = [0, 1, 2, 3].find(n => !active.some(m => m.seat === n));
-    const displayName = ["Atlas", "Nova", "Orion"][active.filter(m => m.kind === "ai").length] || "City AI";
+    const free = AI_NAMES.filter(n => !active.some(m => m.displayName === `${n} (AI)`));
+    const displayName = `${free[crypto.randomInt(free.length)]} (AI)`;
     const member = { userId, seat, displayName, kind: "ai", status: "active" };
     const bot = newGameState(room.board, [member], room.matchLength).players[0];
     bot.isAI = true;
@@ -108,10 +110,14 @@ export async function startOnlineMatch(room) {
   if (room.state.players.length < 2 && !addAiPlayers(room, 3).length) return false;
   room.state.phase = "playing";
   room.state.turnDeadline = new Date(Date.now() + 120000).toISOString();
+  room.chat = room.chat || [];
+  for (const bot of room.members.filter(m => m.kind === "ai")) {
+    room.chat.push(chatEntry(bot, `Hi! Main ${bot.displayName.replace(" (AI)", "")} hoon, AI player 🤖 All the best!`));
+  }
   const version = Number(room.version || 0);
   const result = await Room.updateOne(
     { _id: room._id, version },
-    { $set: { state: room.state, members: room.members, status: "active", version: version + 1, lastActivityAt: new Date(), expiresAt: expires() } }
+    { $set: { state: room.state, members: room.members, chat: room.chat, status: "active", version: version + 1, lastActivityAt: new Date(), expiresAt: expires() } }
   );
   if (result.modifiedCount !== 1) return false;
   room.status = "active";
