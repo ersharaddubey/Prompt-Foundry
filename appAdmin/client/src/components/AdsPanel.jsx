@@ -30,19 +30,24 @@ export default function AdsPanel() {
   return (
     <div className="max-w-lg space-y-4 rounded-xl border border-dark-700 bg-dark-800 p-5">
       <h2 className="text-lg font-semibold text-white">Ad Network</h2>
-      <p className="text-sm text-amber-400">Appylar SDK abhi app me juda nahi hai, isliye dono option par CrossIndie dikhega.</p>
+      <p className="text-sm text-amber-400">Appylar ka SDK abhi publish nahi hua hai, isliye dono option par app me CrossIndie hi dikhega.</p>
       {[['crossindie', 'CrossIndie'], ['appylar', 'Appylar']].map(([id, label]) => (
         <label key={id} className="flex items-center gap-3 text-gray-300">
           <input type="radio" name="provider" checked={provider === id} onChange={() => setProvider(id)} />
           {label}
         </label>
       ))}
-      <input
-        value={appylarKey}
-        onChange={(e) => setAppylarKey(e.target.value)}
-        placeholder="Appylar app key"
-        className="w-full rounded-lg border border-dark-700 bg-transparent px-3 py-2 text-white"
-      />
+      {provider === 'appylar' && (
+        <label className="block text-sm text-gray-400">
+          Appylar app key
+          <input
+            value={appylarKey}
+            onChange={(e) => setAppylarKey(e.target.value)}
+            placeholder="Appylar app key"
+            className="mt-1 w-full rounded-lg border border-dark-700 bg-transparent px-3 py-2 text-white"
+          />
+        </label>
+      )}
       <button onClick={save} disabled={!loaded || saving} className="rounded-lg bg-violet-600 px-4 py-2 text-white disabled:opacity-50">
         {saving ? 'Saving...' : 'Save'}
       </button>
