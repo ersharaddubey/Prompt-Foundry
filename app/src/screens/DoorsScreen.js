@@ -1,3 +1,4 @@
+import { getCached, hydrateCache, setCached, userKey } from '../utils/cache';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Modal, ScrollView, TouchableOpacity, View, KeyboardAvoidingView, Platform, TextInput } from 'react-native';
 import { Text } from 'react-native';
@@ -39,7 +40,13 @@ export default function DoorsScreen() {
 
   useFocusEffect(useCallback(() => {
     reload();
-    if (user?._id) loadProgress().then(setProgress).catch(() => {});
+    if (!user?._id) return;
+    // Show the last saved progress at once, then refresh from the server.
+    const key = userKey(user._id, 'doors');
+    hydrateCache().then(() => { const saved = getCached(key); if (saved) setProgress(saved); })
+      .then(() => loadProgress())
+      .then((next) => { setProgress(next); setCached(key, next); })
+      .catch(() => {});
   }, [user?._id, reload]));
 
   useEffect(() => {
