@@ -1,6 +1,6 @@
 import ChatReport from "../models/ChatReport.js";
-import{Router}from"express";import {score} from "../game/engine.js";import{auth}from"../middleware/auth.js";import Room from"../models/Room.js";import{addAiPlayers,createRoom,joinRoom,quitAndClone,resumeRoom}from"../services/roomService.js";const r=Router();r.use(auth);
-r.post("/",async(req,res,next)=>{try{res.status(201).json(await createRoom({board:req.body.board==="world"?"world":"india",mode:["offline","friends"].includes(req.body.mode)?req.body.mode:"online",matchLength:["quick","classic","empire"].includes(req.body.matchLength)?req.body.matchLength:"classic",user:req.user}));}catch(e){next(e);}});
+import{Router}from"express";import {score} from "../game/engine.js";import{auth}from"../middleware/auth.js";import Room from"../models/Room.js";import{createRoom,joinRoom,quitAndClone,resumeRoom}from"../services/roomService.js";const r=Router();r.use(auth);
+r.post("/",async(req,res,next)=>{try{res.status(201).json(await createRoom({board:req.body.board==="world"?"world":"india",mode:req.body.mode==="friends"?"friends":"online",matchLength:["quick","classic","empire"].includes(req.body.matchLength)?req.body.matchLength:"classic",user:req.user}));}catch(e){next(e);}});
 r.post("/:code/join",async(req,res,next)=>{try{const room=await joinRoom(req.params.code,req.user);req.app.get("io")?.to(String(room._id)).emit("room:state",room);res.json(room);}catch(e){next(e);}});
 r.get("/resume",async(req,res,next)=>{try{res.json(await resumeRoom(req.user._id));}catch(e){next(e);}});
 r.get("/mine",async(req,res,next)=>{try{res.json(await Room.find({"members.userId":req.user._id,expiresAt:{$gt:new Date()}}).sort({lastActivityAt:-1}).limit(50));}catch(e){next(e);}});
@@ -26,27 +26,4 @@ r.post("/:id/chat/:messageId/report",async(req,res,next)=>{try{
  res.json({ok:true});
  }catch(e){next(e);}});
 r.post("/:id/quit",async(req,res,next)=>{try{const p=await Room.findById(req.params.id);if(!p||!p.members.some(m=>String(m.userId)===String(req.user._id)&&m.status==="active"))return res.status(404).json({message:"Active membership not found"});const child=await quitAndClone(p._id,req.user._id);if(child){const io=req.app.get("io");for(const member of child.members)io?.to("user:"+String(member.userId)).emit("room:branch",child);}res.json({parentRoomId:p._id,childRoom:child,individualResume:true});}catch(e){next(e);}});
-r.post("/:id/ai-fill",async(req,res,next)=>{try{
- const room=await Room.findById(req.params.id);
- if(!room)return res.status(404).json({message:"Room not found"});
- if(room.state.phase==="finished")return res.status(409).json({message:"This match has already finished"});
- if(!room.members.some(m=>String(m.userId)===String(req.user._id)&&m.status==="active"&&m.kind==="human"))return res.status(403).json({message:"Active human room membership required"});
- const difficulty=["easy","medium","hard"].includes(req.body.difficulty)?req.body.difficulty:"medium";
- const requested=Math.max(1,Math.min(3,Number(req.body.count)||1));
- if(room.members.filter(m=>m.status==="active").length>=4)return res.status(409).json({message:"This room already has four players"});
- const created=addAiPlayers(room,difficulty,requested);
- // Guarantee isAI survives Mixed-type round-trips.
- for (const p of room.state.players || []) {
-   const m = room.members.find(x => String(x.userId) === String(p.userId));
-   if (m?.kind === "ai") { p.isAI = true; p.aiDifficulty = p.aiDifficulty || difficulty; }
- }
- if (room.state.phase === "playing" && !room.state.turnDeadline) {
-   room.state.turnDeadline = new Date(Date.now() + 120000).toISOString();
- }
- room.status="active";room.version++;room.lastActivityAt=new Date();room.expiresAt=new Date(Date.now()+Number(process.env.ROOM_TTL_DAYS||30)*86400000);
- room.markModified("state");
- room.markModified("members");
- await room.save();req.app.get("io")?.to(String(room._id)).emit("room:state",room);
- res.json({room,created});
- }catch(e){next(e);}});
 export default r;
