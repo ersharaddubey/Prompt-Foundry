@@ -63,6 +63,12 @@ app.get("/api/health", (_, res) => res.json({ ok: true, name: "city-empire-api" 
 app.use("/api/auth", authRoutes);
 app.use("/api/rooms", roomRoutes);
 app.use("/api/game", gameRoutes);
+// Other games share this server when the main database is configured.
+if (process.env.MONGO_URI) {
+  process.env.MAIN_AUTH_URL ||= process.env.MAIN_API_URL || "https://prompt-foundry-nine.vercel.app/api";
+  const { default: gameApi } = await import("../../../appAdmin/server/gameApi.js");
+  app.use("/api", gameApi);
+}
 
 if (fs.existsSync(CLIENT_DIST)) {
   app.use(express.static(CLIENT_DIST, { index: false, maxAge: "1h" }));
