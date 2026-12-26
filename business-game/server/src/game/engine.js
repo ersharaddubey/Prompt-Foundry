@@ -73,8 +73,11 @@ export function rentFor(tile) {
 function chargeRent(s, me, tile) {
   if (!tile?.ownerId || String(tile.ownerId) === String(me.userId)) return null;
   const owner = s.players.find(p => String(p.userId) === String(tile.ownerId));
-  const amount = rentFor(tile);
+  let amount = rentFor(tile);
   if (!owner || owner.bankrupt || amount <= 0) return null;
+  if (use(me, "shield")) return null;
+  if (use(owner, "rent2")) amount *= 2;
+  if (tile.type === "transport" && use(owner, "transport2")) amount *= 2;
   me.pendingDebt = { amount, to: owner.userId, tileId: tile.id, reason: "rent" };
   return { amount, to: owner.userId, toName: owner.name, paid: false };
 }
@@ -166,6 +169,7 @@ export function roll(s, userId, dice = rollDice()) {
   if (passedStart) {
     me.cash += 2000;
     applyStartLoanPressure(s, me);
+    if ((me.cards?.length || 0) < 3) me.cards = [...(me.cards || []), drawCard()];
   }
   me.hasRolled = true;
   s.dice = dice;
@@ -194,7 +198,7 @@ function land(s, me, depth = 0) {
     owe(me, JAIL_FINE, tile.id, "jail");
     return { jail: { amount: JAIL_FINE, paid: false } };
   }
-  if (tile.type === "tax" && tile.amount > 0) owe(me, tile.amount, tile.id, "tax");
+  if (tile.type === "tax" && tile.amount > 0 && !use(me, "shield")) owe(me, tile.amount, tile.id, "tax");
   if (tile.type === "rest") { me.cash += REST_BONUS; return { card: "Rest House: you get $" + REST_BONUS + "." }; }
   if (tile.type === "card" && depth === 0) return drawTileCard(s, me, tile);
   const rent = chargeRent(s, me, tile);
@@ -464,7 +468,7 @@ export function closeAuction(s,userId) {
   const tile = s.tiles.find(t => t.id === tileId);
   const winner = s.players.find(p => String(p.userId) === String(highBidder) && !p.bankrupt);
   if (winner && tile && !tile.ownerId && winner.cash >= highBid) {
-    winner.cash -= highBid;
+    winner.cash -= highBid - (use(winner, "auction") ? Math.floor(highBid * 0.1) : 0);
     tile.ownerId = winner.userId;
     winner.properties = [...(winner.properties||[]), tile.id];
   }
@@ -527,8 +531,19 @@ export function respondTrade(s,userId,tradeId,accept) {
 }
 
 export function playCard(s,userId,cardId) {
+  const me = activePlayer(s, userId);
+  if (String(currentPlayer(s).userId) !== String(userId)) throw new Error("Not your turn");
+  const card = (me.cards || []).find(c => c.id === cardId);
+  if (!card) throw new Error("No such card");
+  me.cards = me.cards.filter(c => c.id !== cardId);
+  if (card.effect === "cash") me.cash += card.value;
+  else if (card.effect === "opponentTax") {
+    for (const p of s.players) if (p !== me && !p.bankrupt) p.cash -= Math.min(p.cash, card.value);
+  } else me[card.effect] = (me[card.effect] || 0) + 1; // used up when it applies
   return s;
 }
+
+const use = (p, effect) => p[effect] > 0 && Boolean(p[effect]--);
 
 export function finishTurn(s,userId) {
   const alive = s.players.filter(p => !p.bankrupt);
@@ -538,6 +553,10 @@ export function finishTurn(s,userId) {
   if (auctionRunning(s)) throw new Error("Auction is running");
   current.hasRolled = false;
   clearDecisionWindow(s);
+  if (use(current, "extra")) {
+    s.turnDeadline = new Date(Date.now() + ROLL_MS).toISOString();
+    return s;
+  }
   s.turnIndex = (s.turnIndex + 1) % alive.length;
   if (s.turnIndex === 0) {
     s.round = (s.round||1)+1;

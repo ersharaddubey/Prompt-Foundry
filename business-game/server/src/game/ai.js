@@ -40,6 +40,7 @@ export function aiRoll(state, userId) {
   if (!resolveAiDebt(state, player, events) || !isTurn(state, player)) return events;
   const spare = Math.min(player.loans || 0, player.cash - RULES.reserve);
   if (spare > 0 && state.phase === "playing") repayLoan(state, player.userId, spare);
+  for (const card of [...(player.cards || [])]) playCard(state, player.userId, card.id);
   const cashBefore = player.cash;
   const { result } = roll(state, player.userId);
   events.push({ type: "ai_roll", userId: player.userId, name: player.name, dice: result.dice, tile: result.tile, paid: Math.max(0, cashBefore - player.cash) });
@@ -90,4 +91,15 @@ export function runAiTurn(state, userId) {
   if (state.phase === "playing" && player && !player.bankrupt && isTurn(state, player) && player.hasRolled) events.push(...aiFinish(state, userId));
   events.push({ type: "ai_turn_complete", userId });
   return events;
+}
+
+// Computer players bid up to 80% of the price, keeping their cash reserve.
+export function aiBid(state) {
+  const a = state.auction;
+  if (!a) return;
+  const price = state.tiles.find(t => t.id === a.tileId)?.price || 0;
+  const next = Math.max(Math.ceil(price / 2), a.highBid + 100);
+  if (next > price * 0.8) return;
+  const bot = state.players.find(p => p.isAI && !p.bankrupt && String(p.userId) !== String(a.highBidder) && p.cash - next >= RULES.reserve);
+  if (bot) { a.highBid = next; a.highBidder = bot.userId; }
 }

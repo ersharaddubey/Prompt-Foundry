@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { auth } from "../middleware/auth.js";
+import { aiBid } from "../game/ai.js";
 import Room from "../models/Room.js";
 import User from "../models/User.js";
 import { roll,buy,passPurchase,build,playCard,finishTurn,score,mortgage,redeemMortgage,takeLoan,repayLoan,startAuction,bidAuction,closeAuction,proposeTrade,respondTrade,settleDebt,declareBankruptcy,enforceTurnDeadline,acceptLoanOffer,currentPlayer,sellProperty } from "../game/engine.js";
@@ -68,8 +69,8 @@ r.post("/:id/loan-offer",run((s,u,b)=>acceptLoanOffer(s,u,b.accept!==false),"loa
 r.post("/:id/loan/repay",run((s,u,b)=>repayLoan(s,u,b.amount),"loan-repayment"));
 r.post("/:id/debt/settle",run((s,u)=>settleDebt(s,u),"debt-settlement"));
 r.post("/:id/bankruptcy",run((s,u)=>declareBankruptcy(s,u),"bankruptcy"));
-r.post("/:id/auction",run((s,u,b)=>startAuction(s,u,b.tileId),"auction-start"));
-r.post("/:id/auction/bid",run((s,u,b)=>bidAuction(s,u,b.amount),"auction-bid"));
+r.post("/:id/auction",run((s,u,b)=>{startAuction(s,u,b.tileId);aiBid(s);return s;},"auction-start"));
+r.post("/:id/auction/bid",run((s,u,b)=>{bidAuction(s,u,b.amount);aiBid(s);return s;},"auction-bid"));
 r.post("/:id/auction/close",run((s,u)=>closeAuction(s,u),"auction-close"));
 r.post("/:id/trade",async(req,res,next)=>{try{const room=await load(req);const receipt=actionReceipt(room,req);if(receipt.duplicate)return res.json({room,result:{duplicate:true}});const result=proposeTrade(room.state,String(req.user._id),req.body);recordActionReceipt(room,receipt.id,"trade-proposed",req.user._id);await saveRoom(room,"trade-proposed");req.app.get("io")?.to(String(room._id)).emit("room:state",room);res.json({room,result});}catch(e){next(e);}});
 r.post("/:id/trade/:tradeId/respond",async(req,res,next)=>{try{const room=await load(req);if(typeof req.body.accept!=="boolean")throw Error("Trade response must be true or false");const receipt=actionReceipt(room,req);if(receipt.duplicate)return res.json({room,result:{duplicate:true}});const result=respondTrade(room.state,String(req.user._id),req.params.tradeId,req.body.accept);recordActionReceipt(room,receipt.id,"trade-response",req.user._id);await saveRoom(room,"trade-response");req.app.get("io")?.to(String(room._id)).emit("room:state",room);res.json({room,result});}catch(e){next(e);}});
