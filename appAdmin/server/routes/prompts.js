@@ -5,6 +5,7 @@ import ImageKit from 'imagekit';
 import Prompt from '../models/Prompt.js';
 import GeneratedImage from '../models/GeneratedImage.js';
 import { escapeRegex } from '../lib/regex.js';
+import { shuffleIds } from '../lib/shuffle.js';
 import { protect } from '../middleware/auth.js';
 import { adminGuard } from '../middleware/adminOnly.js';
 
@@ -75,7 +76,7 @@ router.get('/category-counts', async (req, res) => {
 // Get all prompts
 router.get('/', async (req, res) => {
   try {
-    const { category, search, page = 1, limit = 24, sort = 'latest' } = req.query;
+    const { category, search, page = 1, limit = 24, sort = 'latest', seed = '' } = req.query;
     const query = {};
     const sortOrder = sort === 'popular'
       ? { uses: -1, likes: -1, createdAt: -1 }
@@ -115,10 +116,20 @@ router.get('/', async (req, res) => {
     }
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
-    const prompts = await Prompt.find(query)
-      .sort(sortOrder)
-      .skip(skip)
-      .limit(parseInt(limit));
+    let prompts;
+    if (sort === 'random') {
+      const all = await Prompt.find(query).select('_id').lean();
+      const ids = shuffleIds(all.map((x) => String(x._id)), String(seed).slice(0, 32))
+        .slice(skip, skip + parseInt(limit));
+      const found = await Prompt.find({ _id: { $in: ids } });
+      const byId = new Map(found.map((x) => [String(x._id), x]));
+      prompts = ids.map((id) => byId.get(id)).filter(Boolean);
+    } else {
+      prompts = await Prompt.find(query)
+        .sort(sortOrder)
+        .skip(skip)
+        .limit(parseInt(limit));
+    }
     const total = await Prompt.countDocuments(query);
 
     // Vercel CDN: 60s fresh, fir purana turant dekar background me update.
