@@ -27,22 +27,33 @@ export async function loadProgress() {
   }
 }
 
-export async function openNextDoor() {
-  try {
-    const { data } = await api.post('/blue-tick/open');
-    return data;
-  } catch (e) {
-    apiError(e, 'Could not open door');
+// A dropped connection can lose the reply after the server has already saved.
+// So on a network error, ask the server what happened before trying again.
+async function saveDoor(path, body, alreadySaved, fallback) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const { data } = await api.post(path, body);
+      return data;
+    } catch (e) {
+      if (e.response) apiError(e, fallback);
+      await new Promise((r) => setTimeout(r, 2000));
+      const now = await api.get('/blue-tick/progress').then((r) => r.data).catch(() => null);
+      if (now && alreadySaved(now)) return now;
+      if (!now || attempt >= 2) {
+        // Shown in the alert, so a screenshot tells us which request failed and why.
+        e.message = `${e.message} (${e.code || 'no code'}, ${path})`;
+        apiError(e, fallback);
+      }
+    }
   }
 }
 
+export async function openNextDoor() {
+  return saveDoor('/blue-tick/open', undefined, (p) => p.pending, 'Could not open door');
+}
+
 export async function completeDoor(_userId, day) {
-  try {
-    const { data } = await api.post('/blue-tick/complete', { day });
-    return data;
-  } catch (e) {
-    apiError(e, 'Could not save');
-  }
+  return saveDoor('/blue-tick/complete', { day }, (p) => !p.pending && p.opened === day % 100, 'Could not save');
 }
 
 export async function selectThemeColor(color) {
