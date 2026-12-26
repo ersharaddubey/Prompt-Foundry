@@ -190,6 +190,21 @@ export async function joinRoom(roomCode, user) {
   await room.save();
   return room;
 }
+// The first player to ask opens a friends table; everyone after joins that same table.
+export async function rematchRoom(id, user) {
+  const old = await Room.findById(id);
+  if (!old || !old.members.some(m => String(m.userId) === String(user._id) && m.status === "active")) throw Error("Room not found");
+  if (old.state.phase !== "finished") throw Error("Match abhi khatam nahi hua");
+  if (!old.state.rematchCode) {
+    const next = await newRoom({ board: old.board, mode: "friends", matchLength: old.matchLength, user });
+    const claimed = await Room.updateOne({ _id: old._id, "state.rematchCode": { $exists: false } }, { $set: { "state.rematchCode": next.roomCode } });
+    const parent = await Room.findById(id);
+    if (claimed.modifiedCount === 1) return { room: next, parent };
+    await Room.deleteOne({ _id: next._id });
+    return { room: await joinRoom(parent.state.rematchCode, user) };
+  }
+  return { room: await joinRoom(old.state.rematchCode, user) };
+}
 export async function quitAndClone(id, userId) {
   const session = await mongoose.startSession();
   let child = null;
