@@ -9,12 +9,13 @@ import mongoose from 'mongoose';
 import FriendRequest from '../models/FriendRequest.js';
 import Follow from '../models/Follow.js';
 
-if (!process.env.MONGO_URI) {
-  console.error('MONGO_URI is not set.');
+const uri = process.env.MONGODB_URI;
+if (!uri) {
+  console.error('MONGODB_URI is not set.');
   process.exit(1);
 }
 
-await mongoose.connect(process.env.MONGO_URI);
+await mongoose.connect(uri);
 await Follow.init(); // make sure the unique index exists before upserting
 
 const ops = [];

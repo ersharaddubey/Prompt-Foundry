@@ -8,7 +8,7 @@ import hiddenSideRoutes from './routes/hiddenSide.js';
 let connecting;
 async function db(req, res, next) {
   try {
-    connecting ||= mongoose.connect(process.env.MONGO_URI || process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 })
+    connecting ||= mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 })
       .catch((error) => { connecting = null; throw error; });
     await connecting;
     next();
