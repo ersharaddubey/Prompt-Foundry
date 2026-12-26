@@ -4,6 +4,7 @@ import Room from "../models/Room.js";
 import User from "../models/User.js";
 import { newGameState, score, currentPlayer } from "../game/engine.js";
 import { AI_NAMES, chatEntry } from "../game/botChat.js";
+const turnEnds = () => new Date(Date.now() + 120000).toISOString();
 const expires = () => new Date(Date.now() + Number(process.env.ROOM_TTL_DAYS || 30) * 86400000);
 const code = () => crypto.randomBytes(3).toString("hex").toUpperCase();
 export const removePlayer = (state, userId) => {
@@ -41,6 +42,7 @@ export const removePlayer = (state, userId) => {
     state.winnerId = alive[0]?.userId || null;
     state.turnDeadline = null;
   }
+  if (state.phase === "playing" && !state.turnDeadline) state.turnDeadline = turnEnds();
 };
 // AI opponents count exactly like friends.
 async function recordResult(userId, { won, player, players, tiles }) {
@@ -178,7 +180,10 @@ export async function joinRoom(roomCode, user) {
   room.state.players = room.state.players || [];
   const statePlayer = room.state.players.find(p => String(p.userId) === String(user._id));
   if (!statePlayer) room.state.players.push(newGameState(room.board, [{ userId: user._id, displayName: user.username || "Player", rating: user.rating, seat }], room.matchLength).players[0]);
-  if (room.state.players.length >= 2) room.state.phase = "playing";
+  if (room.state.players.length >= 2) {
+    room.state.phase = "playing";
+    room.state.turnDeadline = room.state.turnDeadline || turnEnds();
+  }
   room.status = "active";
   room.lastActivityAt = new Date(); room.expiresAt = expires(); room.version++;
   room.markModified("state");
