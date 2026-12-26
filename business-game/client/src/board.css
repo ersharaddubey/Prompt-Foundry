@@ -329,3 +329,16 @@
   .chat-toggle{width:44px;height:44px}
   .sound-btn{left:6px!important}
 }
+
+/* Property owner ka rang (token jaisa) */
+.tile.owned[data-owner]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--owner)}
+.tile[data-owner="0"]{--owner:#ffd477}
+.tile[data-owner="1"]{--owner:#5ec8ff}
+.tile[data-owner="2"]{--owner:#7ddea0}
+.tile[data-owner="3"]{--owner:#ff8fab}
+
+/* Aapki baari */
+.your-turn{display:inline-block;margin-bottom:3px;padding:3px 12px;border-radius:999px;background:#f2c14e;color:#172a40;font-weight:900;font-size:13px}
+.roll-button.primary:not(:disabled){animation:turn-glow 1.4s ease-in-out infinite}
+@keyframes turn-glow{50%{box-shadow:0 0 0 6px #f2c14e66}}
+@media(prefers-reduced-motion:reduce){.roll-button.primary:not(:disabled){animation:none}}
