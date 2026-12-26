@@ -496,16 +496,6 @@ export default function App() {
                 </div>; })}
               </aside>}
               <div className="center-cards-row">
-                <div className="center-card chance-card">
-                  <p className="cc-title">CHANCE</p>
-                  <ol>
-                    <li>Advance to Start</li>
-                    <li>Pay $1,000</li>
-                    <li>Move forward 3 spaces</li>
-                    <li>Get out of Jail free</li>
-                    <li>Bank pays you $1,500</li>
-                  </ol>
-                </div>
                 <div className="center-logo-block">
                   <div className="crown-icon">👑</div>
                   <div className="center-brand">PROMPT <span>FOUNDRY</span></div>
@@ -536,16 +526,6 @@ export default function App() {
                     {(() => { const here = room.state.tiles[me?.position ?? -1]; return myTurn && room.state.phase === "playing" && here && !here.ownerId && here.purchaseAvailable !== false && ["property","transport","utility"].includes(here.type) ? <button className="primary" disabled={busy} onClick={() => game("purchase", { tileId: here.id })}>Buy {here.name} ${money(here.price)}</button> : null; })()}
                     <button className="secondary" onClick={() => setMenuOpen(true)}>☰ Menu</button>
                   </div>}
-                </div>
-                <div className="center-card community-card">
-                  <p className="cc-title">COMMUNITY CHEST</p>
-                  <ol>
-                    <li>Advance to nearest Railway</li>
-                    <li>Get $1,000</li>
-                    <li>Collect $2,000</li>
-                    <li>Pay $1,000</li>
-                    <li>Win a free property</li>
-                  </ol>
                 </div>
               </div>
             </div></div></div>
