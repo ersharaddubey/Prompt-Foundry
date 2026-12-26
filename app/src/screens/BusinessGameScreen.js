@@ -165,7 +165,7 @@ export default function BusinessGameScreen() {
       {!user ? (
         <View style={styles.center}>
           <Text style={styles.errorTitle}>Game khelne ke liye login karein</Text>
-          <TouchableOpacity style={styles.retryBtn} onPress={() => router.push('/login')}>
+          <TouchableOpacity style={styles.retryBtn} onPress={() => router.push({ pathname: '/login', params: { back: '1' } })}>
             <Text style={styles.retryText}>Login</Text>
           </TouchableOpacity>
         </View>

@@ -2,7 +2,7 @@ import * as Sentry from '@sentry/react-native';
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { COLORS, SHORT_BASE } from '../constants/config';
@@ -10,6 +10,7 @@ import GlassCard from '../components/GlassCard';
 
 export default function LoginScreen() {
   const router = useRouter();
+  const { back } = useLocalSearchParams();
   const insets = useSafeAreaInsets();
   const { login, register } = useAuth();
   const [mode, setMode] = useState('login');
@@ -37,7 +38,9 @@ export default function LoginScreen() {
     try {
       if (mode === 'register') await register(name.trim(), cleanEmail, password);
       else await login(cleanEmail, password);
-      router.replace('/(tabs)');
+      // Return to the screen that asked for login, so a game invite code is kept.
+      if (back && router.canGoBack()) router.back();
+      else router.replace('/(tabs)');
     } catch (err) {
       Sentry.captureException(err);
       Alert.alert(
