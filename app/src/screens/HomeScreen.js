@@ -72,6 +72,7 @@ export default function HomeScreen() {
   const [adSlides, setAdSlides] = useState(() => getCached('adSlides') || []);
   const reqId = useRef(0);
   const refreshingList = useRef(false);
+  const seed = useRef('');
 
   const bottomPad = 70 + Math.max(insets.bottom, Platform.OS === 'android' ? 12 : 0);
 
@@ -131,6 +132,8 @@ export default function HomeScreen() {
       // Search results cache nahi hote, sirf har category ka pehla page.
       const key = p === 1 && !term.trim() ? `prompts:${category}` : null;
       const saved = key ? getCached(key) : null;
+      // Har refresh par naya order; agle pages usi order me aate hain.
+      const nextSeed = reset ? Math.random().toString(36).slice(2, 10) : seed.current;
       try {
         if (reset) {
           refreshingList.current = true;
@@ -150,12 +153,14 @@ export default function HomeScreen() {
             search: term.trim() || undefined,
             page: p,
             limit: 20,
+            ...(term.trim() ? {} : { sort: 'random', seed: nextSeed }),
           },
         });
         const list = data && Array.isArray(data.prompts) ? data.prompts : [];
         if (key) setCached(key, { prompts: list, pages: data.pages || 1 });
         if (id !== reqId.current) return;
         if (reset || p === 1) {
+          seed.current = nextSeed;
           setPrompts(list);
         } else {
           setPrompts((prev) => {
