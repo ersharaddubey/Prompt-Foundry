@@ -41,7 +41,8 @@
   content: "";
   position: absolute;
   inset: 0 0 auto;
-  background: var(--tile-accent);
+  background: var(--owner);
+  display: none;
 }
 
 .tile:hover:not(:disabled) {
@@ -1388,14 +1389,13 @@
 
 /* Property owner ka rang (token jaisa) */
 
-.tile.owned[data-owner]::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 5px;
-  background: var(--owner);
+/* Color sirf kharidne ke baad: patti aur border owner ke token color me */
+.tile.owned[data-owner]::before {
+  display: block;
+}
+
+.tile.owned[data-owner] {
+  border-color: var(--owner);
 }
 
 .tile[data-owner="0"] {
