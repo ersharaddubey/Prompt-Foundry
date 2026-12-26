@@ -27,6 +27,18 @@ function MatchCountdown({ until }) {
   return <small role="timer">{left ? `Online players dhoondh rahe hain… ${left}s` : "Game shuru ho raha hai…"}</small>;
 }
 
+// Shows a computer player's turn as the buttons it presses.
+function AiAction({ a }) {
+  const money = (n) => "$" + Number(n).toLocaleString("en-US");
+  return <div className="ai-action" role="status">
+    {a.press === "roll" && <><small><b>{a.name}</b> ne dice chala</small><span className="ai-btn pressed">🎲 Roll dice</span><small>{a.dice.join(" + ")} → {a.tile}{a.paid ? " · " + money(a.paid) + " pay kiye" : ""}</small></>}
+    {(a.press === "buy" || a.press === "pass") && (a.forSale
+      ? <><small><b>{a.name}</b> · {a.tile} · {money(a.price)}</small><span className={"ai-btn" + (a.press === "buy" ? " pressed" : "")}>Buy</span><span className={"ai-btn" + (a.press === "pass" ? " pressed" : "")}>Pass</span></>
+      : <><small><b>{a.name}</b> · {a.tile}</small><span className="ai-btn pressed">End turn</span></>)}
+    {a.press === "done" && <small><b>{a.name}</b> {a.tile ? "ne " + a.tile + " " + money(a.price) + " mein khareeda ✅" : "ki turn khatam"}</small>}
+  </div>;
+}
+
 export default function App() {
   const [token, setToken] = useState(localStorage.getItem("ce-token") || "");
   const [user, setUser] = useState(null);
@@ -475,7 +487,7 @@ export default function App() {
                     {room.state.phase === "waiting" && (room.mode === "friends"
                       ? <><small>Room code: <b>{room.roomCode}</b>. Dost ko bhejo, jab chahein join karein.</small><button className="primary" onClick={shareRoom}>🔗 Share invite</button></>
                       : <MatchCountdown until={room.state.matchUntil} />)}
-                    {room.state.aiNote && !finished && <small role="status">🎲 {room.state.aiNote}</small>}
+                    {room.state.aiAction && !finished && <AiAction key={room.state.aiAction.id} a={room.state.aiAction} />}
                     {computerTurn && <small>Computer soch raha hai… wait karo, turn automatic chalega.</small>}
                     {secondsLeft !== null && !computerTurn && <small className={"turn-timer" + (secondsLeft <= 10 ? " urgent" : "")} role="timer">⏱ {secondsLeft}s · {shortOfCash ? "raise cash or the bank sells" : "then the turn passes"}</small>}
                   </div>

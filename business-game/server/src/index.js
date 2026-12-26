@@ -16,7 +16,7 @@ import gameRoutes from "./routes/game.js";
 import Room from "./models/Room.js";
 import User from "./models/User.js";
 import { enforceTurnDeadline, currentPlayer } from "./game/engine.js";
-import { aiRoll, aiFinish } from "./game/ai.js";
+import { aiRoll, aiFinish, aiWantsBuy } from "./game/ai.js";
 import { saveRoom, startOnlineMatch } from "./services/roomService.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -159,22 +159,35 @@ function ensureAiFlags(room) {
   }
 }
 
-// A computer turn takes about 30 seconds: 15s to roll, 15s more to buy and pass.
-const AI_STEP_MS = 15000;
+// A computer turn: roll after 10s, then choose and press Buy or Pass like a player would.
+const AI_STEP_MS = { roll: 10000, choose: 3000, press: 3000 };
 function playAiStep(state) {
   const bot = currentPlayer(state);
-  const key = bot.userId + ":" + (bot.hasRolled ? "finish" : "roll");
+  const stage = !bot.hasRolled ? "roll" : state.aiPressFor === String(bot.userId) ? "press" : "choose";
+  const key = bot.userId + ":" + stage;
   if (state.aiStep !== key) {
     state.aiStep = key;
-    state.aiNextAt = Date.now() + AI_STEP_MS;
+    state.aiNextAt = Date.now() + AI_STEP_MS[stage];
     return true;
   }
   if (Date.now() < state.aiNextAt) return false;
-  const events = bot.hasRolled ? aiFinish(state, bot.userId) : aiRoll(state, bot.userId);
   state.aiStep = null;
-  for (const e of events) {
-    if (e.type === "ai_roll") state.aiNote = `${bot.name} ne ${e.dice.join(" + ")} chala → ${e.tile?.name || e.tile}` + (e.paid ? ` · $${e.paid} pay kiye` : "");
-    if (e.type === "ai_purchase") state.aiNote = `${bot.name} ne ${e.tile} $${e.price} mein khareeda`;
+  const seen = { id: Date.now(), name: bot.name };
+  if (stage === "roll") {
+    state.aiPressFor = null;
+    for (const e of aiRoll(state, bot.userId)) {
+      if (e.type === "ai_roll") state.aiAction = { ...seen, press: "roll", dice: e.dice, tile: e.tile?.name || e.tile, paid: e.paid };
+    }
+  } else if (stage === "choose") {
+    const tile = state.tiles[bot.position];
+    state.aiWants = aiWantsBuy(state, bot.userId);
+    state.aiPressFor = String(bot.userId);
+    state.aiAction = { ...seen, press: state.aiWants ? "buy" : "pass", tile: tile.name, price: tile.price, forSale: !tile.ownerId && Boolean(tile.price) };
+  } else {
+    const events = aiFinish(state, bot.userId, state.aiWants);
+    state.aiPressFor = null;
+    const bought = events.find(e => e.type === "ai_purchase");
+    state.aiAction = { ...seen, press: "done", tile: bought?.tile, price: bought?.price };
   }
   return true;
 }

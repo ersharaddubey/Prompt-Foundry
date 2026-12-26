@@ -315,3 +315,10 @@
   .topbar{padding-top:4px;padding-bottom:4px;margin-bottom:4px}
   .board-wrap{max-width:min(100%,calc((100vh - 12px)*2.1))}
 }
+
+.ai-action{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:100%;color:#fff}
+.ai-action small{width:100%;text-align:center}
+.ai-btn{padding:5px 10px;border-radius:8px;font-size:12px;font-weight:800;background:#ffffff26}
+.ai-btn.pressed{background:#f2c14e;color:#172a40;animation:ai-press 1s ease-in-out .5s both}
+@keyframes ai-press{40%{transform:scale(.88);box-shadow:0 0 0 6px #f2c14e55}}
+@media(prefers-reduced-motion:reduce){.ai-btn.pressed{animation:none}}
