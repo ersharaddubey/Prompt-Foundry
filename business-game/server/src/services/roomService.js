@@ -102,10 +102,10 @@ export function addAiPlayers(room, count) {
 
 export const MATCH_WAIT_MS = 60000;
 
-// Ends the online search: real players if any joined, otherwise two computer players.
+// Ends the online search: real players if any joined, otherwise computer players fill all four seats.
 export async function startOnlineMatch(room) {
   if (room.state.phase !== "waiting" || room.mode === "friends") return false;
-  if (room.state.players.length < 2 && !addAiPlayers(room, 2).length) return false;
+  if (room.state.players.length < 2 && !addAiPlayers(room, 3).length) return false;
   room.state.phase = "playing";
   room.state.turnDeadline = new Date(Date.now() + 120000).toISOString();
   const version = Number(room.version || 0);

@@ -51,14 +51,21 @@ export function aiRoll(state, userId) {
   return events;
 }
 
+// Decided before the button is shown, so what players see is what happens.
+export function aiWantsBuy(state, userId) {
+  const player = activeBot(state, userId);
+  const tile = state.tiles[player.position];
+  return Boolean(player.hasRolled && !player.pendingDebt && ["property", "transport", "utility"].includes(tile.type) && !tile.ownerId &&
+    tile.purchaseAvailable !== false && player.cash - tile.price >= RULES.reserve && Math.random() <= RULES.buyChance);
+}
+
 // Second half: buy, build and pass the turn.
-export function aiFinish(state, userId) {
+export function aiFinish(state, userId, wantsBuy = aiWantsBuy(state, userId)) {
   const player = activeBot(state, userId);
   const events = [];
   if (!resolveAiDebt(state, player, events) || !isTurn(state, player)) return events;
   const tile = state.tiles[player.position];
-  if (["property", "transport", "utility"].includes(tile.type) && !tile.ownerId && tile.purchaseAvailable !== false &&
-      player.cash - tile.price >= RULES.reserve && Math.random() <= RULES.buyChance) {
+  if (wantsBuy) {
     try {
       buy(state, player.userId, tile.id);
       events.push({ type: "ai_purchase", tileId: tile.id, tile: tile.name, price: tile.price });

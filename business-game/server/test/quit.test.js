@@ -44,9 +44,9 @@ test("a lone player gets three AI opponents", async () => {
   const room = { _id: id(), mode: "online", board: "india", matchLength: "classic", version: 0, members, state: newGameState("india", members) };
   Room.updateOne = async () => ({ modifiedCount: 1 });
   assert.equal(await startOnlineMatch(room), true);
-  assert.equal(room.state.players.length, 3);
+  assert.equal(room.state.players.length, 4);
   assert.equal(room.state.phase, "playing");
-  assert.equal(room.members.filter(m => m.kind === "ai").length, 2);
+  assert.equal(room.members.filter(m => m.kind === "ai").length, 3);
   assert.equal(await startOnlineMatch(room), false);
 });
 
