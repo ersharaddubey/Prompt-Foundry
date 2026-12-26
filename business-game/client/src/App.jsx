@@ -168,7 +168,7 @@ export default function App() {
   }, [token]);
 
   useEffect(() => {
-    const inviteCode = new URLSearchParams(window.location.search).get("room");
+    const inviteCode = window.__INVITE_ROOM || new URLSearchParams(window.location.search).get("room");
     if (inviteCode) setRoomCode(inviteCode.trim().toUpperCase().slice(0, 6));
   }, []);
 
@@ -276,8 +276,7 @@ export default function App() {
 
   async function shareRoom() {
     if (!room?.roomCode) return;
-    const inviteUrl = new URL(window.location.href);
-    inviteUrl.searchParams.set("room", room.roomCode);
+    const inviteUrl = new URL("/join/" + room.roomCode, window.location.origin);
     const shareData = { title: "Join my Prompt Foundry game", text: "Join my Prompt Foundry table with room code " + room.roomCode, url: inviteUrl.toString() };
     const inviteMessage = shareData.text + "\n" + shareData.url;
     if (window.ReactNativeWebView) {

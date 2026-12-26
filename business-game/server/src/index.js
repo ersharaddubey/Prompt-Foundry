@@ -14,6 +14,8 @@ import authRoutes from "./routes/auth.js";
 import roomRoutes from "./routes/rooms.js";
 import gameRoutes from "./routes/game.js";
 import Room from "./models/Room.js";
+import { botReply, chatEntry, replyingBot } from "./game/botChat.js";
+import inviteRoutes from "./routes/invite.js";
 import User from "./models/User.js";
 import { enforceTurnDeadline, currentPlayer } from "./game/engine.js";
 import { aiRoll, aiFinish, aiWantsBuy } from "./game/ai.js";
@@ -63,6 +65,7 @@ app.get("/api/health", (_, res) => res.json({ ok: true, name: "city-empire-api" 
 app.use("/api/auth", authRoutes);
 app.use("/api/rooms", roomRoutes);
 app.use("/api/game", gameRoutes);
+app.use("/join", inviteRoutes);
 // Other games share this server when the main database is configured.
 if (process.env.MONGODB_URI) {
   process.env.MAIN_AUTH_URL ||= process.env.MAIN_API_URL || "https://prompt-foundry-nine.vercel.app/api";
@@ -128,6 +131,14 @@ io.on("connection", socket => {
       if (saved.modifiedCount !== 1) return socket.emit("game:error", { message: "Room membership changed; reconnect before chatting." });
       socket.lastChatAt = now;
       io.to(String(roomId)).emit("room:chat", entry);
+      const bot = replyingBot(room.members, text);
+      if (bot) setTimeout(async () => {
+        try {
+          const answer = chatEntry(bot, botReply(text));
+          const done = await Room.updateOne({ _id: room._id }, { $push: { chat: { $each: [answer], $slice: -100 } } });
+          if (done.modifiedCount === 1) io.to(String(roomId)).emit("room:chat", answer);
+        } catch (err) { console.error("bot reply failed", err.message); }
+      }, 1500 + Math.random() * 2000);
     } catch (err) { socket.emit("game:error", { message: err.message }); }
   });
 
