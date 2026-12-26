@@ -313,7 +313,6 @@
 @media(max-height:500px) and (orientation:landscape){
   .bank-bar{display:none!important}
   .topbar{padding-top:4px;padding-bottom:4px;margin-bottom:4px}
-  .board-wrap{max-width:min(100%,calc((100vh - 12px)*2.1))}
 }
 
 .ai-action{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:100%;color:#fff}
@@ -322,3 +321,11 @@
 .ai-btn.pressed{background:#f2c14e;color:#172a40;animation:ai-press 1s ease-in-out .5s both}
 @keyframes ai-press{40%{transform:scale(.88);box-shadow:0 0 0 6px #f2c14e55}}
 @media(prefers-reduced-motion:reduce){.ai-btn.pressed{animation:none}}
+
+/* Phone landscape: board full width, floating buttons side gutters me */
+@media(max-height:500px) and (orientation:landscape){
+  .app-shell{padding-left:max(54px,env(safe-area-inset-left));padding-right:max(54px,env(safe-area-inset-right))}
+  .chat-dock{right:5px;bottom:5px}
+  .chat-toggle{width:44px;height:44px}
+  .sound-btn{left:6px!important}
+}
