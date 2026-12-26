@@ -177,7 +177,7 @@ setInterval(async () => {
   filling = true;
   try {
     const open = [...io.sockets.adapter.rooms.keys()].filter(key => /^[a-f0-9]{24}$/i.test(key));
-    const rooms = open.length ? await Room.find({ _id: { $in: open }, "state.phase": "waiting" }) : [];
+    const rooms = open.length ? await Room.find({ _id: { $in: open }, "state.phase": "waiting", mode: { $ne: "friends" } }) : [];
     const stillWaiting = new Set(rooms.map(room => String(room._id)));
     for (const id of waitingSince.keys()) if (!stillWaiting.has(id)) waitingSince.delete(id);
     for (const room of rooms) {

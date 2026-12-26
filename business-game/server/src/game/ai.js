@@ -52,7 +52,7 @@ export function runAiTurn(state, userId, difficulty = "medium") {
   }
 
   const diceEvent = roll(state, player.userId);
-  events.push(diceEvent);
+  events.push({ type: "ai_roll", userId: player.userId, name: player.name, dice: diceEvent.result.dice, tile: diceEvent.result.tile });
   if (!resolveAiDebt(state, player, events)) return events;
   // Jail ends the turn on its own.
   if (String(currentPlayer(state)?.userId) !== String(player.userId)) return events;

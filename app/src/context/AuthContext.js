@@ -5,6 +5,9 @@ import { Alert, AppState } from 'react-native';
 import { installReferralCode, markInstallUsed } from '../utils/referral';
 import { clearUserCache } from '../utils/cache';
 import { BUSINESS_GAME_API_URL } from '../constants/businessGame';
+
+// Wake the game server as soon as the app opens.
+fetch(`${BUSINESS_GAME_API_URL}/health`).catch(() => {});
 import { unregisterPush } from '../utils/pushNotifications';
 
 const AuthContext = createContext(null);
