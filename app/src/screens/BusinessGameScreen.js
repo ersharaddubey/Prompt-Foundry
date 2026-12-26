@@ -10,6 +10,7 @@ import {
   Platform,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { NavigationBar } from 'expo-navigation-bar';
 import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -105,6 +106,8 @@ export default function BusinessGameScreen() {
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
+      // Game ke time Android ke neeche/side wale buttons chhupao (swipe se wapas aate hain).
+      if (Platform.OS === 'android') NavigationBar.setHidden(true);
       (async () => {
         try {
           await ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE);
@@ -114,6 +117,7 @@ export default function BusinessGameScreen() {
       })();
       return () => {
         setFocused(false);
+        if (Platform.OS === 'android') NavigationBar.setHidden(false);
         ScreenOrientation.unlockAsync().catch(() => {});
         ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
       };
