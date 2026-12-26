@@ -26,18 +26,15 @@ function MatchCountdown({ until }) {
   return <small role="timer">{left ? `Online players dhoondh rahe hain… ${left}s` : "Game shuru ho raha hai…"}</small>;
 }
 
-// Shows a computer player's turn as the buttons it presses.
+// A computer player's turn in one line.
 function AiAction({ a }) {
   const money = (n) => "$" + Number(n).toLocaleString("en-US");
-  return <div className="ai-action" role="status">
-    {a.press === "roll" && <><small><b>{a.name}</b> ne dice chala</small><span className="ai-btn pressed">🎲 Roll dice</span><small>{a.dice.join(" + ")} → {a.tile}{a.paid ? " · " + money(a.paid) + " pay kiye" : ""}</small></>}
-    {(a.press === "buy" || a.press === "pass") && (a.forSale
-      ? <><small><b>{a.name}</b> · {a.tile} · {money(a.price)}</small><span className={"ai-btn" + (a.press === "buy" ? " pressed" : "")}>Buy</span><span className={"ai-btn" + (a.press === "pass" ? " pressed" : "")}>Pass</span></>
-      : <><small><b>{a.name}</b> · {a.tile}</small><span className="ai-btn pressed">End turn</span></>)}
-    {a.press === "done" && <small><b>{a.name}</b> {a.tile ? "ne " + a.tile + " " + money(a.price) + " mein khareeda ✅" : "ki turn khatam"}</small>}
-  </div>;
+  const text = a.press === "roll" ? `${a.dice.join(" + ")} → ${a.tile}${a.paid ? " · " + money(a.paid) + " diye" : ""}`
+    : a.press === "done" ? (a.tile ? `${a.tile} kharida ✅` : "kuch nahi kharida")
+    : !a.forSale ? a.tile
+    : a.press === "buy" ? `${a.tile} kharid raha hai` : `${a.tile} nahi kharida`;
+  return <small className="ai-action" role="status">{a.name}: {text}</small>;
 }
-
 export default function App() {
   const [token, setToken] = useState(localStorage.getItem("ce-token") || "");
   const [user, setUser] = useState(null);
@@ -505,22 +502,19 @@ export default function App() {
                     ))}
                   </div>
                   <div className="round-badge">Round {Math.min(room.state.round || 1, 25)} / 25</div>
-                  {(() => { const focus = selectedTile || room.state.tiles[(me || current)?.position ?? 0]; return focus ? <p className="center-focus"><b>{focus.name}</b>{focus.price ? " · $" + money(focus.price) : focus.amount ? " · Pay $" + money(focus.amount) : ""}</p> : null; })()}
                   <div className="center-turn">
-                    {myTurn && <span className="your-turn" role="status">🎯 Aapki baari!</span>}<b>{room.state.phase === "finished" ? "Final standings" : room.state.phase === "waiting" ? "Waiting for player..." : computerTurn ? `${current?.name || "Computer 🤖"}'s turn` : `${current?.name || "Player"}'s turn`}</b>
+                    <b role="status">{room.state.phase === "finished" ? "Final standings" : room.state.phase === "waiting" ? "Waiting for player..." : myTurn ? "🎯 Aapki baari!" : computerTurn ? `${current?.name || "Computer 🤖"}'s turn` : `${current?.name || "Player"}'s turn`}</b>
                     {room.state.phase === "waiting" && (room.mode === "friends"
                       ? <><small>Room code: <b>{room.roomCode}</b>. Dost ko bhejo, jab chahein join karein.</small><button className="primary" onClick={shareRoom}>🔗 Share invite</button></>
                       : <MatchCountdown until={room.state.matchUntil} />)}
                     {room.state.aiAction && !finished && <AiAction key={room.state.aiAction.id} a={room.state.aiAction} />}
-                    {computerTurn && <small>Computer soch raha hai… wait karo, turn automatic chalega.</small>}
-                    {secondsLeft !== null && !computerTurn && <small className={"turn-timer" + (secondsLeft <= 10 ? " urgent" : "")} role="timer">⏱ {secondsLeft}s · {shortOfCash ? "raise cash or the bank sells" : "then the turn passes"}</small>}
+                    {secondsLeft !== null && !computerTurn && <small className={"turn-timer" + (secondsLeft <= 10 ? " urgent" : "")} role="timer">⏱ {secondsLeft}s{shortOfCash ? " · paise jutao" : ""}</small>}
                   </div>
                   {forceSell && !finished && <p className="force-sell" role="alert">⚠ Your next roll sells {forceSell.tileName}. Repay loan to keep it.</p>}
                   {finished && <div className="end-actions"><button className="primary" disabled={busy} onClick={rematch}>{room.state.rematchCode ? "🔁 Rematch join karein" : "🔁 Rematch"}</button><button className="secondary" disabled={busy} onClick={createRoom}>New game</button><button className="secondary" onClick={toLobby}>🏠 Lobby</button></div>}
                   {myTurn && room.state.phase === "playing" && !me?.hasRolled && !me?.pendingDebt && <button className="primary roll-button" disabled={busy} onClick={rollNow}>Roll dice</button>}
                   {myTurn && me?.hasRolled && !me?.pendingDebt && <button className="secondary roll-button" disabled={busy} onClick={() => game("end-turn")}>End Turn</button>}
                   {myTurn && me?.pendingDebt && <button className="primary roll-button" disabled={busy || me.cash < me.pendingDebt.amount} onClick={() => game("debt/settle")}>Pay now ${money(me.pendingDebt.amount)}</button>}
-                  {!finished && me?.loans > 0 && <button className="secondary roll-button" disabled={busy || me.cash <= 0} onClick={() => game("loan/repay", { amount: me.loans })}>Pay loan now ${money(me.loans)}</button>}
                   {compact && <div className="compact-actions">
                     {(() => { const here = room.state.tiles[me?.position ?? -1]; return myTurn && room.state.phase === "playing" && here && !here.ownerId && here.purchaseAvailable !== false && ["property","transport","utility"].includes(here.type) ? <button className="primary" disabled={busy} onClick={() => game("purchase", { tileId: here.id })}>Buy {here.name} ${money(here.price)}</button> : null; })()}
                     <button className="secondary" onClick={() => setMenuOpen(true)}>☰ Menu</button>
