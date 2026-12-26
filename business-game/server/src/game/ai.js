@@ -1,15 +1,11 @@
-import { roll, buy, build, playCard, finishTurn, score, takeLoan, mortgage, settleDebt, declareBankruptcy, currentPlayer, sellProperty, repayLoan } from "./engine.js";
+import { roll, buy, build, playCard, finishTurn, score, takeLoan, mortgage, settleDebt, declareBankruptcy, currentPlayer, sellProperty, repayLoan, LOAN_AMOUNT, LOAN_CAP } from "./engine.js";
 
 const RULES = { reserve: 1000, buyChance: 0.75, buildReserve: 3500 };
 
 function resolveAiDebt(state, player, events) {
   if (!player.pendingDebt) return true;
-  while (player.cash < player.pendingDebt.amount && player.loans < 10000) {
-    const remaining = 10000 - player.loans;
-    const needed = player.pendingDebt.amount - player.cash;
-    const allowed = [1000, 2000, 5000].find(n => n >= needed && n <= remaining) || [5000, 2000, 1000].find(n => n <= remaining);
-    if (!allowed) break;
-    try { takeLoan(state, player.userId, allowed); } catch { break; }
+  while (player.cash < player.pendingDebt.amount && (player.loans || 0) + LOAN_AMOUNT <= LOAN_CAP) {
+    takeLoan(state, player.userId);
   }
   for (const tile of state.tiles.filter(t => String(t.ownerId) === String(player.userId) && !t.mortgaged && !t.level)) {
     if (player.cash >= player.pendingDebt.amount) break;

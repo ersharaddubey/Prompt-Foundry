@@ -447,6 +447,9 @@ export function bidAuction(s,userId,amount) {
   const me = activePlayer(s, userId);
   if (!auctionRunning(s)) throw new Error("No auction");
   if (wholeAmount(amount) <= s.auction.highBid) throw new Error("Bid too low");
+  // A property cannot go for less than half its price.
+  const floor = Math.ceil((s.tiles.find(t => t.id === s.auction.tileId)?.price || 0) / 2);
+  if (amount < floor) throw new Error("Minimum bid is $" + floor);
   if (amount > me.cash) throw new Error("No cash");
   s.auction.highBid = amount;
   s.auction.highBidder = me.userId;
@@ -545,7 +548,7 @@ export function finishTurn(s,userId) {
   return s;
 }
 
-export const score=(p,tiles)=>p.cash-p.loans-(p.pendingDebt?.amount||0)+(p.properties||[]).reduce((n,id)=>{const t=tiles.find(x=>x.id===id);return n+(t?.mortgaged?0:(t?.price||0)*(1+(t?.level||0)*.5));},0);
+export const score=(p,tiles)=>p.cash-p.loans-(p.pendingDebt?.amount||0)+(p.properties||[]).reduce((n,id)=>{const t=tiles.find(x=>x.id===id);return n+(t?.mortgaged?Math.ceil((t.price||0)/2):(t?.price||0)*(1+(t?.level||0)*.5));},0);
 
 function endGame(s) {
   const best = s.players.filter(p => !p.bankrupt).sort((a, b) => score(b, s.tiles) - score(a, s.tiles))[0];

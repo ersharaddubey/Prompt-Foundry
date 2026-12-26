@@ -21,15 +21,15 @@ test("auction needs your turn, stays open, then sells to the highest bid", () =>
   g.roll(s, "a", [1, 2]);
   assert.throws(() => g.startAuction(s, "b", tile.id), /turn/);
   g.startAuction(s, "a", tile.id);
-  g.bidAuction(s, "a", 1);
+  g.bidAuction(s, "a", Math.ceil(tile.price / 2));
   assert.throws(() => g.closeAuction(s, "a"), /open/);
   assert.throws(() => g.buy(s, "a", tile.id), /Auction/);
   assert.throws(() => g.bidAuction(s, "b", 999999), /cash/);
-  g.bidAuction(s, "b", 500);
+  g.bidAuction(s, "b", tile.price);
   s.auction.endsAt = 0;
   g.closeAuction(s, "a");
   assert.equal(tile.ownerId, "b");
-  assert.equal(s.players[1].cash, 14500);
+  assert.equal(s.players[1].cash, 15000 - tile.price);
   assert.equal(s.turnIndex, 1);
 });
 
