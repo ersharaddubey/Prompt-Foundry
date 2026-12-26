@@ -9,6 +9,7 @@ import {
   Share,
   Platform,
 } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -22,7 +23,6 @@ import { BUSINESS_GAME_URL, BUSINESS_GAME_API_URL } from '../constants/businessG
 import GAME_HTML from '../game/gameHtml';
 
 const AD = { appId: 'c7097c9d-160e-4926-9988-25e9e9338733', apiBase: 'https://api.crossindie.com', category: 'mobile_app' };
-const LOAN_AD_MS = 10000;
 
 // The free server sleeps when idle, so the first requests can fail while it wakes up.
 async function fetchRetry(url, opts) {
@@ -52,22 +52,14 @@ export default function BusinessGameScreen() {
   const [webKey, setWebKey] = useState(0);
 
   const { user } = useAuth();
-  const [waitingAd, setWaitingAd] = useState(false);
-  const [loanAd, setLoanAd] = useState(0); // 0 = hidden, otherwise a new key for each lap
   const [focused, setFocused] = useState(true);
-
-  useEffect(() => {
-    if (!loanAd) return undefined;
-    const t = setTimeout(() => setLoanAd(0), LOAN_AD_MS);
-    return () => clearTimeout(t);
-  }, [loanAd]);
+  const [atBottom, setAtBottom] = useState(false);
 
   const onGameMessage = useCallback((event) => {
     try {
       const msg = JSON.parse(event.nativeEvent.data);
       if (msg.type === 'share') Share.share({ message: String(msg.text) }).catch(() => {});
-      if (msg.type === 'waiting-ad') setWaitingAd(!!msg.on);
-      if (msg.type === 'loan-ad') setLoanAd(msg.on ? Date.now() : 0);
+      if (msg.type === 'bottom-ad') setAtBottom(!!msg.on);
     } catch (_) {
       /* not a game message */
     }
@@ -101,7 +93,11 @@ export default function BusinessGameScreen() {
   // Session is written before the game starts; its own login form stays hidden.
   const source = useMemo(() => {
     const boot = `<script>localStorage.setItem('ce-token',${JSON.stringify(gameToken)});window.__INVITE_ROOM=${JSON.stringify(inviteRoom)}</script>`
-      + '<style>.auth-card,.top-user .text-button{display:none!important}</style>';
+      + '<style>.auth-card,.top-user .text-button{display:none!important}footer{padding-bottom:80px!important}</style>'
+      // Ad sirf tab, jab user scroll karke sabse neeche pahunche.
+      + "<script>(function(){var last=false;addEventListener('scroll',function(){var d=document.documentElement;"
+      + "var on=scrollY>20&&innerHeight+scrollY>=d.scrollHeight-60;if(on!==last){last=on;"
+      + "window.ReactNativeWebView.postMessage(JSON.stringify({type:'bottom-ad',on:on}))}},{passive:true})})()</script>";
     return { html: GAME_HTML.replace('<head>', () => `<head>${boot}`), baseUrl: `${BUSINESS_GAME_URL}/` };
   }, [gameToken, inviteRoom]);
 
@@ -135,8 +131,7 @@ export default function BusinessGameScreen() {
   const reload = () => {
     setError(null);
     setLoading(true);
-    setWaitingAd(false);
-    setLoanAd(0);
+    setAtBottom(false);
     setWebKey((k) => k + 1);
   };
 
@@ -151,17 +146,8 @@ export default function BusinessGameScreen() {
   }, []);
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={12} style={styles.iconBtn}>
-          <Ionicons name="chevron-back" size={22} color={COLORS.primary} />
-        </TouchableOpacity>
-        <Text style={styles.title}>Business Game</Text>
-        <TouchableOpacity onPress={reload} hitSlop={12} style={styles.iconBtn} accessibilityLabel="Reload game">
-          <Ionicons name="refresh" size={20} color={COLORS.primary} />
-        </TouchableOpacity>
-      </View>
-
+    <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+      {focused && <StatusBar hidden />}
       {!user ? (
         <View style={styles.center}>
           <Text style={styles.errorTitle}>Game khelne ke liye login karein</Text>
@@ -178,19 +164,9 @@ export default function BusinessGameScreen() {
             <Text style={styles.retryText}>Retry</Text>
           </TouchableOpacity>
         </View>
-      ) : !gameToken ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-          <Text style={styles.loadingText}>Server start ho raha hai, pehli baar 1 minute tak lag sakta hai…</Text>
-        </View>
       ) : (
         <View style={styles.webWrap}>
-          {loading && (
-            <View style={styles.loadingOverlay}>
-              <ActivityIndicator size="large" color={COLORS.primary} />
-              <Text style={styles.loadingText}>Prompt Foundry loading…</Text>
-            </View>
-          )}
+          {!!gameToken && (
           <WebView
             key={webKey}
             ref={webRef}
@@ -235,19 +211,32 @@ export default function BusinessGameScreen() {
             setBuiltInZoomControls={false}
             setDisplayZoomControls={false}
           />
-          {(waitingAd || !!loanAd) && (
-            <View style={styles.adOverlay} pointerEvents="box-none">
-              <AdBanner key={loanAd || 'waiting'} {...AD} format="rectangle" visible={focused} />
+          )}
+          {(!gameToken || loading) && (
+            <View style={styles.loadingOverlay}>
+              <ActivityIndicator size="large" color={COLORS.primary} />
+              <Text style={styles.loadingText}>
+                {gameToken ? 'Prompt Foundry loading…' : 'Server start ho raha hai, pehli baar 1 minute tak lag sakta hai…'}
+              </Text>
+              <AdBanner {...AD} format="rectangle" closeable={false} visible={focused} />
+            </View>
+          )}
+          {!!gameToken && !loading && atBottom && (
+            <View style={styles.adBar} pointerEvents="box-none">
+              <AdBanner {...AD} format="mobile" closeable={false} refreshSeconds={60} visible={focused} />
             </View>
           )}
         </View>
       )}
 
-      {!!user && !!gameToken && !error && (
-        <View style={styles.adBar}>
-          <AdBanner {...AD} format="mobile" closeable={false} refreshSeconds={60} visible={focused} />
-        </View>
-      )}
+      <View style={styles.floating}>
+        <TouchableOpacity onPress={() => router.back()} hitSlop={8} style={styles.iconBtn} accessibilityLabel="Back">
+          <Ionicons name="chevron-back" size={22} color={COLORS.primary} />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={reload} hitSlop={8} style={styles.iconBtn} accessibilityLabel="Reload game">
+          <Ionicons name="refresh" size={20} color={COLORS.primary} />
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
@@ -257,25 +246,18 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.bg,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingVertical: 0,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+  floating: {
+    position: 'absolute',
+    top: 6,
+    left: 6,
+    zIndex: 3,
+    gap: 8,
   },
   iconBtn: {
     width: 36,
     height: 36,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  title: {
-    color: COLORS.text,
-    fontSize: 16,
-    fontWeight: '700',
   },
   webWrap: {
     flex: 1,
@@ -285,12 +267,11 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.bg,
   },
-  adOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   adBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
     alignItems: 'center',
   },
   loadingOverlay: {
