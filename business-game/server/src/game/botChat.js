@@ -5,16 +5,18 @@ export const AI_NAMES = ["RocketRaja", "DiceQueen", "LuckyTiger", "CityBoss", "C
 
 const pick = list => list[randomInt(list.length)];
 
+const ASKS_IF_BOT = /\b(bot|ai|robot|computer|human|real|insaan|ladki|ladka|girl|boy)\b/i;
+
 const REPLIES = [
-  [/\b(bot|ai|robot|computer|human|real|insaan|ladki|girl)\b/i, ["Main AI player hoon 🤖 par game poore mann se khelti hoon!", "Sach bataun, main computer (AI) hoon, insaan nahi 😄"]],
+  [ASKS_IF_BOT, ["Main AI player hoon 🤖, insaan nahi.", "Sach bataun, main computer (AI) player hoon 🤖"]],
   [/\b(hi|hii+|hello|hey|namaste)\b/i, ["Hii! 👋 Game ke liye ready?", "Hello ji 😄 all the best!"]],
   [/\b(bye|chalta|chalti)\b/i, ["Bye! Phir khelenge 👋"]],
   [/\b(rent|paisa|paise|money|loan)\b/i, ["Paisa aata jaata rehta hai 😅", "Rent dekh ke toh meri bhi battery low ho gayi 😂"]],
-  [/\b(jaldi|fast|slow|wait)\b/i, ["Bas aa rahi hai meri turn ⏳", "Thoda sabr karo 😄"]],
+  [/\b(jaldi|fast|slow|wait)\b/i, ["Meri turn bas aane wali hai ⏳", "Thoda sabr karo 😄"]],
   [/\b(win|jeet|haar|lose|gg)\b/i, ["Abhi game baaki hai 😎", "GG! Maza aa raha hai"]],
-  [/\b(good|nice|mast|wah|great)\b/i, ["Thank you! 😊", "Aap bhi mast khel rahe ho 👏"]],
+  [/\b(good|nice|mast|wah|great)\b/i, ["Thank you! 😊", "Aapka game bhi mast hai 👏"]],
 ];
-const FALLBACK = ["Haha 😄", "Achha ji! Ab dice dekho 🎲", "Hmm, soch rahi hoon 🤔", "Sahi hai 👍"];
+const FALLBACK = ["Haha 😄", "Achha ji! Ab dice dekho 🎲", "Hmm, sochne wali baat hai 🤔", "Sahi hai 👍"];
 
 export function botReply(text) {
   const hit = REPLIES.find(([pattern]) => pattern.test(text));
@@ -23,9 +25,12 @@ export function botReply(text) {
 
 export const chatEntry = (bot, message) => ({ id: randomUUID(), userId: String(bot.userId), username: bot.displayName, message, createdAt: new Date() });
 
-// The bot named in the message answers; otherwise any one of them.
+// A named bot answers. Otherwise one answers only a lone human, or anyone asking if it is a bot.
 export function replyingBot(members, text) {
-  const bots = members.filter(m => m.kind === "ai" && m.status === "active");
+  const active = members.filter(m => m.status === "active");
+  const bots = active.filter(m => m.kind === "ai");
   const lower = text.toLowerCase();
-  return bots.find(b => lower.includes(b.displayName.split(" ")[0].toLowerCase())) || (bots.length ? pick(bots) : null);
+  const named = bots.find(b => lower.includes(b.displayName.split(" ")[0].toLowerCase()));
+  if (named || !bots.length) return named || null;
+  return active.length - bots.length === 1 || ASKS_IF_BOT.test(text) ? pick(bots) : null;
 }

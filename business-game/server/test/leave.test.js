@@ -11,7 +11,7 @@ test("turn passes to the next player when the player on turn leaves", () => {
   s.turnDeadline = new Date().toISOString();
   removePlayer(s, "b");
   assert.equal(currentPlayer(s).userId, "c");
-  assert.equal(s.turnDeadline, null);
+  assert.ok(Date.parse(s.turnDeadline) > Date.now()); // next player gets a fresh timer
 });
 
 test("turn stays put with a bankrupt player in the list", () => {
