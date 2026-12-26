@@ -168,21 +168,19 @@ export default function App() {
     if (!room?._id || !token) return;
     const socket = io(SOCKET_URL, {
       auth: { token },
-      transports: ["websocket", "polling"],
       reconnection: true,
-      reconnectionAttempts: 12,
+      reconnectionAttempts: Infinity,
       reconnectionDelay: 1000,
       reconnectionDelayMax: 8000,
       timeout: 15000
     });
     socketRef.current = socket;
     let chatInitialized = false;
-    socket.on("connect", () => { chatInitialized = false; socket.emit("room:join", { roomId: room._id }); setNotice(""); });
-    socket.on("disconnect", (reason) => {
-      if (reason === "io server disconnect") setNotice("Server disconnected. Reconnecting…");
-      else setNotice("Network not found. Reconnecting…");
-    });
-    socket.on("connect_error", () => setNotice("Network not found. Server se connect nahi ho pa raha — check internet."));
+    socket.on("connect", () => { chatInitialized = false; failures = 0; socket.emit("room:join", { roomId: room._id }); setNotice(""); });
+    // Short drops reconnect by themselves. Game actions use HTTP, so do not cover the board for them.
+    let failures = 0;
+    socket.on("disconnect", (reason) => { if (reason === "io server disconnect") socket.connect(); });
+    socket.on("connect_error", () => { if (++failures === 5) setNotice("Live update ruk gaye hain. Reconnect ho raha hai…"); });
     socket.on("room:branch", (nextRoom) => { setRoom(nextRoom); setChatMessages(nextRoom.chat || []); });
     socket.on("room:state", (latest) => {
       if (String(latest?._id) === String(room._id)) { setRoom(latest); if (!chatInitialized) { setChatMessages(latest.chat || []); chatInitialized = true; } if (latest.state?.phase === "finished") { api("/auth/me").then(setUser).catch(() => {}); api("/game/leaderboard?limit=10").then(setLeaderboard).catch(() => {}); api("/rooms/history?limit=10").then(setRecentMatches).catch(() => {}); } }

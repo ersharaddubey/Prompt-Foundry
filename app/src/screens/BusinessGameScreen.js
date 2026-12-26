@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 0,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
   },
