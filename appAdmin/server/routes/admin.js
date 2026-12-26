@@ -8,6 +8,7 @@ import GeneratedImage from '../models/GeneratedImage.js';
 import CommunityPost from '../models/CommunityPost.js';
 import Category from '../models/Category.js';
 import Setting from '../models/Setting.js';
+import AdConfig from '../models/AdConfig.js';
 import { adminGuard, isAdminUser } from '../middleware/adminOnly.js';
 import { deleteAccountData } from '../lib/deleteAccount.js';
 import { removeFile } from '../lib/media.js';
@@ -85,5 +86,13 @@ router.get('/ai-reports', async (_req, res) => {
     res.status(500).json({ message: 'Could not load reports.' });
   }
 });
+
+router.put('/ad-config', wrap(async (req, res) => {
+  const provider = req.body.provider === 'appylar' ? 'appylar' : 'crossindie';
+  const appylarKey = String(req.body.appylarKey || '').trim().slice(0, 200);
+  if (provider === 'appylar' && !appylarKey) return res.status(400).json({ message: 'Appylar app key zaroori hai' });
+  await AdConfig.updateOne({ key: 'banner' }, { provider, appylarKey }, { upsert: true });
+  res.json({ provider, appylarKey });
+}));
 
 export default router;
