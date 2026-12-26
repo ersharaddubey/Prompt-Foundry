@@ -1490,3 +1490,28 @@
     grid-row: 1;
   }
 }
+
+/* Cards, trade aur auction */
+.extra-box {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.extra-box select,
+.extra-box input {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #344a67;
+  border-radius: 8px;
+  background: #0b1a2e;
+  color: #f3f6fc;
+}
+
+.auction-start {
+  position: fixed;
+  left: 50%;
+  bottom: 96px;
+  z-index: 45;
+  transform: translateX(-50%) !important;
+}
