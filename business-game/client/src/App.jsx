@@ -558,7 +558,12 @@ export default function App() {
                       <span className={"dice-face" + (value ? " show" : " idle")} data-value={value || 0} key={index} aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/></span>
                     ))}
                   </div>
-                  <div className="round-badge">Round {Math.min(room.state.round || 1, 25)} / 25</div>
+                  {(() => { const maxR = ({ quick: 10, classic: 25, empire: 50 })[room.matchLength || "classic"] || 25; const cur = Math.min(room.state.round || 1, maxR); const pct = Math.max(4, Math.min(100, Math.round((cur / maxR) * 100))); return (
+                  <div className="match-progress" role="progressbar" aria-valuenow={cur} aria-valuemin={1} aria-valuemax={maxR} aria-label={"Round " + cur + " of " + maxR}>
+                    <div className="match-progress-top"><span>Round {cur} / {maxR}</span><span className="match-progress-pct">{pct}%</span></div>
+                    <div className="match-progress-track"><div className="match-progress-fill" style={{ width: pct + "%" }} /></div>
+                  </div>
+                ); })()}
                   <div className="center-turn">
                     <b role="status">{room.state.phase === "finished" ? "Final standings" : room.state.phase === "waiting" ? "Waiting for player..." : myTurn ? "🎯 Aapki baari!" : computerTurn ? `${current?.name || "Computer 🤖"}'s turn` : `${current?.name || "Player"}'s turn`}</b>
                     {room.state.phase === "waiting" && (room.mode === "friends"
