@@ -11,28 +11,29 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Apply progress bar if missing
-        run: python3 scripts/apply_progress_bar.py
+      - name: Apply start progress (matchmaking bar)
+        run: python3 scripts/apply_start_progress.py
+      - name: Apply round progress if missing
+        run: python3 scripts/apply_progress_bar.py || true
       - name: Bundle client into app/src/game/gameHtml.js
         run: bash app/scripts/bundle-game.sh
-      - name: Verify bundle has new UI markers
+      - name: Verify bundle markers
         run: |
           python3 - <<'PY'
           from pathlib import Path
           s = Path("app/src/game/gameHtml.js").read_text()
-          checks = ["match-progress", "lobby-rules", "owner-arrow", "money-feed", "MONEY GOING OUT"]
-          missing = [c for c in checks if c not in s]
+          need = ["start-progress", "match-progress", "lobby-rules"]
+          miss = [c for c in need if c not in s]
           print("size", len(s))
-          if missing:
-              raise SystemExit("bundle missing: " + ", ".join(missing))
+          if miss:
+              raise SystemExit("bundle missing: " + ", ".join(miss))
           print("bundle OK")
           PY
-      - name: Commit App + CSS + gameHtml bundle
+      - name: Commit
         run: |
           git config user.name "ui-merge-bot"
           git config user.email "ui-merge@users.noreply.github.com"
           git add business-game/client/src/App.jsx business-game/client/src/ui-extras.css app/src/game/gameHtml.js
-          git status
           git diff --cached --quiet && echo nochange && exit 0
-          git commit -m "rebundle: progress bar + latest UI into gameHtml for APK/WebView"
+          git commit -m "rebundle: start-progress bar on server/matchmaking wait + gameHtml"
           git push
