@@ -1,18 +1,12 @@
 #!/usr/bin/env python3
-"""Progress bar on matchmaking / server-start wait (MatchCountdown). Rules unchanged."""
+"""Progress bar on matchmaking / server-start wait (MatchCountdown)."""
 from pathlib import Path
+import re
 
 app = Path("business-game/client/src/App.jsx")
 s = app.read_text()
 
-old = '''function MatchCountdown({ until }) {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
-  const left = Math.max(0, Math.ceil((Date.parse(until) - now) / 1000));
-  return <small role="timer">{left ? `Online players dhoondh rahe hain… ${left}s` : "Game shuru ho raha hai…"}</small>;
-}'''
-
-new = '''function MatchCountdown({ until }) {
+new_fn = r'''function MatchCountdown({ until }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, []);
   const end = Date.parse(until) || 0;
@@ -24,7 +18,7 @@ new = '''function MatchCountdown({ until }) {
   const starting = leftMs <= 0;
   return (
     <div className="start-progress" role="timer" aria-live="polite">
-      <p className="start-progress-label">{starting ? "Game shuru ho raha hai…" : `Server start \u00b7 players dhoondh rahe hain… ${left}s`}</p>
+      <p className="start-progress-label">{starting ? "Game shuru ho raha hai..." : `Server start \u00b7 players dhoondh rahe hain... ${left}s`}</p>
       <div className="start-progress-track" aria-hidden="true">
         <div className={"start-progress-fill" + (starting ? " start-progress-pulse" : "")} style={{ width: pct + "%" }} />
       </div>
@@ -32,50 +26,37 @@ new = '''function MatchCountdown({ until }) {
     </div>
   );
 }'''
-
-# Also accept already-escaped ellipsis variants from file
-if old not in s:
-    # try unicode ellipsis already in file as ...
-    old2 = old.replace("\u2026", "...")
-    new2 = new  # keep unicode in replacement via actual chars
-    if old2 in s:
-        # rebuild new with ... if source uses ...
-        pass
-    if "start-progress" in s:
-        print("MatchCountdown already upgraded")
-    else:
-        # try flexible match
-        import re
-        m = re.search(
-            r"function MatchCountdown\(\{ until \}\) \{[\s\S]*?^\}",
-            s,
-            re.M,
-        )
-        if not m:
-            raise SystemExit("MatchCountdown block not found")
-        s = s[: m.start()] + new.replace("\\u00b7", "\u00b7").replace("\\u2026", "\u2026") + s[m.end() :]
-        # Fix: new already has proper content - rewrite cleanly
-        raise SystemExit("use flexible path")
-else:
-    s = s.replace(old, new, 1)
-    print("MatchCountdown upgraded")
+# Fix mid-dot to real character in template
+new_fn = new_fn.replace("\\u00b7", "\u00b7")
 
 if "start-progress" not in s:
-    raise SystemExit("start-progress missing after replace")
+    m = re.search(r"function MatchCountdown\(\{ until \}\) \{.*?\n\}", s, re.S)
+    if not m:
+        raise SystemExit("MatchCountdown not found")
+    s = s[: m.start()] + new_fn + s[m.end() :]
+    print("MatchCountdown upgraded")
+else:
+    print("MatchCountdown already has start-progress")
 
-if '{(() => { const maxR = ({ quick: 10, classic: 25, empire: 50 })[room.matchLength || "classic"] || 25;' in s:
-    s = s.replace(
-        '{(() => { const maxR = ({ quick: 10, classic: 25, empire: 50 })[room.matchLength || "classic"] || 25;',
-        '{room.state.phase !== "waiting" && (() => { const maxR = ({ quick: 10, classic: 25, empire: 50 })[room.matchLength || "classic"] || 25;',
-        1,
-    )
-    print("round progress hidden while waiting")
+s2 = s.replace(
+    '{(() => { const maxR = ({ quick: 10, classic: 25, empire: 50 })[room.matchLength || "classic"] || 25;',
+    '{room.state.phase !== "waiting" && (() => { const maxR = ({ quick: 10, classic: 25, empire: 50 })[room.matchLength || "classic"] || 25;',
+    1,
+)
+if s2 != s:
+    s = s2
+    print("round progress gated on waiting")
+elif 'phase !== "waiting" && (() => { const maxR' in s:
+    print("round progress already gated")
+else:
+    print("round progress gate skip")
 
 app.write_text(s)
 print("App", len(s))
+assert "start-progress" in s
 
 css_path = Path("business-game/client/src/ui-extras.css")
-block = '''
+block = """
 
 /* Server / matchmaking start progress */
 .start-progress {
@@ -117,7 +98,7 @@ block = '''
   0%, 100% { opacity: 0.55; filter: brightness(1); }
   50% { opacity: 1; filter: brightness(1.25); }
 }
-'''
+"""
 cur = css_path.read_text() if css_path.exists() else ""
 if "start-progress-track" not in cur:
     css_path.write_text(cur.rstrip() + "\n" + block)
