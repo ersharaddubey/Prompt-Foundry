@@ -450,26 +450,6 @@ export default function App() {
             </div>
             
           </section>
-          <section className="panel players-panel">
-            <div className="section-head"><h3>👥 Players <span>{players.length}/4</span></h3></div>
-            {players.map((p, i) => (
-              <div className={"player-row" + (current && String(current.userId) === String(p.userId) ? " active-player" : "")} key={p.userId} style={{"--player-color": ["#ffd477", "#5ec8ff", "#7ddea0", "#ff8fab"][i % 4]}}>
-                <span className={"player-avatar token-" + (i % 4)}>{p.name.slice(0,1).toUpperCase()}</span>
-                <div className="player-info">
-                  <b className={"player-name-color token-" + (i % 4)}>{p.name}{p.isAI ? " · AI" : ""}</b>
-                  <small>${money(p.cash)} · pos {p.position + 1}</small>
-                </div>
-                <span className={"player-color-dot token-" + (i % 4)} title="Player color" aria-hidden="true"/>
-                <strong>{p.bankrupt ? "OUT" : ""}</strong>
-              </div>
-            ))}
-            {seatsOpen && (
-              <div className="empty-seat">
-                <span className="player-avatar open">+</span>
-                <div className="player-info"><b>Open seat</b><small>Invite ya join ka wait</small></div>
-              </div>
-            )}
-          </section>
           <section className="panel menu-panel">
             <div className="section-head"><h3>Menu</h3></div>
             <div className="tool-actions" style={{flexDirection:"column", gap:6}}>
