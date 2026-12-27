@@ -4,7 +4,6 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   BackHandler,
   Share,
   Platform,
@@ -36,6 +35,25 @@ async function fetchRetry(url, opts) {
     }
     await new Promise((r) => setTimeout(r, 3000 * (i + 1)));
   }
+}
+
+// Server asli progress nahi bhejta, isliye ye ~60s ke andaaze se bharta hai aur 95% par rukta hai.
+function StartProgress({ serverReady }) {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setSeconds((s) => s + 0.5), 500);
+    return () => clearInterval(id);
+  }, []);
+  const estimate = Math.round(Math.min(90, (seconds / 60) * 90));
+  const percent = serverReady ? Math.max(95, estimate) : estimate;
+  return (
+    <View style={styles.progressWrap} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: percent }}>
+      <View style={styles.progressTrack}>
+        <View style={[styles.progressFill, { width: `${percent}%` }]} />
+      </View>
+      <Text style={styles.loadingText}>{percent}%</Text>
+    </View>
+  );
 }
 
 /**
@@ -201,7 +219,6 @@ export default function BusinessGameScreen() {
               }
             }}
             allowsBackForwardNavigationGestures
-            startInLoadingState
             javaScriptEnabled
             domStorageEnabled
             sharedCookiesEnabled
@@ -218,10 +235,10 @@ export default function BusinessGameScreen() {
           )}
           {(!gameToken || loading) && (
             <View style={styles.loadingOverlay}>
-              <ActivityIndicator size="large" color={COLORS.primary} />
               <Text style={styles.loadingText}>
                 {gameToken ? 'Prompt Foundry loading…' : 'Server start ho raha hai, pehli baar 1 minute tak lag sakta hai…'}
               </Text>
+              <StartProgress key={webKey} serverReady={!!gameToken} />
               <AdBanner {...AD} format="rectangle" closeable={false} visible={focused} />
             </View>
           )}
@@ -285,6 +302,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 12,
+  },
+  progressWrap: {
+    width: '60%',
+    maxWidth: 320,
+    alignItems: 'center',
+    gap: 6,
+  },
+  progressTrack: {
+    alignSelf: 'stretch',
+    height: 10,
+    borderRadius: 5,
+    overflow: 'hidden',
+    backgroundColor: COLORS.muted + '40',
+  },
+  progressFill: {
+    height: '100%',
+    backgroundColor: COLORS.primary,
   },
   loadingText: {
     color: COLORS.muted,
