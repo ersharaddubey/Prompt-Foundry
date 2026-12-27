@@ -1,0 +1,25 @@
+name: Restore App.jsx
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "business-game/client/src/_restore/gzb64_*"
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore App.jsx from gzip parts
+        run: |
+          node business-game/client/src/_restore/restore_gz.js
+          ls -la business-game/client/src/App.jsx
+          head -c 120 business-game/client/src/App.jsx
+          wc -c business-game/client/src/App.jsx
+      - name: Commit restored App.jsx
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add business-game/client/src/App.jsx
+          git diff --staged --quiet && echo "No changes" || (git commit -m "RESTORE: full App.jsx slim-header UI merge" && git push)
