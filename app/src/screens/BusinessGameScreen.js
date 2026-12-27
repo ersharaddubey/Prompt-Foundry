@@ -14,6 +14,7 @@ import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import AdBanner from '../components/AdBanner';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import * as SecureStore from 'expo-secure-store';
@@ -49,7 +50,12 @@ function StartProgress({ serverReady }) {
   return (
     <View style={styles.progressWrap} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: percent }}>
       <View style={styles.progressTrack}>
-        <View style={[styles.progressFill, { width: `${percent}%` }]} />
+        <LinearGradient
+          colors={['#ff5f6d', '#ffc371', '#47e891', '#3ec6ff', '#a66bff']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={[styles.progressFill, { width: `${percent}%` }]}
+        />
       </View>
       <Text style={styles.loadingText}>{percent}%</Text>
     </View>
@@ -72,13 +78,13 @@ export default function BusinessGameScreen() {
 
   const { user } = useAuth();
   const [focused, setFocused] = useState(true);
-  const [atBottom, setAtBottom] = useState(false);
+  const [screen, setScreen] = useState({ inGame: false, turn: '', cash: '' });
 
   const onGameMessage = useCallback((event) => {
     try {
       const msg = JSON.parse(event.nativeEvent.data);
       if (msg.type === 'share') Share.share({ message: String(msg.text) }).catch(() => {});
-      if (msg.type === 'bottom-ad') setAtBottom(!!msg.on);
+      if (msg.type === 'screen') setScreen({ inGame: !!msg.inGame, turn: String(msg.turn || ''), cash: String(msg.cash || '') });
     } catch (_) {
       /* not a game message */
     }
@@ -113,10 +119,7 @@ export default function BusinessGameScreen() {
   const source = useMemo(() => {
     const boot = `<script>localStorage.setItem('ce-token',${JSON.stringify(gameToken)});window.__INVITE_ROOM=${JSON.stringify(inviteRoom)}</script>`
       + '<style>.auth-card,.top-user .text-button{display:none!important}footer{padding-bottom:80px!important}</style>'
-      // Ad sirf tab, jab user scroll karke sabse neeche pahunche.
-      + "<script>(function(){var last=false;addEventListener('scroll',function(){var d=document.documentElement;"
-      + "var on=scrollY>20&&innerHeight+scrollY>=d.scrollHeight-60;if(on!==last){last=on;"
-      + "window.ReactNativeWebView.postMessage(JSON.stringify({type:'bottom-ad',on:on}))}},{passive:true})})()</script>";
+      + "<script>document.documentElement.classList.add('in-app')</script>";
     return { html: GAME_HTML.replace('<head>', () => `<head>${boot}`), baseUrl: `${BUSINESS_GAME_URL}/` };
   }, [gameToken, inviteRoom]);
 
@@ -153,7 +156,7 @@ export default function BusinessGameScreen() {
   const reload = () => {
     setError(null);
     setLoading(true);
-    setAtBottom(false);
+    setScreen({ inGame: false, turn: '', cash: '' });
     setWebKey((k) => k + 1);
   };
 
@@ -166,6 +169,13 @@ export default function BusinessGameScreen() {
     }
     return false;
   }, []);
+
+  const ready = !!gameToken && !loading;
+  const inGame = ready && screen.inGame;
+
+  const openMenu = () => {
+    webRef.current?.injectJavaScript("document.querySelector('.header-menu-btn')?.click(); true;");
+  };
 
   return (
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]}>
@@ -187,6 +197,15 @@ export default function BusinessGameScreen() {
           </TouchableOpacity>
         </View>
       ) : (
+        <View style={styles.row}>
+          {inGame && (
+            <View style={styles.side}>
+              <Text style={styles.turnText} numberOfLines={2}>{screen.turn}</Text>
+              <View style={styles.sideAd}>
+                <AdBanner {...AD} format="card" closeable={false} refreshSeconds={60} visible={focused} />
+              </View>
+            </View>
+          )}
         <View style={styles.webWrap}>
           {!!gameToken && (
           <WebView
@@ -235,16 +254,33 @@ export default function BusinessGameScreen() {
           )}
           {(!gameToken || loading) && (
             <View style={styles.loadingOverlay}>
-              <Text style={styles.loadingText}>
-                {gameToken ? 'Prompt Foundry loading…' : 'Server start ho raha hai, pehli baar 1 minute tak lag sakta hai…'}
-              </Text>
               <StartProgress key={webKey} serverReady={!!gameToken} />
-              <AdBanner {...AD} format="rectangle" closeable={false} visible={focused} />
+              <View style={styles.adBar}>
+                <AdBanner {...AD} format="mobile" closeable={false} visible={focused} />
+              </View>
             </View>
           )}
-          {!!gameToken && !loading && atBottom && (
-            <View style={styles.adBar} pointerEvents="box-none">
-              <AdBanner {...AD} format="mobile" closeable={false} refreshSeconds={60} visible={focused} />
+        </View>
+          {inGame && (
+            <View style={styles.side}>
+              <View style={styles.sideHead}>
+                <Text style={styles.cashText} numberOfLines={1}>{screen.cash}</Text>
+                <TouchableOpacity onPress={openMenu} hitSlop={8} style={styles.iconBtn} accessibilityLabel="Menu">
+                  <Ionicons name="menu" size={26} color={COLORS.primary} />
+                </TouchableOpacity>
+              </View>
+              <View style={styles.sideAd}>
+                <AdBanner {...AD} format="card" closeable={false} refreshSeconds={60} visible={focused} />
+              </View>
+            </View>
+          )}
+          {ready && !screen.inGame && (
+            <View style={styles.side}>
+              {[0, 1].map((i) => (
+                <View key={i} style={styles.sideAd}>
+                  <AdBanner {...AD} format="card" closeable={false} refreshSeconds={60} visible={focused} />
+                </View>
+              ))}
             </View>
           )}
         </View>
@@ -272,7 +308,8 @@ const styles = StyleSheet.create({
     top: 6,
     left: 6,
     zIndex: 3,
-    gap: 8,
+    flexDirection: 'row',
+    gap: 4,
   },
   iconBtn: {
     width: 36,
@@ -303,22 +340,55 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 12,
   },
+  row: {
+    flex: 1,
+    flexDirection: 'row',
+  },
+  side: {
+    width: '25%',
+    padding: 6,
+    gap: 6,
+  },
+  sideHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 8,
+  },
+  sideAd: {
+    flex: 1,
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  turnText: {
+    marginLeft: 80,
+    minHeight: 36,
+    color: COLORS.text,
+    fontWeight: '700',
+    fontSize: 12,
+  },
+  cashText: {
+    flexShrink: 1,
+    color: COLORS.text,
+    fontWeight: '700',
+    fontSize: 14,
+  },
   progressWrap: {
-    width: '60%',
-    maxWidth: 320,
+    width: '70%',
+    maxWidth: 420,
     alignItems: 'center',
     gap: 6,
   },
   progressTrack: {
     alignSelf: 'stretch',
-    height: 10,
-    borderRadius: 5,
+    height: 22,
+    borderRadius: 11,
     overflow: 'hidden',
     backgroundColor: COLORS.muted + '40',
   },
   progressFill: {
     height: '100%',
-    backgroundColor: COLORS.primary,
+    borderRadius: 11,
   },
   loadingText: {
     color: COLORS.muted,

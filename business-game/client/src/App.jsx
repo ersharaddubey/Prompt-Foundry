@@ -426,6 +426,13 @@ export default function App() {
   const playing = room?.state?.phase === "playing";
   const seatsOpen = !finished && players.length < 4;
 
+  // App ko batao kaunsi screen hai, taaki wo ads aur corner info board ke bahar dikhaye.
+  const turnText = !room ? "" : playing ? (myTurn ? "YOUR TURN" : (current?.name ? current.name + "'s turn" : "")) : "";
+  const cashText = room && me ? "$" + money(me.cash || 0) : "";
+  useEffect(() => {
+    tellApp({ type: "screen", inGame: !!room, turn: turnText, cash: cashText });
+  }, [!!room, turnText, cashText]);
+
   // Turn timer. With a debt you cannot pay, the server waits 90s more before selling.
   const deadline = room?.state?.phase === "playing" && current && !current.isAI ? Date.parse(room.state.turnDeadline || "") : NaN;
   const shortOfCash = current?.pendingDebt && current.cash < current.pendingDebt.amount;

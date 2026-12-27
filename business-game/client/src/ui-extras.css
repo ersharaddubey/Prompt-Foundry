@@ -263,3 +263,16 @@
   0%, 100% { opacity: 0.55; filter: brightness(1); }
   50% { opacity: 1; filter: brightness(1.25); }
 }
+
+/* Android app: header aur ads native side columns me, board poori height par */
+.in-app .lobby-grid { grid-template-columns: 1fr !important; }
+.in-app .app-shell.in-game { height: 100dvh; min-height: 0; padding: 0 !important; margin: 0; max-width: none; overflow-x: hidden; }
+.in-app .app-shell.in-game .topbar { position: fixed; top: 0; right: 0; left: auto; height: 0; min-height: 0; padding: 0 !important; margin: 0; border: 0; background: none; box-shadow: none; backdrop-filter: none; z-index: 60; }
+.in-app .app-shell.in-game .brand,
+.in-app .app-shell.in-game .top-game-meta,
+.in-app .app-shell.in-game .header-menu-btn { visibility: hidden; position: absolute; }
+.in-app .app-shell.in-game .header-menu-dropdown { position: fixed; top: 4px; right: 4px; max-height: calc(100dvh - 8px); overflow-y: auto; }
+.in-app .app-shell.in-game .game-layout { display: block; margin: 0; padding: 0; }
+.in-app .app-shell.in-game .board-wrap { width: 100%; max-width: none; height: 100dvh; margin: 0; padding: 0; }
+.in-app .app-shell.in-game .board-wrap .board-grid { width: 100% !important; max-width: none !important; height: 100% !important; max-height: none !important; aspect-ratio: auto !important; }
+.in-app .mobile-action-bar { display: none !important; }
