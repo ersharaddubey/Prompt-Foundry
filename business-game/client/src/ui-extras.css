@@ -115,8 +115,45 @@
 }
 .header-menu-dropdown button:hover { background: #1a314d; }
 .header-menu-dropdown .danger-text { color: #ff8fab; }
+.header-menu-meta {
+  padding: 8px 12px 6px;
+  font: 600 11px/1.3 system-ui;
+  color: #9eb1cb;
+  border-bottom: 1px solid #3a557555;
+  margin-bottom: 4px;
+}
 .compact-room .eyebrow { margin: 0; font-size: 12px; }
 .compact-side-btn { padding: 6px 10px !important; font-size: 12px !important; }
+
+/* In-game: strip chrome so board dominates */
+.app-shell.in-game .topbar {
+  padding: 6px 10px !important;
+  min-height: 44px;
+  gap: 8px;
+}
+.app-shell.in-game .brand-slim {
+  display: flex;
+  align-items: center;
+}
+.app-shell.in-game .brand-slim .brand-mark {
+  width: 28px;
+  height: 28px;
+  font-size: 11px;
+}
+.app-shell.in-game .top-game-meta {
+  gap: 6px;
+}
+.app-shell.in-game .header-menu-btn {
+  padding: 6px 10px !important;
+  min-width: 36px;
+}
+.app-shell.in-game footer { display: none !important; }
+.app-shell.in-game .center-logo-block {
+  gap: 6px;
+}
+.app-shell.in-game .center-turn b {
+  font-size: 14px;
+}
 
 
 /* UX polish: turn attention, debt urgency, toast */
