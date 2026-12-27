@@ -1,0 +1,52 @@
+/* Player color assigned next to name in sidebar */
+.player-color-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 2px rgba(0,0,0,.25);
+}
+.player-color-dot.token-0, .player-name-color.token-0 { color: #ffd477; background: #ffd477; }
+.player-color-dot.token-1, .player-name-color.token-1 { color: #5ec8ff; background: #5ec8ff; }
+.player-color-dot.token-2, .player-name-color.token-2 { color: #7ddea0; background: #7ddea0; }
+.player-color-dot.token-3, .player-name-color.token-3 { color: #ff8fab; background: #ff8fab; }
+.player-name-color { background: transparent !important; }
+
+/* Colored arrow on city tile showing owner */
+.owner-arrow {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  font-size: 11px;
+  line-height: 1;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.5));
+  pointer-events: none;
+}
+.owner-arrow.token-0 { color: #ffd477; }
+.owner-arrow.token-1 { color: #5ec8ff; }
+.owner-arrow.token-2 { color: #7ddea0; }
+.owner-arrow.token-3 { color: #ff8fab; }
+
+/* Lobby rules: sit below progress/lobby content, not on board */
+.lobby-rules {
+  margin-top: 12px;
+}
+.lobby-rules .rules-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+/* Free board center: no owner list panel inside board */
+.board-center > .owner-list { display: none !important; }
+
+/* Compact game chrome: keep board dominant */
+@media (orientation: landscape) and (max-width: 1099px) {
+  .asset-strip, .rules-strip:not(.lobby-rules) { display: none !important; }
+  .board-center {
+    justify-content: center;
+  }
+}
+
+.lobby-rules h2 { margin: 4px 0 10px; font-size: 1.1rem; }
+.player-row { display: flex; align-items: center; gap: 8px; }
