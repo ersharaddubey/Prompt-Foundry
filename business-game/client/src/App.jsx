@@ -22,9 +22,23 @@ const shortName = (name = "") => name.replace(/\s/g, "").slice(0, 3).toUpperCase
 
 function MatchCountdown({ until }) {
   const [now, setNow] = useState(Date.now());
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
-  const left = Math.max(0, Math.ceil((Date.parse(until) - now) / 1000));
-  return <small role="timer">{left ? `Online players dhoondh rahe hain… ${left}s` : "Game shuru ho raha hai…"}</small>;
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, []);
+  const end = Date.parse(until) || 0;
+  const totalMs = 60000;
+  const leftMs = Math.max(0, end - now);
+  const left = Math.ceil(leftMs / 1000);
+  const elapsed = Math.min(totalMs, Math.max(0, totalMs - leftMs));
+  const pct = leftMs <= 0 ? 100 : Math.max(6, Math.min(100, Math.round((elapsed / totalMs) * 100)));
+  const starting = leftMs <= 0;
+  return (
+    <div className="start-progress" role="timer" aria-live="polite">
+      <p className="start-progress-label">{starting ? "Game shuru ho raha hai..." : `Server start · players dhoondh rahe hain... ${left}s`}</p>
+      <div className="start-progress-track" aria-hidden="true">
+        <div className={"start-progress-fill" + (starting ? " start-progress-pulse" : "")} style={{ width: pct + "%" }} />
+      </div>
+      <small className="start-progress-hint">{starting ? "Board ready · wait a moment" : "Online match jaldi start hoga"}</small>
+    </div>
+  );
 }
 
 // A computer player's turn in one line.
@@ -558,7 +572,7 @@ export default function App() {
                       <span className={"dice-face" + (value ? " show" : " idle")} data-value={value || 0} key={index} aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/></span>
                     ))}
                   </div>
-                  {(() => { const maxR = ({ quick: 10, classic: 25, empire: 50 })[room.matchLength || "classic"] || 25; const cur = Math.min(room.state.round || 1, maxR); const pct = Math.max(4, Math.min(100, Math.round((cur / maxR) * 100))); return (
+                  {room.state.phase !== "waiting" && (() => { const maxR = ({ quick: 10, classic: 25, empire: 50 })[room.matchLength || "classic"] || 25; const cur = Math.min(room.state.round || 1, maxR); const pct = Math.max(4, Math.min(100, Math.round((cur / maxR) * 100))); return (
                   <div className="match-progress" role="progressbar" aria-valuenow={cur} aria-valuemin={1} aria-valuemax={maxR} aria-label={"Round " + cur + " of " + maxR}>
                     <div className="match-progress-top"><span>Round {cur} / {maxR}</span><span className="match-progress-pct">{pct}%</span></div>
                     <div className="match-progress-track"><div className="match-progress-fill" style={{ width: pct + "%" }} /></div>

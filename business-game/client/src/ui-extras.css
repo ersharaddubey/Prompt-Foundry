@@ -117,3 +117,45 @@
   transition: width 0.45s ease;
 }
 .round-badge { display: none !important; }
+
+
+/* Server / matchmaking start progress */
+.start-progress {
+  width: min(260px, 85%);
+  margin: 8px auto 4px;
+  text-align: center;
+}
+.start-progress-label {
+  margin: 0 0 6px;
+  font: 700 13px/1.35 system-ui;
+  color: #ffd77d;
+}
+.start-progress-hint {
+  display: block;
+  margin-top: 6px;
+  color: #9eb1cb;
+  font: 600 11px/1.3 system-ui;
+}
+.start-progress-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #1a314d;
+  border: 1px solid #3a5575;
+  overflow: hidden;
+  box-shadow: inset 0 1px 3px #0006;
+}
+.start-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5ec8ff, #f2c14e 55%, #7ddea0);
+  box-shadow: 0 0 10px #5ec8ff66;
+  transition: width 0.25s linear;
+}
+.start-progress-pulse {
+  animation: start-bar-pulse 0.9s ease-in-out infinite;
+  width: 100% !important;
+}
+@keyframes start-bar-pulse {
+  0%, 100% { opacity: 0.55; filter: brightness(1); }
+  50% { opacity: 1; filter: brightness(1.25); }
+}
