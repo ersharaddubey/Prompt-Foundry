@@ -8,25 +8,18 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Decode and write App.jsx
+        with:
+          fetch-depth: 0
+      - name: Restore App.jsx from last good commit
         run: |
-          python3 - <<'PY'
-          import base64, pathlib
-          parts = sorted(pathlib.Path("business-game/client/src/_restore").glob("app.b64.*"), key=lambda p: int(p.name.split(".")[-1]))
-          data = "".join(p.read_text().strip() for p in parts)
-          out = pathlib.Path("business-game/client/src/App.jsx")
-          out.write_bytes(base64.b64decode(data))
-          print("wrote", out, "bytes", out.stat().st_size)
-          text = out.read_text()
-          assert "lobby-rules" in text
-          assert "owner-arrow" in text
-          assert "menu-panel" in text
-          PY
+          git checkout 6b81239e8a23f81b09ffd086da00ed4482b32586 -- business-game/client/src/App.jsx
+      - name: Apply UI merge transforms
+        run: python3 scripts/apply_ui_merge.py
       - name: Commit
         run: |
           git config user.name "ui-merge-bot"
           git config user.email "ui-merge@users.noreply.github.com"
           git add business-game/client/src/App.jsx
           git diff --cached --quiet && echo "no change" && exit 0
-          git commit -m "merge(ui): assemble App.jsx (rules lobby, owner arrows, right menu)"
+          git commit -m "merge(ui): rules on lobby, owner arrows, right menu, no asset strip"
           git push
