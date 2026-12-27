@@ -50,3 +50,33 @@
 
 .lobby-rules h2 { margin: 4px 0 10px; font-size: 1.1rem; }
 .player-row { display: flex; align-items: center; gap: 8px; }
+
+
+/* UX polish: turn attention, debt urgency, toast */
+.turn-pill.active {
+  animation: ux-turn-pulse 1.6s ease-in-out infinite;
+  box-shadow: 0 0 0 2px #f2c14e55;
+}
+@keyframes ux-turn-pulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.25); }
+}
+.debt-panel {
+  border: 1px solid #ff8fab88 !important;
+  background: linear-gradient(180deg, #3a1c28, #10223b) !important;
+  box-shadow: 0 0 0 1px #ff8fab33, 0 12px 28px #0006;
+}
+.toast {
+  z-index: 80 !important;
+  bottom: 72px !important;
+  left: 50% !important;
+  transform: translateX(-50%);
+  border-color: #f2c14e66 !important;
+  font-weight: 700;
+}
+.primary.roll-button:not(:disabled) {
+  box-shadow: 0 0 0 2px #f2c14e44, 0 8px 20px #0005;
+}
+.money-feed {
+  z-index: 58;
+}
