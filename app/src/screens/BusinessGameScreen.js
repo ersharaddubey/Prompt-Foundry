@@ -78,12 +78,14 @@ export default function BusinessGameScreen() {
 
   const { user } = useAuth();
   const [focused, setFocused] = useState(true);
+  const [zone, setZone] = useState(null);
   const [screen, setScreen] = useState({ inGame: false, turn: '', cash: '' });
 
   const onGameMessage = useCallback((event) => {
     try {
       const msg = JSON.parse(event.nativeEvent.data);
       if (msg.type === 'share') Share.share({ message: String(msg.text) }).catch(() => {});
+      if (msg.type === 'zone') setZone(msg);
       if (msg.type === 'screen') setScreen({ inGame: !!msg.inGame, turn: String(msg.turn || ''), cash: String(msg.cash || '') });
     } catch (_) {
       /* not a game message */
@@ -157,6 +159,7 @@ export default function BusinessGameScreen() {
     setError(null);
     setLoading(true);
     setScreen({ inGame: false, turn: '', cash: '' });
+    setZone(null);
     setWebKey((k) => k + 1);
   };
 
@@ -171,7 +174,7 @@ export default function BusinessGameScreen() {
   }, []);
 
   const ready = !!gameToken && !loading;
-  const inGame = ready && screen.inGame;
+  const inGame = ready && screen.inGame && !!zone;
 
   const openMenu = () => {
     webRef.current?.injectJavaScript("document.querySelector('.header-menu-btn')?.click(); true;");
@@ -198,14 +201,6 @@ export default function BusinessGameScreen() {
         </View>
       ) : (
         <View style={styles.row}>
-          {inGame && (
-            <View style={styles.side}>
-              <Text style={styles.turnText} numberOfLines={2}>{screen.turn}</Text>
-              <View style={styles.sideAd}>
-                <AdBanner {...AD} format="card" closeable={false} refreshSeconds={60} visible={focused} />
-              </View>
-            </View>
-          )}
         <View style={styles.webWrap}>
           {!!gameToken && (
           <WebView
@@ -260,20 +255,27 @@ export default function BusinessGameScreen() {
               </View>
             </View>
           )}
-        </View>
           {inGame && (
-            <View style={styles.side}>
+            // Board ke andar: upar turn aur cash, left 25% aur right 25% me ads. Game poori width par.
+            <View
+              pointerEvents="box-none"
+              style={[styles.zone, { left: zone.x, top: zone.y, width: zone.w, height: zone.h }, !zone.open && styles.hidden]}
+            >
+              <Text style={styles.turnText} numberOfLines={1}>{screen.turn}</Text>
               <View style={styles.sideHead}>
                 <Text style={styles.cashText} numberOfLines={1}>{screen.cash}</Text>
                 <TouchableOpacity onPress={openMenu} hitSlop={8} style={styles.iconBtn} accessibilityLabel="Menu">
                   <Ionicons name="menu" size={26} color={COLORS.primary} />
                 </TouchableOpacity>
               </View>
-              <View style={styles.sideAd}>
-                <AdBanner {...AD} format="card" closeable={false} refreshSeconds={60} visible={focused} />
-              </View>
+              {['left', 'right'].map((side) => (
+                <View key={side} style={[styles.zoneAd, { [side]: 0 }]}>
+                  <AdBanner {...AD} format="card" closeable={false} refreshSeconds={60} visible={focused && zone.open} />
+                </View>
+              ))}
             </View>
           )}
+        </View>
           {ready && !screen.inGame && (
             <View style={styles.side}>
               {[0, 1].map((i) => (
@@ -286,7 +288,7 @@ export default function BusinessGameScreen() {
         </View>
       )}
 
-      <View style={styles.floating}>
+      <View style={[styles.floating, inGame && { left: insets.left + zone.x + 4, top: zone.y + 4 }]}>
         <TouchableOpacity onPress={() => router.back()} hitSlop={8} style={styles.iconBtn} accessibilityLabel="Back">
           <Ionicons name="chevron-back" size={22} color={COLORS.primary} />
         </TouchableOpacity>
@@ -349,7 +351,24 @@ const styles = StyleSheet.create({
     padding: 6,
     gap: 6,
   },
+  zone: {
+    position: 'absolute',
+  },
+  hidden: {
+    display: 'none',
+  },
+  zoneAd: {
+    position: 'absolute',
+    top: 48,
+    bottom: 4,
+    width: '24%',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
   sideHead: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-end',
@@ -361,8 +380,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   turnText: {
-    marginLeft: 80,
-    minHeight: 36,
+    position: 'absolute',
+    top: 14,
+    left: 86,
+    maxWidth: '35%',
     color: COLORS.text,
     fontWeight: '700',
     fontSize: 12,

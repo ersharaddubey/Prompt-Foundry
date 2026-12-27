@@ -276,3 +276,5 @@
 .in-app .app-shell.in-game .board-wrap { width: 100%; max-width: none; height: 100dvh; margin: 0; padding: 0; }
 .in-app .app-shell.in-game .board-wrap .board-grid { width: 100% !important; max-width: none !important; height: 100% !important; max-height: none !important; aspect-ratio: auto !important; }
 .in-app .mobile-action-bar { display: none !important; }
+/* Beech ka content 50% me; left aur right 25% app ke ads ke liye */
+.in-app .app-shell.in-game .board-center { padding-left: 25% !important; padding-right: 25% !important; }
