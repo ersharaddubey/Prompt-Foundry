@@ -12,15 +12,16 @@
 .player-color-dot.token-3, .player-name-color.token-3 { color: #ff8fab; background: #ff8fab; }
 .player-name-color { background: transparent !important; }
 
-/* Colored arrow on city tile showing owner */
+/* Colored arrow next to city — who owns this tile */
 .owner-arrow {
   position: absolute;
-  right: 3px;
-  bottom: 3px;
-  font-size: 11px;
+  top: 4px;
+  right: 4px;
+  font-size: 12px;
   line-height: 1;
-  filter: drop-shadow(0 1px 1px rgba(0,0,0,.5));
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,.65));
   pointer-events: none;
+  z-index: 2;
 }
 .owner-arrow.token-0 { color: #ffd477; }
 .owner-arrow.token-1 { color: #5ec8ff; }
@@ -37,8 +38,37 @@
   gap: 10px;
 }
 
-/* Free board center: no owner list panel inside board */
-.board-center > .owner-list { display: none !important; }
+/* 4 main how-to-play steps on pre-game (lobby) page */
+.how-to-play-4 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 10px 0 14px;
+}
+.htp-step {
+  background: linear-gradient(180deg, #1a314d, #12253a);
+  border: 1px solid #3a5575;
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.htp-step span {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #f2c14e;
+  color: #101a33;
+  font: 800 12px/22px system-ui;
+  text-align: center;
+}
+.htp-step b { font-size: 13px; color: #ffd77d; }
+.htp-step small { color: #9eb1cb; font-size: 11px; line-height: 1.35; }
+
+/* Free board center: no owner list / asset strip on board */
+.board-center > .owner-list,
+.asset-strip { display: none !important; }
 
 /* Compact game chrome: keep board dominant */
 @media (orientation: landscape) and (max-width: 1099px) {
@@ -50,6 +80,43 @@
 
 .lobby-rules h2 { margin: 4px 0 10px; font-size: 1.1rem; }
 .player-row { display: flex; align-items: center; gap: 8px; }
+
+/* Header right-side menu */
+.header-menu-wrap { position: relative; }
+.header-menu-btn {
+  padding: 6px 12px !important;
+  font-size: 13px !important;
+  white-space: nowrap;
+}
+.header-menu-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 180px;
+  background: #12253a;
+  border: 1px solid #3a5575;
+  border-radius: 12px;
+  box-shadow: 0 12px 28px #0008;
+  z-index: 90;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.header-menu-dropdown button {
+  background: transparent;
+  border: 0;
+  color: #e8f0ff;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font: 600 13px/1.2 system-ui;
+  cursor: pointer;
+}
+.header-menu-dropdown button:hover { background: #1a314d; }
+.header-menu-dropdown .danger-text { color: #ff8fab; }
+.compact-room .eyebrow { margin: 0; font-size: 12px; }
+.compact-side-btn { padding: 6px 10px !important; font-size: 12px !important; }
 
 
 /* UX polish: turn attention, debt urgency, toast */
