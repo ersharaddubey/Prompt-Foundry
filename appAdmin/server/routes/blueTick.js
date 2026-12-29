@@ -9,6 +9,7 @@ import { protect } from '../middleware/auth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 import { addAdFreeHours } from '../lib/referral.js';
 import { notifyUser } from '../lib/push.js';
+import { postToGroup } from '../lib/groupFeed.js';
 
 const router = express.Router();
 const DAY = 24 * 60 * 60 * 1000;
@@ -217,6 +218,7 @@ async function applyIdlePenaltyDoc(p, isTeam) {
     p.lastAt = new Date(new Date(p.lastAt).getTime() + missed * DAY);
     p.softWarnedAt = null;
     await p.save();
+    if (isTeam) await postToGroup(p, `A missed day was covered. ${usedFreeze} freeze used.`);
     return { softWarning: false };
   }
 
@@ -236,6 +238,10 @@ async function applyIdlePenaltyDoc(p, isTeam) {
     }
   }
   await p.save();
+  if (isTeam) {
+    const struck = (p.members || []).filter((m) => !m.isActive).map((m) => `${m.name} (${m.strikes} total)`);
+    await postToGroup(p, `Missed day: the streak was reset.${usedFreeze ? ` ${usedFreeze} freeze used.` : ''}${struck.length ? ` Strikes: ${struck.join(', ')}.` : ''}`);
+  }
   return { softWarning: false };
 }
 
@@ -332,6 +338,7 @@ router.post('/team/create', protect, rateLimit({ name: 'blue-tick-team', max: 10
 
   await DoorProgress.deleteMany({ user: uid });
   await setMemberActive(uid, team._id);
+  await postToGroup(team, `${req.user.name || 'A player'} created this group.`);
 
   res.status(201).json(serializeTeam(team, uid));
 }));
@@ -385,6 +392,7 @@ router.post('/team/approve', protect, wrap(async (req, res) => {
   });
   await team.save();
   await DoorProgress.deleteMany({ user: targetId });
+  await postToGroup(team, `${reqEntry.name || 'A new member'} joined the group.`);
   notifyUser(targetId, {
     title: 'You are in!',
     body: `You were added to ${publicTeamName(team)}`,
@@ -504,6 +512,7 @@ router.post('/team/remove-member', protect, wrap(async (req, res) => {
   }
 
   await team.save();
+  await postToGroup(team, `${target.name} was removed from the group.`);
   res.json(serializeTeam(team, uid));
 }));
 
@@ -520,6 +529,7 @@ router.post('/team/transfer-admin', protect, wrap(async (req, res) => {
   if (!memberEntry(team, targetId)) return res.status(404).json({ message: 'Target not in team.' });
   team.owner = targetId;
   await team.save();
+  await postToGroup(team, `${memberEntry(team, targetId).name} is now the group admin.`);
   res.json(serializeTeam(team, uid));
 }));
 
@@ -527,6 +537,7 @@ router.post('/team/leave', protect, wrap(async (req, res) => {
   const uid = req.user._id;
   const team = await findUserTeam(uid);
   if (!team) return res.status(404).json({ message: 'You are not in a team.' });
+  const leaver = memberEntry(team, uid)?.name || 'A member';
 
   team.members = (team.members || []).filter((m) => String(m.user) !== String(uid));
 
@@ -546,6 +557,7 @@ router.post('/team/leave', protect, wrap(async (req, res) => {
   }
   team.shareRecoverBy = (team.shareRecoverBy || []).filter((s) => String(s.user) !== String(uid));
   await team.save();
+  await postToGroup(team, `${leaver} left the group.`);
 
   await DoorProgress.deleteMany({ user: uid });
   const p = await DoorProgress.create({ user: uid });
@@ -653,6 +665,7 @@ router.post('/bonus', protect, rateLimit({ name: 'blue-tick-bonus', max: 10, win
     }
     team.lastBonusDay = today;
     team.freezeTokens = (team.freezeTokens || 0) + 1;
+    await postToGroup(team, `${req.user.name || 'A member'} earned 1 freeze for the group.`);
     await team.save();
     await Promise.all(memberIds(team).map((id) => addAdFreeHours(id, 1).catch(() => {})));
     return res.json(serializeTeam(team, uid, { bonusAvailable: false, bonusReward: { freeze: 1, adFreeHours: 1 } }));
@@ -730,6 +743,20 @@ router.post('/match-played', protect, rateLimit({ name: 'blue-tick-match', max: 
     await addAdFreeHours(uid, adFreeHoursGranted).catch((e) => console.error('Milestone ad-free failed:', e.message));
   }
   res.json(serializeSolo(p, { milestoneJustHit, adFreeHoursGranted, matchCounted: true }));
+}));
+
+// Theme opened / game won, reported by the app.
+router.post('/team/activity', protect, rateLimit({ name: 'blue-tick-activity', max: 30, windowMs: 60 * 60 * 1000, key: (req) => String(req.user?._id) }), wrap(async (req, res) => {
+  const { type } = req.body || {};
+  const detail = String(req.body?.detail || '').trim().slice(0, 40);
+  if (!['theme', 'win'].includes(type) || !detail) return res.status(400).json({ message: 'Invalid activity.' });
+  const team = await findUserTeam(req.user._id);
+  if (team) {
+    const name = req.user.name || 'A member';
+    if (type === 'theme') await postToGroup(team, `${name} opened the ${detail} theme.`);
+    else await postToGroup(team, `${name} won a game!`, `win:${detail}:${req.user._id}`);
+  }
+  res.json({ ok: true });
 }));
 
 router.post('/reset', protect, rateLimit({ name: 'blue-tick-reset', max: 5, windowMs: 60 * 60 * 1000, key: (req) => String(req.user?._id) }), wrap(async (req, res) => {

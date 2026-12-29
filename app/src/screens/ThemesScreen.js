@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, GLASS } from '../constants/config';
 import { GAME_THEMES, SQUADS_PER_THEME, isUnlocked, loadGameTheme, saveGameTheme } from '../constants/gameThemes';
-import { loadThemeProgress } from '../utils/doorProgress';
+import { loadThemeProgress, reportGroupActivity } from '../utils/doorProgress';
 
 export default function ThemesScreen() {
   const router = useRouter();
@@ -22,7 +22,7 @@ export default function ThemesScreen() {
       .catch((e) => setError(e.message));
   }, []));
 
-  const choose = (id) => saveGameTheme(id).then(() => setSelected(id)).catch(() => setError('Theme save nahi hua'));
+  const choose = (id) => saveGameTheme(id).then(() => { if (id !== selected) reportGroupActivity('theme', GAME_THEMES.find((t) => t.id === id)?.name); setSelected(id); }).catch(() => setError('Theme save nahi hua'));
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={{ padding: 16, paddingTop: insets.top + 12 }}>
