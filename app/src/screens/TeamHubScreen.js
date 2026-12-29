@@ -198,6 +198,10 @@ export default function TeamHubScreen() {
                   )}
                 </View>
                 <Text style={styles.heroName}>{team.name}</Text>
+                <TouchableOpacity style={[styles.smallBtn, { alignSelf: 'flex-start' }]} onPress={() => router.push({ pathname: '/squad-call', params: { teamId: team.id } })}>
+                  <Ionicons name="call" size={12} color={COLORS.onPrimary} />
+                  <Text style={styles.smallBtnText}>Audio call</Text>
+                </TouchableOpacity>
                 <View style={styles.codeRow}>
                   <Text style={styles.codeLabel}>CODE</Text>
                   <Text style={styles.codeValue}>{team.code}</Text>

@@ -16,7 +16,8 @@
       },
       "permissions": [
         "INTERNET",
-        "com.google.android.gms.permission.AD_ID"
+        "com.google.android.gms.permission.AD_ID",
+        "android.permission.RECORD_AUDIO"
       ],
       "blockedPermissions": [
         "android.permission.READ_MEDIA_IMAGES",
@@ -24,7 +25,7 @@
         "android.permission.READ_MEDIA_AUDIO",
         "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
         "android.permission.ACCESS_MEDIA_LOCATION",
-        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA",
         "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
@@ -64,7 +65,9 @@
       "expo-image",
       "expo-status-bar",
       "expo-web-browser",
-      "expo-screen-orientation"
+      "expo-screen-orientation",
+      "@stream-io/video-react-native-sdk",
+      "@config-plugins/react-native-webrtc"
     ],
     "extra": {
       "router": {

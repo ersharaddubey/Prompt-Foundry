@@ -1,4 +1,7 @@
 import express from 'express';
+import crypto from 'node:crypto';
+import jwt from 'jsonwebtoken';
+import mongoose from 'mongoose';
 import DoorProgress from '../models/DoorProgress.js';
 import DoorTeam from '../models/DoorTeam.js';
 import { protect } from '../middleware/auth.js';
@@ -388,6 +391,26 @@ router.post('/team/reject', protect, wrap(async (req, res) => {
     data: { screen: 'team-hub' },
   }).catch(() => {});
   res.json(serializeTeam(team, uid));
+}));
+
+// Stream audio call for a squad. Only members get the call id and a token.
+router.get('/team/call-token', protect, rateLimit({ name: 'blue-tick-call', max: 30, windowMs: 60 * 60 * 1000, key: (req) => String(req.user?._id) }), wrap(async (req, res) => {
+  const { STREAM_API_KEY: apiKey, STREAM_API_SECRET: secret } = process.env;
+  if (!apiKey || !secret) return res.status(503).json({ message: 'Squad calls are not set up yet.' });
+
+  const teamId = String(req.query.teamId || '');
+  if (!mongoose.isValidObjectId(teamId)) return res.status(400).json({ message: 'Choose a squad.' });
+  const team = await DoorTeam.findOne({ _id: teamId, 'members.user': req.user._id });
+  if (!team) return res.status(404).json({ message: 'Team not found.' });
+
+  const userId = String(req.user._id);
+  const now = Math.floor(Date.now() / 1000);
+  // iat is backdated a little so small clock differences do not reject the token.
+  const token = jwt.sign({ user_id: userId, iat: now - 60, exp: now + 2 * 60 * 60 }, secret, { algorithm: 'HS256' });
+  // The call id is derived with the secret, so it cannot be guessed from the team id.
+  const callId = `squad_${crypto.createHmac('sha256', secret).update(String(team._id)).digest('hex').slice(0, 32)}`;
+
+  res.json({ apiKey, token, callId, user: { id: userId, name: req.user.name || 'Player' }, teamName: publicTeamName(team) });
 }));
 
 router.get('/team/list', protect, wrap(async (req, res) => {
