@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api from '../api/client';
 import { useReconnect } from '../utils/network';
+import { getCached, setCached, userKey } from '../utils/cache';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
 import { routeForScreen } from '../utils/pushNotifications';
@@ -21,15 +22,17 @@ export default function NotificationsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [items, setItems] = useState(() => getCached(userKey(user?._id, 'notifications')) || []);
+  const [loading, setLoading] = useState(() => !getCached(userKey(user?._id, 'notifications')));
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     if (!user) { setItems([]); setLoading(false); return; }
     try {
       const { data } = await api.get('/user/notifications');
-      setItems(Array.isArray(data?.items) ? data.items : []);
+      const next = Array.isArray(data?.items) ? data.items : [];
+      setItems(next);
+      setCached(userKey(user._id, 'notifications'), next);
       // List dikhane ke baad sab read mark kar do (badge hat jayega).
       if (data?.unread > 0) api.post('/user/notifications/read-all').catch(() => {});
     } catch (e) {
@@ -44,6 +47,7 @@ export default function NotificationsScreen() {
 
   const clearAll = async () => {
     setItems([]);
+    setCached(userKey(user._id, 'notifications'), []);
     api.delete('/user/notifications').catch(() => {});
   };
 

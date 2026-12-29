@@ -31,7 +31,7 @@ import { referralLink, PLAY_URL } from '../utils/referral';
 import { shareText } from '../utils/share';
 import { getTeamRules } from '../constants/teamRules';
 import { CHALLENGE_LANGUAGES, useChallengeLang } from '../utils/challengeLang';
-import { getCached, setCached } from '../utils/cache';
+import { getCached, setCached, userKey } from '../utils/cache';
 import { randomSquadName, cleanSquadName } from '../utils/teamNames';
 
 export default function TeamHubScreen() {
@@ -43,7 +43,7 @@ export default function TeamHubScreen() {
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
   const [squadName, setSquadName] = useState(() => randomSquadName());
-  const [teams, setTeams] = useState([]);
+  const [teams, setTeams] = useState(() => getCached(userKey(user?._id, 'teams')) || []);
   const [progress, setProgress] = useState(null);
   const [rulesRead, setRulesRead] = useState(() => !!getCached('teamRulesRead'));
   const [showRules, setShowRules] = useState(false);
@@ -56,6 +56,7 @@ export default function TeamHubScreen() {
     try {
       const [list, prog] = await Promise.all([listMyTeams(), loadProgress()]);
       setTeams(list?.teams || []);
+      setCached(userKey(user._id, 'teams'), list?.teams || []);
       setProgress(prog);
     } catch (_) {}
   }, [user?._id]);

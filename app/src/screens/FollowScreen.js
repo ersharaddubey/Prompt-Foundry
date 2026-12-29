@@ -5,6 +5,8 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Avatar from '../components/Avatar';
 import api from '../api/client';
+import { getCached, setCached, userKey } from '../utils/cache';
+import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
 
 const EMPTY = { counts: { followers: 0, following: 0 }, followers: [], following: [], blocked: [] };
@@ -15,11 +17,12 @@ export default function FollowScreen() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams();
   const [tab, setTab] = useState(TAB_KEYS.includes(params.tab) ? params.tab : 'followers');
-  const [data, setData] = useState(EMPTY);
+  const { user } = useAuth();
+  const [data, setData] = useState(() => ({ ...EMPTY, ...getCached(userKey(user?._id, 'follow')) }));
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [busy, setBusy] = useState(false);
-  const [all, setAll] = useState({ users: [], total: 0, page: 0, hasMore: true });
+  const [all, setAll] = useState(() => getCached(userKey(user?._id, 'follow:users')) || { users: [], total: 0, page: 0, hasMore: true });
   const loadingAll = useRef(0);
   const [activeOnly, setActiveOnly] = useState(false);
 
@@ -36,7 +39,10 @@ export default function FollowScreen() {
     lastAlert.current = Date.now();
     Alert.alert('Error', e.response?.data?.message || e.message);
   };
-  const load = useCallback(() => api.get('/follow').then((r) => setData({ ...EMPTY, ...r.data })).catch(() => {}), []);
+  const load = useCallback(() => api.get('/follow').then((r) => {
+    setData({ ...EMPTY, ...r.data });
+    setCached(userKey(user?._id, 'follow'), r.data);
+  }).catch(() => {}), [user?._id]);
   const loadUsers = useCallback(async (page) => {
     if (page > 1 && loadingAll.current) return;
     // Page 1 (refresh or filter change) replaces any request still in flight.
@@ -45,6 +51,7 @@ export default function FollowScreen() {
     try {
       const { data: r } = await api.get('/follow/users', { params: { page, active: activeOnly ? 1 : 0 } });
       if (loadingAll.current !== id) return;
+      if (page === 1 && !activeOnly) setCached(userKey(user?._id, 'follow:users'), { users: r.users, total: r.total, page, hasMore: r.hasMore });
       setAll((prev) => {
         const old = page === 1 ? [] : prev.users;
         const seen = new Set(old.map((u) => u._id));
@@ -55,7 +62,7 @@ export default function FollowScreen() {
     } finally {
       if (loadingAll.current === id) loadingAll.current = 0;
     }
-  }, [activeOnly]);
+  }, [activeOnly, user?._id]);
   useFocusEffect(useCallback(() => { load(); loadUsers(1); }, [load, loadUsers]));
 
   useEffect(() => {
