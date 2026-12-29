@@ -33,6 +33,7 @@ function MatchCountdown({ until }) {
   return (
     <div className="start-progress" role="timer" aria-live="polite">
       <p className="start-progress-label">{starting ? "Game shuru ho raha hai..." : `Server start · players dhoondh rahe hain... ${left}s`}</p>
+      <b className="start-progress-pct">{pct}%</b>
       <div className="start-progress-track" aria-hidden="true">
         <div className={"start-progress-fill" + (starting ? " start-progress-pulse" : "")} style={{ width: pct + "%" }} />
       </div>
