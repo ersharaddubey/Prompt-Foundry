@@ -6,6 +6,7 @@ import Prompt from '../models/Prompt.js';
 import { adminGuard, cronOrAdmin } from '../middleware/adminOnly.js';
 import { fetchChannelPosts, normalizeChannelUrl } from '../lib/whatsapp-import/apify.js';
 import { importPosts, deleteImage, createMainPrompt, removeMainPrompt } from '../lib/whatsapp-import/store.js';
+import { moderateBatch, resetAttempts, aiEnabled } from '../lib/whatsapp-import/moderate.js';
 import { periodSince, runChannelImport, recordChannelError } from '../lib/whatsapp-import/runner.js';
 
 const router = express.Router();
@@ -41,8 +42,21 @@ router.get('/prompts', adminGuard, async (req, res) => {
       ImportedPrompt.countDocuments(filter),
       ...STATUSES.map((s) => ImportedPrompt.countDocuments({ status: s })),
     ]);
-    res.json({ items, total, pageSize: PAGE_SIZE, counts: Object.fromEntries(STATUSES.map((s, i) => [s, counts[i]])) });
+    const unchecked = await ImportedPrompt.countDocuments({ status: { $in: ['pending', 'published'] }, aiCheckedAt: null });
+    res.json({ aiEnabled: aiEnabled(), unchecked, items, total, pageSize: PAGE_SIZE, counts: Object.fromEntries(STATUSES.map((s, i) => [s, counts[i]])) });
   } catch (e) { fail(res, e); }
+});
+
+// Ek call = chhota batch (Vercel time limit). Admin UI loop me bulata hai.
+router.post('/ai-filter', adminGuard, async (req, res) => {
+  try {
+    if (!aiEnabled()) return res.status(400).json({ message: 'ANTHROPIC_API_KEY set nahi hai' });
+    if (req.body?.retry) await resetAttempts();
+    res.json(await moderateBatch());
+  } catch (e) {
+    console.error('AI filter', e);
+    res.status(500).json({ message: 'AI filter fail hua. Dobara try karein.' });
+  }
 });
 
 // Body: { ids: [...], to: "published" }  ya  { all: true, from: "pending", to: "published" }
@@ -226,6 +240,10 @@ cronRouter.get('/import-channels', cronOrAdmin, async (_req, res) => {
         await recordChannelError(ch, e);
         results.push({ channel: ch.channelUrl, error: String(e.message || e) });
       }
+    }
+    while (Date.now() - started < budgetMs - 25000) {
+      const m = await moderateBatch();
+      if (!m.processed) break;
     }
     res.json({ ok: true, ran: results.length, results });
   } catch (e) { fail(res, e); }

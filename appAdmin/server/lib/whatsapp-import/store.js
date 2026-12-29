@@ -66,6 +66,7 @@ export async function createMainPrompt(ip) {
     title: makeTitle(ip.promptText),
     promptText: ip.promptText,
     imageUrl: ip.imageUrl,
+    category: ip.aiCategory || 'Uncategorized',
     tags: ['whatsapp'],
     author: { name: ip.sourceChannelName || 'WhatsApp', username: '@whatsapp' },
   });
@@ -100,10 +101,11 @@ export async function importPosts(posts) {
         ...row,
         imageUrl: image?.url ?? null,
         imageFileId: image?.fileId ?? null,
-        status: 'published',
+        // AI key ho to pehle check, phir app me.
+        status: process.env.ANTHROPIC_API_KEY ? 'pending' : 'published',
       });
       try {
-        imported.promptId = await createMainPrompt(imported);
+        if (imported.status === 'published') imported.promptId = await createMainPrompt(imported);
         await imported.save();
       } catch (err) {
         await ImportedPrompt.deleteOne({ _id: imported._id });

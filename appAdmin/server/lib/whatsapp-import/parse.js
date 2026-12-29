@@ -31,7 +31,7 @@ export function toPromptRecord(post) {
   const hasImage = type === 'image' && post.media?.url;
 
   if (looksLikeDeal(raw)) return null;
-  if (type === 'image' && !hasImage) return null;
+  if (!hasImage) return null; // bina image wala prompt nahi chahiye
   if (prompt.length < MIN_PROMPT_CHARS) return null; // prompt ek poora vakya hota hai; chhote caption/announcement skip
 
   return {

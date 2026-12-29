@@ -19,6 +19,11 @@ const importedPromptSchema = new mongoose.Schema(
     reactionCount: { type: Number, default: 0 },
     forwards: { type: Number, default: 0 },
     postedAt: { type: Date, default: null },
+    aiCheckedAt: { type: Date, default: null },
+    aiLockedAt: { type: Date, default: null },
+    aiAttempts: { type: Number, default: 0 },
+    aiCategory: { type: String, default: null },
+    aiReason: { type: String, default: null },
   },
   { timestamps: true }
 );

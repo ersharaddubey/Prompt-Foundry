@@ -8,6 +8,7 @@ import { escapeRegex } from '../lib/regex.js';
 import { shuffleIds } from '../lib/shuffle.js';
 import { protect } from '../middleware/auth.js';
 import { adminGuard } from '../middleware/adminOnly.js';
+import { categorizeBatch, aiEnabled } from '../lib/whatsapp-import/moderate.js';
 
 const router = express.Router();
 
@@ -232,6 +233,19 @@ router.delete('/:id', adminGuard, async (req, res) => {
     if (!prompt) return res.status(404).json({ message: 'Prompt not found' });
     res.json({ message: 'Prompt deleted', id: req.params.id });
   } catch (error) {
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
+  }
+});
+
+// AI category: ek call = chhota batch, UI loop me bulata hai.
+router.post('/ai-categorize', adminGuard, async (req, res) => {
+  try {
+    if (!aiEnabled()) return res.status(400).json({ message: 'ANTHROPIC_API_KEY set nahi hai' });
+    // Pehli call: jo pichli baar Uncategorized reh gaye unhe dobara try karo.
+    if (req.body?.retry) await Prompt.updateMany({ category: { $in: [null, '', 'Uncategorized'] } }, { $set: { aiCategorizedAt: null } });
+    res.json(await categorizeBatch());
+  } catch (error) {
+    console.error('AI categorize', error);
     res.status(500).json({ message: 'Something went wrong. Please try again.' });
   }
 });
