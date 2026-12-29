@@ -68,7 +68,7 @@ router.get('/', wrap(async (req, res) => {
   });
 }));
 
-// Registered accounts ranked by level, then days active, then Blue Tick progress.
+// Registered accounts ranked by level, then days active, then team match progress.
 // ?active=1 keeps only people seen in the last 7 days. 30 per page, public fields only.
 router.get('/users', wrap(async (req, res) => {
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);

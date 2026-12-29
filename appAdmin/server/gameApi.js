@@ -2,7 +2,6 @@
 import express from 'express';
 import mongoose from 'mongoose';
 import blueTickRoutes from './routes/blueTick.js';
-import dailyGameRoutes from './routes/dailyGame.js';
 import hiddenSideRoutes from './routes/hiddenSide.js';
 
 let connecting;
@@ -20,6 +19,5 @@ async function db(req, res, next) {
 
 const router = express.Router();
 router.use('/blue-tick', db, blueTickRoutes);
-router.use('/daily-game', db, dailyGameRoutes);
 router.use('/hidden-side', db, hiddenSideRoutes);
 export default router;

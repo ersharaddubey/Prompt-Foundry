@@ -87,7 +87,7 @@ const trendingStage = () => [
   },
   {
     $addFields: {
-      // Recent genuine engagement leads; completed Blue Tick doors provide a capped creator-quality boost.
+      // Recent genuine engagement leads; team match progress can provide a capped creator-quality boost.
       trendScore: {
         $divide: [
           { $add: ['$engagement', { $multiply: [{ $min: ['$challengeCompletions', 1000] }, 0.1] }] },

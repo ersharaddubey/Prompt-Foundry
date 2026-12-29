@@ -48,23 +48,6 @@ async function saveDoor(path, body, alreadySaved, fallback) {
   }
 }
 
-export async function openNextDoor() {
-  return saveDoor('/blue-tick/open', undefined, (p) => p.pending, 'Could not open door');
-}
-
-export async function completeDoor(_userId, day) {
-  return saveDoor('/blue-tick/complete', { day }, (p) => !p.pending && p.opened === day % 100, 'Could not save');
-}
-
-export async function selectThemeColor(color) {
-  try {
-    const { data } = await api.patch('/blue-tick/theme', { color });
-    return data;
-  } catch (e) {
-    apiError(e, 'Could not save theme');
-  }
-}
-
 export async function shareRecover(platform) {
   try {
     const { data } = await api.post('/blue-tick/share-recover', { platform });

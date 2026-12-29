@@ -243,11 +243,11 @@ export default function BusinessGameScreen() {
           <TouchableOpacity onPress={() => router.back()} hitSlop={12} style={styles.iconBtn}>
             <Ionicons name="chevron-back" size={22} color={COLORS.primary} />
           </TouchableOpacity>
-          <Text style={styles.rulesTitle}>Blue Tick + Business Game · Team Rules</Text>
+          <Text style={styles.rulesTitle}>Business Game · Team Rules</Text>
           <View style={{ width: 36 }} />
         </View>
         <ScrollView contentContainerStyle={styles.rulesScroll} showsVerticalScrollIndicator={false}>
-          <Text style={styles.rulesLead}>Game start se pehle saare rules padho — Blue Tick ke pure rules + team + Business Game. Squad / group inhi pe chalta hai.</Text>
+          <Text style={styles.rulesLead}>Game start se pehle saare team + Business Game rules padho. Squad inhi pe chalta hai.</Text>
           <View style={styles.langRow}>
             {CHALLENGE_LANGUAGES.map((l) => (
               <TouchableOpacity key={l.code} style={[styles.langChip, lang === l.code && styles.langChipOn]} onPress={() => chooseLang(l.code)}>
