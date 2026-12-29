@@ -46,8 +46,8 @@ function makeTeamCode() {
 
 
 // Anonymous Gen-Z squad names: kisi bhi group ka naam creator ke asli naam se nahi banta (privacy).
-const GENZ_ADJ = ['Neon', 'Glitch', 'Cosmic', 'Sneaky', 'Chill', 'Turbo', 'Pixel', 'Mystic', 'Savage', 'Lowkey', 'Hyper', 'Vibe', 'Cyber', 'Rogue', 'Sigma', 'Lunar', 'Spicy', 'Zen', 'Atomic', 'Ghost'];
-const GENZ_NOUN = ['Pandas', 'Wolves', 'Vibes', 'Ninjas', 'Legends', 'Goblins', 'Rebels', 'Squad', 'Gang', 'Crew', 'Phoenix', 'Vikings', 'Falcons', 'Titans', 'Memers', 'Gamers', 'Mavericks', 'Nomads', 'Sharks', 'Dragons'];
+const GENZ_ADJ = ['Mystic', 'Neon', 'Glitch', 'Cosmic', 'Sneaky', 'Chill', 'Turbo', 'Pixel', 'Savage', 'Lowkey', 'Hyper', 'Vibe', 'Cyber', 'Rogue', 'Sigma', 'Lunar', 'Spicy', 'Zen', 'Atomic', 'Ghost'];
+const GENZ_NOUN = ['Titans', 'Pandas', 'Wolves', 'Vibes', 'Ninjas', 'Legends', 'Goblins', 'Rebels', 'Squad', 'Gang', 'Crew', 'Phoenix', 'Vikings', 'Falcons', 'Memers', 'Gamers', 'Mavericks', 'Nomads', 'Sharks', 'Dragons'];
 
 function genZTeamName(seed) {
   let a;
@@ -59,8 +59,8 @@ function genZTeamName(seed) {
     a = GENZ_ADJ[h % GENZ_ADJ.length];
     b = GENZ_NOUN[Math.floor(h / GENZ_ADJ.length) % GENZ_NOUN.length];
   } else {
-    a = GENZ_ADJ[Math.floor(Math.random() * GENZ_ADJ.length)];
-    b = GENZ_NOUN[Math.floor(Math.random() * GENZ_NOUN.length)];
+    // Default featured squad brand
+    return 'Mystic Titans';
   }
   return `${a} ${b}`;
 }
@@ -302,7 +302,7 @@ function detectMilestone(totalCompleted, claimed) {
 
 router.post('/team/create', protect, rateLimit({ name: 'blue-tick-team', max: 10, windowMs: 60 * 60 * 1000, key: (req) => String(req.user?._id) }), wrap(async (req, res) => {
   const uid = req.user._id;
-  const name = cleanTeamName(req.body?.name) || genZTeamName();
+  const name = cleanTeamName(req.body?.name) || 'Mystic Titans';
   let code = makeTeamCode();
   for (let i = 0; i < 5; i++) {
     const clash = await DoorTeam.findOne({ code });

@@ -88,9 +88,10 @@ function StartProgress({ serverReady, done }) {
  */
 export default function BusinessGameScreen() {
   const router = useRouter();
-  const { room, squad } = useLocalSearchParams();
+  const { room, squad, freezeAd } = useLocalSearchParams();
   const inviteRoom = /^[A-F0-9]{6}$/i.test(room || '') ? String(room).toUpperCase() : '';
   const squadCode = String(squad || '').toUpperCase();
+  const needFreezeAd = String(freezeAd || '') === '1';
   const insets = useSafeAreaInsets();
   const webRef = useRef(null);
   const [loading, setLoading] = useState(true);
@@ -106,6 +107,7 @@ export default function BusinessGameScreen() {
   const { lang, choose: chooseLang } = useChallengeLang();
   const rules = getTeamRules(lang);
   const [rulesAccepted, setRulesAccepted] = useState(() => !!getCached('businessGameRulesRead'));
+  const [freezeAdDone, setFreezeAdDone] = useState(false);
   const acceptRules = () => {
     setCached('businessGameRulesRead', true);
     setRulesAccepted(true);
@@ -265,6 +267,29 @@ export default function BusinessGameScreen() {
     );
   }
 
+
+  // Freeze / miss rule: group start pe ad, phir game load
+  if (rulesAccepted && needFreezeAd && !freezeAdDone) {
+    return (
+      <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom, justifyContent: 'center', paddingHorizontal: 20, gap: 12 }]}>
+        <Text style={styles.rulesTitle}>Freeze / group start · Ad</Text>
+        <Text style={styles.rulesLead}>
+          {squadCode ? `Squad ${squadCode}: ` : ''}Freeze rule active. Ad dekhne ke baad Business Game start hoga.
+        </Text>
+        <View style={{ alignItems: 'center', minHeight: 120 }}>
+          <AdBanner {...AD} format="card" closeable={false} visible />
+        </View>
+        <TouchableOpacity style={styles.startBtn} onPress={() => setFreezeAdDone(true)} activeOpacity={0.9}>
+          <Ionicons name="play" size={20} color={COLORS.onPrimary} />
+          <Text style={styles.startBtnText}>Ad dekha · Continue to game</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => router.back()} style={{ alignItems: 'center', padding: 8 }}>
+          <Text style={{ color: COLORS.muted, fontWeight: '700' }}>Back</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]}>
       {focused && <StatusBar hidden />}
@@ -338,6 +363,12 @@ export default function BusinessGameScreen() {
               <View style={styles.adBar}>
                 <AdBanner {...AD} format="mobile" closeable={false} visible={focused} />
               </View>
+            </View>
+          )}
+          {ready && !splash && !screen.inGame && (
+            <View style={styles.lobbyAdBar} pointerEvents="box-none">
+              <Text style={styles.lobbyAdHint}>Table · members join karte rahein</Text>
+              <AdBanner {...AD} format="mobile" closeable={false} visible={focused} refreshSeconds={40} />
             </View>
           )}
           {inGame && (

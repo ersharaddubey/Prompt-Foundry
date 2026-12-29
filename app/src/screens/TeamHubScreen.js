@@ -34,7 +34,8 @@ import { shareText } from '../utils/share';
 import { getTeamRules, getGroupCreateRules } from '../constants/teamRules';
 import { CHALLENGE_LANGUAGES, useChallengeLang } from '../utils/challengeLang';
 import { getCached, setCached, userKey } from '../utils/cache';
-import { randomSquadName, cleanSquadName } from '../utils/teamNames';
+import { randomSquadName, cleanSquadName, DEFAULT_SQUAD_NAME, SQUAD_BRAND } from '../utils/teamNames';
+import AdBanner from '../components/AdBanner';
 
 export default function TeamHubScreen() {
   const router = useRouter();
@@ -44,11 +45,14 @@ export default function TeamHubScreen() {
   const [tab, setTab] = useState(tabParam === 'manage' ? 'manage' : 'hub');
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
-  const [squadName, setSquadName] = useState(() => randomSquadName());
+  const [squadName, setSquadName] = useState(() => DEFAULT_SQUAD_NAME);
   const [teams, setTeams] = useState(() => getCached(userKey(user?._id, 'teams')) || []);
   const [progress, setProgress] = useState(null);
   const [rulesRead, setRulesRead] = useState(() => !!getCached('teamRulesRead'));
   const [showRules, setShowRules] = useState(false);
+  const [showStartAd, setShowStartAd] = useState(false);
+  const [pendingPlay, setPendingPlay] = useState(null);
+  const [startAdDone, setStartAdDone] = useState(false);
   const { lang, choose: chooseLang } = useChallengeLang();
   const rules = getTeamRules(lang);
   const acceptRules = () => { setCached('teamRulesRead', true); setRulesRead(true); setShowRules(false); };
@@ -85,26 +89,45 @@ export default function TeamHubScreen() {
   const opened = progress?.totalCompleted ?? progress?.opened ?? progress?.openedCount ?? 0;
   const streak = progress?.streak ?? 0;
   const freezes = progress?.freezeTokens ?? progress?.freezes ?? 0;
+  const softWarning = !!progress?.softWarning;
   const bonusAvailable = !!progress?.bonusAvailable;
   const canShareRecover = !!progress?.canShareRecover;
   const recoverableDays = progress?.recoverableDays ?? 0;
   const memberCount = (team?.members || []).length;
   const name = user?.name || 'Player';
 
+  const goBusinessGame = (target) => {
+    const code = String(target?.code || '').toUpperCase();
+    const hexRoom = /^[A-F0-9]{6}$/.test(code) ? code : '';
+    if (hexRoom) {
+      router.push({ pathname: '/business-game', params: { room: hexRoom, squad: code, freezeAd: freezes > 0 || softWarning ? '1' : '0' } });
+    } else {
+      router.push({ pathname: '/business-game', params: { squad: code, freezeAd: freezes > 0 || softWarning ? '1' : '0' } });
+    }
+  };
+
   const playSquad = async (g) => {
     const target = g || team;
     if (target && !target.isActive) {
       await run(() => setActiveTeam(target.id));
     }
-    // Team play → Business Game; squad code se room hint (hex codes joinable invite)
-    const code = String(target?.code || '').toUpperCase();
-    const hexRoom = /^[A-F0-9]{6}$/.test(code) ? code : '';
-    if (hexRoom) {
-      router.push({ pathname: '/business-game', params: { room: hexRoom, squad: code } });
-    } else {
-      router.push({ pathname: '/business-game', params: { squad: code } });
+    // Freeze active / soft miss → group start pe pehle ad, phir game
+    if ((freezes > 0 || softWarning) && !startAdDone) {
+      setPendingPlay(target);
+      setShowStartAd(true);
+      return;
     }
+    goBusinessGame(target);
   };
+
+  const finishStartAd = () => {
+    setShowStartAd(false);
+    setStartAdDone(true);
+    const target = pendingPlay || team;
+    setPendingPlay(null);
+    if (target) goBusinessGame(target);
+  };
+
 
   const shareInvite = async () => {
     const profileCode = team?.code;
@@ -201,6 +224,11 @@ export default function TeamHubScreen() {
 
             {team ? (
               <View style={styles.heroCard}>
+                <Text style={styles.brandAbove}>{SQUAD_BRAND}</Text>
+                <Text style={styles.brandSub}>League table · members join karte rahein</Text>
+                <View style={styles.tableAd}>
+                  <AdBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" closeable={false} visible refreshSeconds={45} />
+                </View>
                 <View style={styles.heroTop}>
                   <View style={styles.heroBadge}>
                     <Ionicons name="shield-checkmark" size={14} color={COLORS.onPrimary} />
@@ -238,7 +266,14 @@ export default function TeamHubScreen() {
                     {memberCount > 6 && <Text style={styles.moreMembers}>+{memberCount - 6}</Text>}
                   </View>
                 )}
-                <Text style={styles.hint}>Shared progress · rewards go to everyone · leave = you restart at 0</Text>
+                {softWarning ? (
+                  <Text style={styles.warnHint}>⚠️ Miss soft warning — agli hard miss pe freeze / penalty. Group start pe ad dekhna hoga.</Text>
+                ) : null}
+                {freezes > 0 ? (
+                  <Text style={styles.hint}>🛡️ {freezes} freeze ready — Play pe pehle ad, phir Business Game.</Text>
+                ) : (
+                  <Text style={styles.hint}>Shared progress · rewards go to everyone · leave = you restart at 0</Text>
+                )}
                 <TouchableOpacity style={styles.primaryBtn} onPress={() => playSquad(team)} activeOpacity={0.9} disabled={busy}>
                   <Ionicons name="play" size={18} color={COLORS.onPrimary} />
                   <Text style={styles.primaryText}>Play · Business Game</Text>
@@ -409,6 +444,25 @@ export default function TeamHubScreen() {
       {busy && (
         <View style={styles.busyOverlay}><ActivityIndicator size="large" color={COLORS.primary} /></View>
       )}
+      {showStartAd && (
+        <View style={styles.adGate}>
+          <Text style={styles.adGateTitle}>Group start · Ad required</Text>
+          <Text style={styles.adGateSub}>
+            {freezes > 0 || softWarning
+              ? 'Freeze / miss rule active. Ad dekhne ke baad Business Game start hoga.'
+              : 'Group start se pehle ek ad.'}
+          </Text>
+          <View style={styles.adGateBanner}>
+            <AdBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" closeable={false} visible />
+          </View>
+          <TouchableOpacity style={styles.primaryBtn} onPress={finishStartAd} activeOpacity={0.9}>
+            <Text style={styles.primaryText}>Ad dekha · Start Business Game</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.secondaryBtn} onPress={() => { setShowStartAd(false); setPendingPlay(null); }} activeOpacity={0.9}>
+            <Text style={styles.secondaryText}>Cancel</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </View>
   );
 }
@@ -490,6 +544,55 @@ const styles = StyleSheet.create({
   dangerBtn: { borderWidth: 1, borderColor: COLORS.danger, borderRadius: 14, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   dangerText: { color: COLORS.danger, fontWeight: '800' },
   busyOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.25)', alignItems: 'center', justifyContent: 'center' },
+  brandAbove: {
+    color: COLORS.primary,
+    fontWeight: '900',
+    fontSize: 20,
+    letterSpacing: 1.2,
+    textAlign: 'center',
+  },
+  brandSub: {
+    color: COLORS.muted,
+    fontSize: 12,
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  tableAd: {
+    alignItems: 'center',
+    marginBottom: 10,
+    minHeight: 80,
+  },
+  warnHint: {
+    color: '#F59E0B',
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  adGate: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.92)',
+    zIndex: 20,
+    justifyContent: 'center',
+    padding: 20,
+    gap: 12,
+  },
+  adGateTitle: {
+    color: COLORS.text,
+    fontWeight: '900',
+    fontSize: 18,
+    textAlign: 'center',
+  },
+  adGateSub: {
+    color: COLORS.muted,
+    fontSize: 13,
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  adGateBanner: {
+    alignItems: 'center',
+    minHeight: 100,
+    marginVertical: 8,
+  },
+
   businessCard: { ...GLASS, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, borderWidth: 1, borderColor: COLORS.border },
   businessIconCircle: { width: 44, height: 44, borderRadius: 14, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
   businessTitle: { color: COLORS.text, fontWeight: '800', fontSize: 16 },
