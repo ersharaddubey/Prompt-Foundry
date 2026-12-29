@@ -250,6 +250,18 @@ async function findUserTeam(userId) {
   return active || teams[0];
 }
 
+// Two people can be together in only one squad.
+async function sharesAnotherSquad(userId, team) {
+  const others = (team.members || []).map((m) => m.user).filter((id) => String(id) !== String(userId));
+  if (!others.length) return false;
+  return Boolean(await DoorTeam.exists({
+    _id: { $ne: team._id },
+    $and: [{ 'members.user': userId }, { 'members.user': { $in: others } }],
+  }));
+}
+
+const PAIR_MESSAGE = 'A member of this squad is already with this person in another squad.';
+
 function memberEntry(team, userId) {
   return (team.members || []).find((m) => String(m.user) === String(userId));
 }
@@ -339,6 +351,8 @@ router.post('/team/join', protect, rateLimit({ name: 'blue-tick-team-join', max:
     return res.status(409).json({ message: 'Join request already sent. Wait for approval.' });
   }
 
+  if (await sharesAnotherSquad(uid, team)) return res.status(409).json({ message: PAIR_MESSAGE });
+
   team.joinRequests = [...(team.joinRequests || []), { user: uid, name: req.user.name || 'Player', at: new Date() }];
   await team.save();
   notifyUser(team.owner, {
@@ -358,6 +372,8 @@ router.post('/team/approve', protect, wrap(async (req, res) => {
   }
   const reqEntry = (team.joinRequests || []).find((r) => String(r.user) === targetId);
   if (!reqEntry) return res.status(404).json({ message: 'Join request not found.' });
+
+  if (await sharesAnotherSquad(reqEntry.user, team)) return res.status(409).json({ message: PAIR_MESSAGE });
 
   team.joinRequests = (team.joinRequests || []).filter((r) => String(r.user) !== targetId);
   team.members.push({
@@ -663,7 +679,9 @@ router.post('/match-played', protect, rateLimit({ name: 'blue-tick-match', max: 
   if (team) {
     await getTeamProgress(team);
     // Credit the squad creator. $addToSet counts each squad only once.
-    await User.updateOne({ _id: team.owner }, { $addToSet: { themeSquads: team._id } });
+    if (team.members.length > 1) {
+      await User.updateOne({ _id: team.owner }, { $addToSet: { themeSquads: team._id } });
+    }
     // Same calendar day pe sirf ek baar streak/match count (anti-spam)
     if (team.lastCompleteDay === today) {
       return res.json(serializeTeam(team, uid, { alreadyCountedToday: true }));
@@ -741,7 +759,7 @@ router.get('/themes', protect, wrap(async (req, res) => {
   const [me, played] = await Promise.all([
     User.findById(uid).select('+themeSquads').lean(),
     // Squads that played before themeSquads existed.
-    DoorTeam.find({ owner: uid, totalCompleted: { $gt: 0 } }).select('_id').lean(),
+    DoorTeam.find({ owner: uid, totalCompleted: { $gt: 0 }, 'members.1': { $exists: true } }).select('_id').lean(),
   ]);
   const ids = new Set([...(me?.themeSquads || []), ...played.map((t) => t._id)].map(String));
   res.json({ playedSquads: ids.size });

@@ -31,7 +31,7 @@ export default function ThemesScreen() {
       </TouchableOpacity>
       <Text style={styles.title}>Themes</Text>
       <Text style={styles.hint}>
-        Apne {SQUADS_PER_THEME} alag group banao aur har group me kam se kam 1 game khelo. Ek naya theme khulega.
+        Apne {SQUADS_PER_THEME} alag group banao aur har group me kam se kam 1 aur member jodkar 1 game khelo. Ek naya theme khulega.
       </Text>
       {played !== null && <Text style={styles.hint}>Game khel chuke group: {played}</Text>}
       {!!error && <Text style={styles.error}>{error}</Text>}
