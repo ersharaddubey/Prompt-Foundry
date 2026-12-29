@@ -226,7 +226,7 @@ export default function StoryViewer({ viewer, setViewer, myId, onClose, onSlideD
 const styles = StyleSheet.create({
   viewer: { flex: 1, backgroundColor: COLORS.cardStrong, justifyContent: 'center' },
   viewerImage: { width: '100%', height: '100%' },
-  tapZones: { ...StyleSheet.absoluteFillObject, flexDirection: 'row' },
+  tapZones: { ...StyleSheet.absoluteFill, flexDirection: 'row' },
   tapPrev: { flex: 1 },
   tapNext: { flex: 2 },
   viewerTop: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 14 },
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
   statsPill: { position: 'absolute', left: 16, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(26,31,36,0.92)', paddingVertical: 11, paddingHorizontal: 14, borderRadius: 24 },
   statsText: { color: COLORS.text, fontWeight: '800', fontSize: 15 },
   likeBtn: { position: 'absolute', right: 16, width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(26,31,36,0.92)' },
-  sheetLayer: { ...StyleSheet.absoluteFillObject, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.45)' },
+  sheetLayer: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.45)' },
   sheet: { backgroundColor: COLORS.cardStrong, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxHeight: '65%', paddingHorizontal: 16, paddingTop: 14 },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   sheetTitle: { color: COLORS.text, fontSize: 16, fontWeight: '800' },
