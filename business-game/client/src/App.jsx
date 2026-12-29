@@ -406,6 +406,11 @@ export default function App() {
     : game("roll");
   // Ads are native views in the Android app; the web build has no listener and shows none.
   const tellApp = (message) => window.ReactNativeWebView?.postMessage(JSON.stringify(message));
+  // App me menu 3-line button ke neeche khulta hai, taaki button dhake nahi.
+  const menuPos = () => {
+    const r = window.ReactNativeWebView && document.querySelector(".board-center")?.getBoundingClientRect();
+    return r ? { top: r.y + 44, right: window.innerWidth - r.right + 4, maxHeight: window.innerHeight - r.y - 52 } : undefined;
+  };
   const waiting = room?.state?.phase === "waiting";
   useEffect(() => {
     tellApp({ type: "waiting-ad", on: !!waiting });
@@ -441,8 +446,9 @@ export default function App() {
       const center = document.querySelector(".board-center");
       if (!center) return;
       const r = center.getBoundingClientRect();
-      const open = [0.125, 0.875].every(f => center.contains(document.elementFromPoint(r.x + r.width * f, r.y + r.height * 0.55)));
-      const zone = { type: "zone", x: r.x, y: r.y, w: r.width, h: r.height, open };
+      const menu = !!document.querySelector(".header-menu-dropdown");
+      const open = menu || [0.125, 0.875].every(f => center.contains(document.elementFromPoint(r.x + r.width * f, r.y + r.height * 0.55)));
+      const zone = { type: "zone", x: r.x, y: r.y, w: r.width, h: r.height, open, menu };
       const next = JSON.stringify(zone);
       if (next !== last) { last = next; tellApp(zone); }
     };
@@ -506,7 +512,8 @@ export default function App() {
           <div className="header-menu-wrap">
             <button type="button" className="header-menu-btn secondary" aria-label="Menu" aria-expanded={headerMenuOpen} onClick={() => setHeaderMenuOpen(o => !o)}>☰</button>
             {headerMenuOpen && (
-              <div className="header-menu-dropdown" role="menu">
+              <div className="header-menu-dropdown" role="menu" style={menuPos()}>
+                <button type="button" className="menu-close" aria-label="Menu band karo" onClick={() => setHeaderMenuOpen(false)}>✕ Close</button>
                 <div className="header-menu-meta">{room.board === "india" ? "🇮🇳 India" : "🌍 World"} · {room.roomCode} · {players.length}/4</div>
                 <button type="button" onClick={() => { copyRoomCode(); setHeaderMenuOpen(false); }}>📋 Copy room code</button>
                 <button type="button" onClick={() => { shareRoom(); setHeaderMenuOpen(false); }}>🔗 Share invite</button>
@@ -615,6 +622,14 @@ export default function App() {
                   {myTurn && room.state.phase === "playing" && !me?.hasRolled && !me?.pendingDebt && <button className="primary roll-button" disabled={busy} onClick={rollNow}>Roll dice</button>}
                   {myTurn && me?.hasRolled && !me?.pendingDebt && <button className="secondary roll-button" disabled={busy} onClick={() => game("end-turn")}>End Turn</button>}
                   {myTurn && me?.pendingDebt && <button className="primary roll-button" disabled={busy || me.cash < me.pendingDebt.amount} onClick={() => game("debt/settle")}>Pay now ${money(me.pendingDebt.amount)}</button>}
+                  {room.state.phase !== "waiting" && <div className="hisaab">
+                    <div className="hisaab-players">{players.map(p => <div className="player-row" key={p.userId}><b>{p.name}</b><small>${money(p.cash)}</small></div>)}</div>
+                    <ul aria-label="Kisne kisko pay kiya" aria-live="polite">
+                      {(room.state.ledger || []).slice(-3).reverse().map(e => { const who = (id) => !id ? "Bank" : String(id) === String(me?.userId) ? "Aap" : players.find(p => String(p.userId) === id)?.name || "Player"; return <li key={e.n}><b>{who(e.from)} → {who(e.to)}</b> ${money(e.amount)} · {e.what}</li>; })}
+                      {!room.state.ledger?.length && <li>Abhi koi len-den nahi hua</li>}
+                    </ul>
+                    <div className="hisaab-mine"><b>Meri property:</b>{owned.filter(t => t.ownerId === me?.userId).map(t => <button key={t.id} type="button" onClick={() => { setSelected(t.position); setCardAt(t.position); }}>{t.name}</button>)}{!owned.some(t => t.ownerId === me?.userId) && <span>abhi koi nahi</span>}</div>
+                  </div>}
                   {compact && <div className="compact-actions">
                     {(() => { const here = room.state.tiles[me?.position ?? -1]; return myTurn && room.state.phase === "playing" && here && !here.ownerId && here.purchaseAvailable !== false && ["property","transport","utility"].includes(here.type) ? <button className="primary" disabled={busy} onClick={() => game("purchase", { tileId: here.id })}>Buy {here.name} ${money(here.price)}</button> : null; })()}
                     <button className="secondary" onClick={() => setMenuOpen(true)}>☰ Menu</button>
