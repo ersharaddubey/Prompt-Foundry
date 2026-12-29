@@ -225,9 +225,25 @@
 
 /* Server / matchmaking start progress */
 .start-progress {
-  width: min(260px, 85%);
-  margin: 8px auto 4px;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 50;
+  box-sizing: border-box;
+  width: min(320px, 85vw);
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #0f2137f2;
+  border: 1px solid #3a5575;
   text-align: center;
+  pointer-events: none;
+}
+.start-progress-pct {
+  display: block;
+  margin-bottom: 8px;
+  color: #fff;
+  font: 800 24px/1 system-ui;
 }
 .start-progress-label {
   margin: 0 0 6px;
