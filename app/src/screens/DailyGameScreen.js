@@ -52,7 +52,6 @@ export default function DailyGameScreen() {
       setState(data);
       setPhase(data.playedToday ? 'result' : 'intro');
     } catch (e) {
-      Alert.alert('Could not load', e?.response?.data?.message || e.message);
       setPhase('intro');
     }
   }, []);

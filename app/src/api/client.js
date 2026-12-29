@@ -50,4 +50,15 @@ api.interceptors.response.use(undefined, async (error) => {
   return Promise.reject(error);
 });
 
+// Network/server ki technical gadbad user ko nahi dikhani. 4xx ke messages (galat password wagairah) waise hi rehte hain.
+const FRIENDLY = 'Abhi nahi ho paya. Thodi der me dobara try karein.';
+api.interceptors.response.use(undefined, (error) => {
+  const status = error.response?.status;
+  if (!status || status >= 500) {
+    error.message = FRIENDLY;
+    if (error.response) error.response.data = { message: FRIENDLY };
+  }
+  return Promise.reject(error);
+});
+
 export default api;

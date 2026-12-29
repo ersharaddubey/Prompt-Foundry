@@ -27,7 +27,6 @@ export default function GalleryScreen() {
       setCached(userKey(user._id, 'gallery'), next);
       setItems(next);
     } catch (e) {
-      if (!getCached(userKey(user._id, 'gallery'))) Alert.alert('Gallery unavailable', e.response?.data?.message || e.message || 'Could not load your images.');
     } finally {
       setLoading(false);
       setRefreshing(false);

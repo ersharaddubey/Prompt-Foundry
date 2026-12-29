@@ -50,7 +50,6 @@ export default function StoriesScreen() {
       setStories(storyRes.data?.items || []);
       setGallery(galleryRes.data?.items || []);
     } catch (e) {
-      if (!getCached(userKey(user._id, 'stories'))) Alert.alert('Stories unavailable', e.response?.data?.message || e.message);
     } finally { setLoading(false); }
   }, [user?._id]);
 

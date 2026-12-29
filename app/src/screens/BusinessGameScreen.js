@@ -220,7 +220,6 @@ export default function BusinessGameScreen() {
         <View style={styles.center}>
           <Ionicons name="cloud-offline-outline" size={40} color={COLORS.muted} />
           <Text style={styles.errorTitle}>Game load nahi hua</Text>
-          <Text style={styles.errorSub}>{error}</Text>
           <TouchableOpacity style={styles.retryBtn} onPress={reload}>
             <Text style={styles.retryText}>Retry</Text>
           </TouchableOpacity>

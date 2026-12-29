@@ -24,7 +24,6 @@ export default function FollowScreen() {
   const [busy, setBusy] = useState(false);
   const [all, setAll] = useState(() => getCached(userKey(user?._id, 'follow:users')) || { users: [], total: 0, page: 0, hasMore: true });
   const loadingAll = useRef(0);
-  const [loadError, setLoadError] = useState('');
   const [activeOnly, setActiveOnly] = useState(false);
 
   // Follow/unfollow state is per user and optimistic, so one slow request never blocks the other buttons.
@@ -42,9 +41,8 @@ export default function FollowScreen() {
   };
   const load = useCallback(() => api.get('/follow').then((r) => {
     setData({ ...EMPTY, ...r.data });
-    setLoadError('');
     setCached(userKey(user?._id, 'follow'), r.data);
-  }).catch((e) => setLoadError(e.response?.data?.message || e.message)), [user?._id]);
+  }).catch(() => {}), [user?._id]);
   const loadUsers = useCallback(async (page) => {
     if (page > 1 && loadingAll.current) return;
     // Page 1 (refresh or filter change) replaces any request still in flight.
@@ -205,7 +203,6 @@ export default function FollowScreen() {
     following: 'You are not following anyone yet. Follow people from the All users tab.',
     find: 'No user found.',
   }[tab];
-  const shownEmpty = loadError && tab !== 'find' ? `Could not load: ${loadError}. Pull down to retry.` : emptyText;
 
   const header = tab === 'find' ? (
     <View>
@@ -268,7 +265,7 @@ export default function FollowScreen() {
         onEndReachedThreshold={0.4}
         onEndReached={() => { if (tab === 'find' && query.length < 3 && all.page && all.hasMore) loadUsers(all.page + 1); }}
         ListHeaderComponent={header}
-        ListEmptyComponent={<Text style={s.empty}>{shownEmpty}</Text>}
+        ListEmptyComponent={<Text style={s.empty}>{emptyText}</Text>}
         ListFooterComponent={footer}
       />
     </View>
