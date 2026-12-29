@@ -1,3 +1,4 @@
+import { fail } from "./errors.js";
 import { roll, buy, build, playCard, finishTurn, score, takeLoan, mortgage, settleDebt, declareBankruptcy, currentPlayer, sellProperty, repayLoan, LOAN_AMOUNT, LOAN_CAP } from "./engine.js";
 
 const RULES = { reserve: 1000, buyChance: 0.75, buildReserve: 3500 };
@@ -27,8 +28,8 @@ function resolveAiDebt(state, player, events) {
 
 function activeBot(state, userId) {
   const player = state.players.find(p => String(p.userId) === String(userId));
-  if (!player || !player.isAI || player.bankrupt) throw new Error("AI player is unavailable");
-  if (String(currentPlayer(state)?.userId) !== String(player.userId)) throw new Error("It is not the AI turn");
+  if (!player || !player.isAI || player.bankrupt) throw fail("AI player is unavailable");
+  if (String(currentPlayer(state)?.userId) !== String(player.userId)) throw fail("It is not the AI turn");
   return player;
 }
 const isTurn = (state, player) => String(currentPlayer(state)?.userId) === String(player.userId);

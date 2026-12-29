@@ -46,23 +46,6 @@ async function saveDoor(path, body, alreadySaved, fallback) {
   }
 }
 
-export async function openNextDoor() {
-  return saveDoor('/blue-tick/open', undefined, (p) => p.pending, 'Could not open door');
-}
-
-export async function completeDoor(_userId, day) {
-  return saveDoor('/blue-tick/complete', { day }, (p) => !p.pending && p.opened === day % 100, 'Could not save');
-}
-
-export async function selectThemeColor(color) {
-  try {
-    const { data } = await api.patch('/blue-tick/theme', { color });
-    return data;
-  } catch (e) {
-    apiError(e, 'Could not save theme');
-  }
-}
-
 export async function shareRecover(platform) {
   try {
     const { data } = await api.post('/blue-tick/share-recover', { platform });
@@ -115,6 +98,24 @@ export async function resetChallenge() {
 export async function requestJoinTeam(code) {
   try {
     const { data } = await api.post('/blue-tick/team/join', { code });
+    return data;
+  } catch (e) {
+    apiError(e, 'Could not request join');
+  }
+}
+
+export async function discoverTeams() {
+  try {
+    const { data } = await api.get('/blue-tick/team/discover');
+    return data;
+  } catch (e) {
+    apiError(e, 'Could not load squads');
+  }
+}
+
+export async function requestJoinTeamById(teamId) {
+  try {
+    const { data } = await api.post('/blue-tick/team/join', { teamId });
     return data;
   } catch (e) {
     apiError(e, 'Could not request join');
@@ -175,10 +176,30 @@ export async function transferAdmin(userId) {
   }
 }
 
+export async function recordMatchPlayed() {
+  try {
+    const { data } = await api.post('/blue-tick/match-played');
+    return data;
+  } catch (e) {
+    apiError(e, 'Could not record match');
+  }
+}
+
+export async function loadThemeProgress() {
+  try {
+    const { data } = await api.get('/blue-tick/themes');
+    return data;
+  } catch (e) {
+    apiError(e, 'Could not load themes');
+  }
+}
+
 export function milestoneLabel(n) {
-  if (n === 10) return 'First 10 doors · +1h ad-free';
-  if (n === 25) return 'Quarter way · +2h ad-free';
-  if (n === 50) return 'Halfway · +6h ad-free';
-  if (n === 100) return 'Blue tick unlocked · +24h ad-free';
+  if (n === 10) return '10 team matches · +1h ad-free';
+  if (n === 25) return '25 team matches · +2h ad-free';
+  if (n === 50) return '50 team matches · +6h ad-free';
+  if (n === 100) return '100 team matches · badge + 24h ad-free';
   return `Milestone ${n}`;
 }
+
+export const reportGroupActivity = (type, detail) => api.post('/blue-tick/team/activity', { type, detail }).catch(() => {});

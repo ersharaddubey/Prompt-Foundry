@@ -263,8 +263,8 @@ export default function ProfileScreen() {
           </View>
         </View>
         
-        {/* ——— Challenges & Community ——— */}
-        <Text style={styles.menuSection}>Challenges & Community</Text>
+        {/* ——— Games & Community ——— */}
+        <Text style={styles.menuSection}>Games & Community</Text>
 
         <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/business-game')}>
           <Ionicons name="dice-outline" size={22} color={COLORS.primary} />
@@ -272,21 +272,15 @@ export default function ProfileScreen() {
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/doors')}>
-          <Ionicons name="calendar-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>Blue Tick Challenge</Text>
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/themes')}>
+          <Ionicons name="color-palette-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Themes</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/team-hub')}>
           <Ionicons name="people-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>Play as a Team</Text>
-          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/daily-game')}>
-          <Ionicons name="game-controller-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>Daily Game Challenge</Text>
+          <Text style={styles.menuText}>Play as a Squad</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 

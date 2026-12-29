@@ -10,10 +10,12 @@ const api = axios.create({
 // Public lists bina token ke jaati hain, taaki Vercel CDN se turant mil sakein.
 const PUBLIC_GETS = ['/prompts', '/categories'];
 
-const GAME_PATHS = /^\/(blue-tick|daily-game|hidden-side)(\/|$)/;
+const GAME_PATHS = /^\/(blue-tick|hidden-side)(\/|$)/;
+// The Stream keys are set on the main API only, so the call token is not requested from the game server.
+const MAIN_ONLY = ['/blue-tick/team/call-token'];
 
 api.interceptors.request.use(async (config) => {
-  if (GAME_API_URL && GAME_PATHS.test(config.url || '')) config.baseURL = GAME_API_URL;
+  if (GAME_API_URL && GAME_PATHS.test(config.url || '') && !MAIN_ONLY.includes(config.url)) config.baseURL = GAME_API_URL;
   if (config.method === 'get' && PUBLIC_GETS.includes(config.url)) return config;
   try {
     const token = await SecureStore.getItemAsync('token');

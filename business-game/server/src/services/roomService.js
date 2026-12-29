@@ -1,3 +1,4 @@
+import { fail } from "../game/errors.js";
 import crypto from "node:crypto";
 import mongoose from "mongoose";
 import Room from "../models/Room.js";
@@ -168,12 +169,12 @@ export function createRoom({ board, mode, matchLength = "classic", user }) {
 }
 export async function joinRoom(roomCode, user) {
   const room = await Room.findOne({ roomCode, status: { $in: ["waiting", "active"] }, expiresAt: { $gt: new Date() } });
-  if (!room) throw Error("Room not found or expired");
+  if (!room) throw fail("Room not found or expired", 404);
   const existing = room.members.find(m => String(m.userId) === String(user._id));
   if (existing?.status === "active") return room;
-  if ((room.state.leftIds || []).includes(String(user._id))) throw Error("You left this match and cannot join it again");
+  if ((room.state.leftIds || []).includes(String(user._id))) throw fail("You left this match and cannot join it again", 403);
   const active = room.members.filter(m => m.status === "active");
-  if (active.length >= 4) throw Error("Room full");
+  if (active.length >= 4) throw fail("Room full");
   const seat = [0, 1, 2, 3].find(n => !active.some(m => m.seat === n));
   if (existing) { existing.status = "active"; existing.seat = seat; existing.displayName = user.username; }
   else room.members.push({ userId: user._id, seat, displayName: user.username, kind: "human", status: "active" });
@@ -193,8 +194,8 @@ export async function joinRoom(roomCode, user) {
 // The first player to ask opens a friends table; everyone after joins that same table.
 export async function rematchRoom(id, user) {
   const old = await Room.findById(id);
-  if (!old || !old.members.some(m => String(m.userId) === String(user._id) && m.status === "active")) throw Error("Room not found");
-  if (old.state.phase !== "finished") throw Error("Match abhi khatam nahi hua");
+  if (!old || !old.members.some(m => String(m.userId) === String(user._id) && m.status === "active")) throw fail("Room not found", 404);
+  if (old.state.phase !== "finished") throw fail("Match abhi khatam nahi hua");
   if (!old.state.rematchCode) {
     const next = await newRoom({ board: old.board, mode: "friends", matchLength: old.matchLength, user });
     const claimed = await Room.updateOne({ _id: old._id, "state.rematchCode": { $exists: false } }, { $set: { "state.rematchCode": next.roomCode } });
@@ -214,10 +215,10 @@ export async function quitAndClone(id, userId) {
       child = null;
       results = [];
       const parent = await Room.findById(id).session(session);
-      if (!parent) throw Error("Room not found");
+      if (!parent) throw fail("Room not found", 404);
       const active = parent.members.filter(m => m.status === "active");
       const quitter = active.find(m => String(m.userId) === String(userId));
-      if (!quitter) throw Error("No active membership");
+      if (!quitter) throw fail("No active membership", 403);
       const survivors = active.filter(m => String(m.userId) !== String(userId));
       parent.lastActivityAt = new Date(); parent.expiresAt = expires(); parent.version++;
       if (!survivors.length) { await parent.save({ session }); return; }
@@ -271,7 +272,7 @@ export async function saveRoom(room, action) {
     }
   );
   if (result.modifiedCount !== 1) {
-    const error = new Error("This room changed because another action was saved. Refresh the game and try again.");
+    const error = fail("This room changed because another action was saved. Refresh the game and try again.");
     error.status = 409;
     throw error;
   }
