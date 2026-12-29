@@ -219,7 +219,7 @@ export default function TeamHubScreen() {
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.squadName} numberOfLines={1}>{g.name}</Text>
-            <Text style={styles.squadMeta}>{g.memberCount} members</Text>
+            <Text style={styles.squadMeta}>{g.memberCount}/4 members</Text>
           </View>
           <TouchableOpacity style={[styles.smallBtn, g.requested && { opacity: 0.5 }]} onPress={() => joinFromList(g)} disabled={busy || g.requested}>
             <Text style={styles.smallBtnText}>{g.requested ? 'Requested' : 'Join'}</Text>
@@ -267,7 +267,7 @@ export default function TeamHubScreen() {
             {team ? (
               <View style={styles.heroCard}>
                 <Text style={styles.brandAbove}>{SQUAD_BRAND}</Text>
-                <Text style={styles.brandSub}>League table · members join karte rahein</Text>
+                <Text style={styles.brandSub}>League table · max 4 members</Text>
                 <View style={styles.tableAd}>
                   <AdBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" closeable={false} visible refreshSeconds={45} />
                 </View>
@@ -296,7 +296,7 @@ export default function TeamHubScreen() {
                   <View style={styles.statDivider} />
                   <View style={styles.stat}><Text style={styles.statNum}>🛡️ {freezes}</Text><Text style={styles.statLabel}>Freeze</Text></View>
                   <View style={styles.statDivider} />
-                  <View style={styles.stat}><Text style={styles.statNum}>{memberCount}</Text><Text style={styles.statLabel}>Members</Text></View>
+                  <View style={styles.stat}><Text style={styles.statNum}>{memberCount}/4</Text><Text style={styles.statLabel}>Members</Text></View>
                 </View>
                 {(team.members || []).length > 0 && (
                   <View style={styles.memberPreview}>

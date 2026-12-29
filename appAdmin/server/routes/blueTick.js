@@ -14,6 +14,8 @@ import { postToGroup } from '../lib/groupFeed.js';
 const router = express.Router();
 const DAY = 24 * 60 * 60 * 1000;
 const PENALTY = 5;
+const MAX_MEMBERS = 4;
+const FULL_MESSAGE = `This squad is full (${MAX_MEMBERS} members).`;
 const MILESTONES = [10, 25, 50, 100];
 const MILESTONE_ADFREE_HOURS = { 10: 1, 25: 2, 50: 6, 100: 24 };
 const THEMES = ['#3978E8', '#8B5CF6', '#EC4899', '#F97316', '#14B8A6', '#EAB308', '#EF4444', '#64748B'];
@@ -360,6 +362,7 @@ router.post('/team/join', protect, rateLimit({ name: 'blue-tick-team-join', max:
     return res.status(409).json({ message: 'Join request already sent. Wait for approval.' });
   }
 
+  if ((team.members || []).length >= MAX_MEMBERS) return res.status(409).json({ message: FULL_MESSAGE });
   if (await sharesAnotherSquad(uid, team)) return res.status(409).json({ message: PAIR_MESSAGE });
 
   team.joinRequests = [...(team.joinRequests || []), { user: uid, name: req.user.name || 'Player', at: new Date() }];
@@ -384,15 +387,15 @@ router.post('/team/approve', protect, wrap(async (req, res) => {
 
   if (await sharesAnotherSquad(reqEntry.user, team)) return res.status(409).json({ message: PAIR_MESSAGE });
 
-  team.joinRequests = (team.joinRequests || []).filter((r) => String(r.user) !== targetId);
-  team.members.push({
-    user: reqEntry.user,
-    name: reqEntry.name || 'Member',
-    joinedAt: new Date(),
-    isActive: false,
-    strikes: 0,
-  });
-  await team.save();
+  // One conditional write, so two approvals at the same time cannot pass the limit.
+  const added = await DoorTeam.updateOne(
+    { _id: team._id, [`members.${MAX_MEMBERS - 1}`]: { $exists: false }, 'members.user': { $ne: reqEntry.user } },
+    {
+      $push: { members: { user: reqEntry.user, name: reqEntry.name || 'Member', joinedAt: new Date(), isActive: false, strikes: 0 } },
+      $pull: { joinRequests: { user: reqEntry.user } },
+    },
+  );
+  if (!added.modifiedCount) return res.status(409).json({ message: FULL_MESSAGE });
   await DoorProgress.deleteMany({ user: targetId });
   await postToGroup(team, `${reqEntry.name || 'A new member'} joined the group.`);
   notifyUser(targetId, {
@@ -400,7 +403,7 @@ router.post('/team/approve', protect, wrap(async (req, res) => {
     body: `You were added to ${publicTeamName(team)}`,
     data: { screen: 'team-hub' },
   }).catch(() => {});
-  res.json(serializeTeam(team, uid));
+  res.json(serializeTeam(await DoorTeam.findById(team._id), uid));
 }));
 
 router.post('/team/reject', protect, wrap(async (req, res) => {
@@ -467,7 +470,7 @@ router.get('/team/list', protect, wrap(async (req, res) => {
 // Squads the user can ask to join. No codes or member names: the admin still approves every request.
 router.get('/team/discover', protect, wrap(async (req, res) => {
   const uid = req.user._id;
-  const teams = await DoorTeam.find({ 'members.user': { $ne: uid } }).sort({ updatedAt: -1 }).limit(50);
+  const teams = await DoorTeam.find({ 'members.user': { $ne: uid }, [`members.${MAX_MEMBERS - 1}`]: { $exists: false } }).sort({ updatedAt: -1 }).limit(50);
   res.json({
     teams: teams.map((t) => ({
       id: String(t._id),
