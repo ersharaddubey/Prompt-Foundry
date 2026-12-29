@@ -169,6 +169,15 @@ export async function recordMatchPlayed() {
   }
 }
 
+export async function loadThemeProgress() {
+  try {
+    const { data } = await api.get('/blue-tick/themes');
+    return data;
+  } catch (e) {
+    apiError(e, 'Could not load themes');
+  }
+}
+
 export function milestoneLabel(n) {
   if (n === 10) return '10 team matches · +1h ad-free';
   if (n === 25) return '25 team matches · +2h ad-free';

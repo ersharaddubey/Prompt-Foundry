@@ -272,6 +272,12 @@ export default function ProfileScreen() {
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/themes')}>
+          <Ionicons name="color-palette-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Themes</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
         <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/team-hub')}>
           <Ionicons name="people-outline" size={22} color={COLORS.primary} />
           <Text style={styles.menuText}>Play as a Team</Text>

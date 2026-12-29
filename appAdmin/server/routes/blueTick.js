@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import DoorProgress from '../models/DoorProgress.js';
 import DoorTeam from '../models/DoorTeam.js';
+import User from '../models/User.js';
 import { protect } from '../middleware/auth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 import { addAdFreeHours } from '../lib/referral.js';
@@ -661,6 +662,8 @@ router.post('/match-played', protect, rateLimit({ name: 'blue-tick-match', max: 
 
   if (team) {
     await getTeamProgress(team);
+    // Credit the squad creator. $addToSet counts each squad only once.
+    await User.updateOne({ _id: team.owner }, { $addToSet: { themeSquads: team._id } });
     // Same calendar day pe sirf ek baar streak/match count (anti-spam)
     if (team.lastCompleteDay === today) {
       return res.json(serializeTeam(team, uid, { alreadyCountedToday: true }));
@@ -731,6 +734,17 @@ router.post('/reset', protect, rateLimit({ name: 'blue-tick-reset', max: 5, wind
   await DoorProgress.deleteMany({ user: uid });
   const p = await DoorProgress.create({ user: uid });
   res.json(serializeSolo(p));
+}));
+
+router.get('/themes', protect, wrap(async (req, res) => {
+  const uid = req.user._id;
+  const [me, played] = await Promise.all([
+    User.findById(uid).select('+themeSquads').lean(),
+    // Squads that played before themeSquads existed.
+    DoorTeam.find({ owner: uid, totalCompleted: { $gt: 0 } }).select('_id').lean(),
+  ]);
+  const ids = new Set([...(me?.themeSquads || []), ...played.map((t) => t._id)].map(String));
+  res.json({ playedSquads: ids.size });
 }));
 
 export default router;
