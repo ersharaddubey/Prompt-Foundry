@@ -7,6 +7,8 @@ import {
   BackHandler,
   Share,
   Platform,
+  Animated,
+  Easing,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationBar } from 'expo-navigation-bar';
@@ -46,17 +48,29 @@ function StartProgress({ serverReady, done }) {
     const id = setInterval(() => setSeconds((s) => s + 0.5), 500);
     return () => clearInterval(id);
   }, []);
+  // Bar ke andar chalti hui chamak, taaki loading ruki hui na lage.
+  const [trackWidth, setTrackWidth] = useState(0);
+  const run = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.timing(run, { toValue: 1, duration: 1100, easing: Easing.linear, useNativeDriver: true })
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [run]);
+  const shineX = run.interpolate({ inputRange: [0, 1], outputRange: [-80, trackWidth] });
   const estimate = Math.round(Math.min(90, (seconds / 60) * 90));
   const percent = done ? 100 : serverReady ? Math.max(95, estimate) : estimate;
   return (
     <View style={styles.progressWrap} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: percent }}>
-      <View style={styles.progressTrack}>
+      <View style={styles.progressTrack} onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}>
         <LinearGradient
           colors={['#ff5f6d', '#ffc371', '#47e891', '#3ec6ff', '#a66bff']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={[styles.progressFill, { width: `${percent}%` }]}
         />
+        <Animated.View style={[styles.progressShine, { transform: [{ translateX: shineX }] }]} />
       </View>
       <Text style={styles.loadingText}>{percent}%</Text>
     </View>
@@ -121,7 +135,7 @@ export default function BusinessGameScreen() {
   // Session is written before the game starts; its own login form stays hidden.
   const source = useMemo(() => {
     const boot = `<script>localStorage.setItem('ce-token',${JSON.stringify(gameToken)});window.__INVITE_ROOM=${JSON.stringify(inviteRoom)}</script>`
-      + '<style>.auth-card,.top-user .text-button{display:none!important}footer{padding-bottom:80px!important}</style>'
+      + '<style>.auth-card,.top-user .text-button{display:none!important}footer{padding-bottom:80px!important}.in-app .app-shell{width:100%!important;max-width:none!important}</style>'
       + "<script>document.documentElement.classList.add('in-app')</script>";
     return { html: GAME_HTML.replace('<head>', () => `<head>${boot}`), baseUrl: `${BUSINESS_GAME_URL}/` };
   }, [gameToken, inviteRoom]);
@@ -288,15 +302,6 @@ export default function BusinessGameScreen() {
             </View>
           )}
         </View>
-          {ready && !screen.inGame && (
-            <View style={styles.side}>
-              {[0, 1].map((i) => (
-                <View key={i} style={styles.sideAd}>
-                  <AdBanner {...AD} format="card" closeable={false} refreshSeconds={60} visible={focused} />
-                </View>
-              ))}
-            </View>
-          )}
         </View>
       )}
 
@@ -358,11 +363,6 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
   },
-  side: {
-    width: '25%',
-    padding: 6,
-    gap: 6,
-  },
   zone: {
     position: 'absolute',
   },
@@ -386,11 +386,6 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     gap: 8,
   },
-  sideAd: {
-    flex: 1,
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
   turnText: {
     position: 'absolute',
     top: 14,
@@ -407,25 +402,34 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   progressWrap: {
-    width: '70%',
-    maxWidth: 420,
+    width: '80%',
+    maxWidth: 640,
     alignItems: 'center',
-    gap: 6,
+    gap: 10,
   },
   progressTrack: {
     alignSelf: 'stretch',
-    height: 22,
-    borderRadius: 11,
+    height: 36,
+    borderRadius: 18,
     overflow: 'hidden',
     backgroundColor: COLORS.muted + '40',
   },
   progressFill: {
     height: '100%',
-    borderRadius: 11,
+    borderRadius: 18,
+  },
+  progressShine: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    width: 80,
+    backgroundColor: 'rgba(255,255,255,0.35)',
   },
   loadingText: {
     color: COLORS.muted,
-    fontSize: 14,
+    fontSize: 20,
+    fontWeight: '700',
   },
   center: {
     flex: 1,
