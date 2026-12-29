@@ -18,6 +18,8 @@ import Avatar from '../components/Avatar';
 import {
   createTeam,
   requestJoinTeam,
+  requestJoinTeamById,
+  discoverTeams,
   listMyTeams,
   setActiveTeam,
   leaveTeam,
@@ -26,13 +28,16 @@ import {
   removeTeamMember,
   transferAdmin,
   loadProgress,
+  claimDailyBonus,
+  shareRecover,
 } from '../utils/doorProgress';
 import { referralLink, PLAY_URL } from '../utils/referral';
 import { shareText } from '../utils/share';
-import { getTeamRules } from '../constants/teamRules';
+import { getTeamRules, getGroupCreateRules } from '../constants/teamRules';
 import { CHALLENGE_LANGUAGES, useChallengeLang } from '../utils/challengeLang';
 import { getCached, setCached, userKey } from '../utils/cache';
-import { randomSquadName, cleanSquadName } from '../utils/teamNames';
+import { randomSquadName, cleanSquadName, DEFAULT_SQUAD_NAME, SQUAD_BRAND } from '../utils/teamNames';
+import AdBanner from '../components/AdBanner';
 
 export default function TeamHubScreen() {
   const router = useRouter();
@@ -42,11 +47,16 @@ export default function TeamHubScreen() {
   const [tab, setTab] = useState(tabParam === 'manage' ? 'manage' : 'hub');
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
-  const [squadName, setSquadName] = useState(() => randomSquadName());
+  const [squadName, setSquadName] = useState(() => DEFAULT_SQUAD_NAME);
   const [teams, setTeams] = useState(() => getCached(userKey(user?._id, 'teams')) || []);
+  const [openSquads, setOpenSquads] = useState([]);
+  const [showNew, setShowNew] = useState(false);
   const [progress, setProgress] = useState(null);
   const [rulesRead, setRulesRead] = useState(() => !!getCached('teamRulesRead'));
   const [showRules, setShowRules] = useState(false);
+  const [showStartAd, setShowStartAd] = useState(false);
+  const [pendingPlay, setPendingPlay] = useState(null);
+  const [startAdDone, setStartAdDone] = useState(false);
   const { lang, choose: chooseLang } = useChallengeLang();
   const rules = getTeamRules(lang);
   const acceptRules = () => { setCached('teamRulesRead', true); setRulesRead(true); setShowRules(false); };
@@ -58,6 +68,10 @@ export default function TeamHubScreen() {
       setTeams(list?.teams || []);
       setCached(userKey(user._id, 'teams'), list?.teams || []);
       setProgress(prog);
+    } catch (_) {}
+    // Separate request: a failure here must not block the user's own squads.
+    try {
+      setOpenSquads((await discoverTeams())?.teams || []);
     } catch (_) {}
   }, [user?._id]);
 
@@ -80,30 +94,69 @@ export default function TeamHubScreen() {
 
   const team = (teams || []).find((t) => t.isActive) || null;
   const hasSquad = (teams || []).length > 0;
-  const opened = progress?.openedCount ?? 0;
+  const opened = progress?.totalCompleted ?? progress?.opened ?? progress?.openedCount ?? 0;
   const streak = progress?.streak ?? 0;
-  const freezes = progress?.freezes ?? 0;
+  const freezes = progress?.freezeTokens ?? progress?.freezes ?? 0;
+  const softWarning = !!progress?.softWarning;
+  const bonusAvailable = !!progress?.bonusAvailable;
+  const canShareRecover = !!progress?.canShareRecover;
+  const recoverableDays = progress?.recoverableDays ?? 0;
   const memberCount = (team?.members || []).length;
   const name = user?.name || 'Player';
 
-  const playSquad = async (g) => {
-    if (g && !g.isActive) {
-      await run(() => setActiveTeam(g.id));
+  const goBusinessGame = (target) => {
+    const code = String(target?.code || '').toUpperCase();
+    const hexRoom = /^[A-F0-9]{6}$/.test(code) ? code : '';
+    if (hexRoom) {
+      router.push({ pathname: '/business-game', params: { room: hexRoom, squad: code, freezeAd: freezes > 0 || softWarning ? '1' : '0' } });
+    } else {
+      router.push({ pathname: '/business-game', params: { squad: code, freezeAd: freezes > 0 || softWarning ? '1' : '0' } });
     }
-    router.push('/doors');
+  };
+
+  const playSquad = async (g) => {
+    const target = g || team;
+    if (target && !target.isActive) {
+      await run(() => setActiveTeam(target.id));
+    }
+    // Freeze active / soft miss → group start pe pehle ad, phir game
+    if ((freezes > 0 || softWarning) && !startAdDone) {
+      setPendingPlay(target);
+      setShowStartAd(true);
+      return;
+    }
+    goBusinessGame(target);
+  };
+
+  const finishStartAd = () => {
+    setShowStartAd(false);
+    setStartAdDone(true);
+    const target = pendingPlay || team;
+    setPendingPlay(null);
+    if (target) goBusinessGame(target);
+  };
+
+
+  const joinFromList = (g) => {
+    if (!rulesRead) {
+      setShowNew(true);
+      Alert.alert('Squad rules', 'Pehle rules padho, phir Join dabao.');
+      return;
+    }
+    run(() => requestJoinTeamById(g.id), 'Join request sent');
   };
 
   const shareInvite = async () => {
     const profileCode = team?.code;
     const link = referralLink(profileCode) || PLAY_URL;
-    await shareText(`Join my squad on Prompt Foundry! Code: ${profileCode || ''}\n${link}`);
+    await shareText(`Join my Business Game squad on Prompt Foundry! Code: ${profileCode || ''}\n${link}`);
   };
 
   const rulesCard = (
     <View style={styles.card}>
       <View style={styles.sectionHead}>
         <Ionicons name="book-outline" size={18} color={COLORS.primary} />
-        <Text style={styles.sectionTitle}>Team & Blue Tick rules</Text>
+        <Text style={styles.sectionTitle}>Team + Business Game rules</Text>
       </View>
       <View style={styles.langRow}>
         {CHALLENGE_LANGUAGES.map((l) => (
@@ -151,6 +204,31 @@ export default function TeamHubScreen() {
     </View>
   );
 
+  const openSquadsCard = (
+    <View style={styles.card}>
+      <View style={styles.sectionHead}>
+        <Ionicons name="search" size={18} color={COLORS.primary} />
+        <Text style={styles.sectionTitle}>Squads you can join</Text>
+        <Text style={styles.sectionCount}>{openSquads.length}</Text>
+      </View>
+      {openSquads.length === 0 && <Text style={styles.hint}>Abhi join karne ke liye koi squad nahi hai.</Text>}
+      {openSquads.map((g) => (
+        <View key={g.id} style={styles.squadRow}>
+          <View style={styles.squadBadge}>
+            <Text style={styles.squadBadgeText}>{(g.name || '?').trim().charAt(0).toUpperCase()}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.squadName} numberOfLines={1}>{g.name}</Text>
+            <Text style={styles.squadMeta}>{g.memberCount}/4 members</Text>
+          </View>
+          <TouchableOpacity style={[styles.smallBtn, g.requested && { opacity: 0.5 }]} onPress={() => joinFromList(g)} disabled={busy || g.requested}>
+            <Text style={styles.smallBtnText}>{g.requested ? 'Requested' : 'Join'}</Text>
+          </TouchableOpacity>
+        </View>
+      ))}
+    </View>
+  );
+
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={styles.header}>
@@ -188,6 +266,11 @@ export default function TeamHubScreen() {
 
             {team ? (
               <View style={styles.heroCard}>
+                <Text style={styles.brandAbove}>{SQUAD_BRAND}</Text>
+                <Text style={styles.brandSub}>League table · max 4 members</Text>
+                <View style={styles.tableAd}>
+                  <AdBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" closeable={false} visible refreshSeconds={45} />
+                </View>
                 <View style={styles.heroTop}>
                   <View style={styles.heroBadge}>
                     <Ionicons name="shield-checkmark" size={14} color={COLORS.onPrimary} />
@@ -207,13 +290,13 @@ export default function TeamHubScreen() {
                   <Text style={styles.codeValue}>{team.code}</Text>
                 </View>
                 <View style={styles.statsRow}>
-                  <View style={styles.stat}><Text style={styles.statNum}>{opened}</Text><Text style={styles.statLabel}>Doors</Text></View>
+                  <View style={styles.stat}><Text style={styles.statNum}>{opened}</Text><Text style={styles.statLabel}>Matches</Text></View>
                   <View style={styles.statDivider} />
                   <View style={styles.stat}><Text style={styles.statNum}>🔥 {streak}</Text><Text style={styles.statLabel}>Streak</Text></View>
                   <View style={styles.statDivider} />
                   <View style={styles.stat}><Text style={styles.statNum}>🛡️ {freezes}</Text><Text style={styles.statLabel}>Freeze</Text></View>
                   <View style={styles.statDivider} />
-                  <View style={styles.stat}><Text style={styles.statNum}>{memberCount}</Text><Text style={styles.statLabel}>Members</Text></View>
+                  <View style={styles.stat}><Text style={styles.statNum}>{memberCount}/4</Text><Text style={styles.statLabel}>Members</Text></View>
                 </View>
                 {(team.members || []).length > 0 && (
                   <View style={styles.memberPreview}>
@@ -225,11 +308,28 @@ export default function TeamHubScreen() {
                     {memberCount > 6 && <Text style={styles.moreMembers}>+{memberCount - 6}</Text>}
                   </View>
                 )}
-                <Text style={styles.hint}>Shared progress · rewards go to everyone · leave = you restart at 0</Text>
+                {softWarning ? (
+                  <Text style={styles.warnHint}>⚠️ Miss soft warning — agli hard miss pe freeze / penalty. Group start pe ad dekhna hoga.</Text>
+                ) : null}
+                {freezes > 0 ? (
+                  <Text style={styles.hint}>🛡️ {freezes} freeze ready — Play pe pehle ad, phir Business Game.</Text>
+                ) : (
+                  <Text style={styles.hint}>Shared progress · rewards go to everyone · leave = you restart at 0</Text>
+                )}
                 <TouchableOpacity style={styles.primaryBtn} onPress={() => playSquad(team)} activeOpacity={0.9} disabled={busy}>
                   <Ionicons name="play" size={18} color={COLORS.onPrimary} />
-                  <Text style={styles.primaryText}>Play · Blue Tick Challenge</Text>
+                  <Text style={styles.primaryText}>Play · Business Game</Text>
                 </TouchableOpacity>
+                {bonusAvailable && (
+                  <TouchableOpacity style={styles.secondaryBtn} disabled={busy} onPress={() => run(() => claimDailyBonus(), 'Daily bonus claimed · +1 freeze + 1h ad-free')} activeOpacity={0.9}>
+                    <Text style={styles.secondaryText}>Claim daily bonus (+1 freeze · 1h ad-free)</Text>
+                  </TouchableOpacity>
+                )}
+                {canShareRecover && (
+                  <TouchableOpacity style={styles.secondaryBtn} disabled={busy} onPress={() => run(() => shareRecover('whatsapp'), `Share recover · ${recoverableDays} day(s) pending`)} activeOpacity={0.9}>
+                    <Text style={styles.secondaryText}>Share to recover ({recoverableDays} day pending)</Text>
+                  </TouchableOpacity>
+                )}
                 <TouchableOpacity style={[styles.secondaryBtn, { flexDirection: 'row', justifyContent: 'center', gap: 8 }]} onPress={shareInvite} activeOpacity={0.9}>
                   <Ionicons name="share-social-outline" size={18} color={COLORS.primary} />
                   <Text style={styles.secondaryText}>Invite friends</Text>
@@ -238,14 +338,22 @@ export default function TeamHubScreen() {
             ) : hasSquad ? (
               <>{squadsCard}</>
             ) : (
-              <>
                 <View style={styles.emptyHero}>
                   <View style={styles.emptyIconWrap}>
                     <Ionicons name="people" size={36} color={COLORS.primary} />
                   </View>
-                  <Text style={styles.emptyHeroTitle}>Play as a Team</Text>
-                  <Text style={styles.emptyHeroSub}>Create your own squad or join a friend&apos;s. Shared doors, streak & progress.</Text>
+                  <Text style={styles.emptyHeroTitle}>Play as a Squad</Text>
+                  <Text style={styles.emptyHeroSub}>Create your own squad or join a friend&apos;s. Shared Business Game matches, streak & progress.</Text>
                 </View>
+            )}
+            {team && (teams || []).length > 1 && squadsCard}
+            {hasSquad && (
+              <TouchableOpacity style={styles.secondaryBtn} onPress={() => setShowNew((v) => !v)}>
+                <Text style={styles.secondaryText}>{showNew ? 'Close' : '+ Create new squad / Join with code'}</Text>
+              </TouchableOpacity>
+            )}
+            {(!hasSquad || showNew) && (
+              <>
                 {!rulesRead ? (
                   <>
                     {rulesCard}
@@ -258,23 +366,24 @@ export default function TeamHubScreen() {
                 ) : (
                   <>
                     <TouchableOpacity style={styles.secondaryBtn} onPress={() => setShowRules((v) => !v)}>
-                      <Text style={styles.secondaryText}>{showRules ? 'Hide rules' : '📖 Read rules again'}</Text>
+                      <Text style={styles.secondaryText}>{showRules ? 'Hide rules' : '📖 Team + Business Game rules'}</Text>
                     </TouchableOpacity>
-                    {showRules && rulesCard}
+                    {/* Group banate waqt Blue Tick ke saare rules hamesha dikhao */}
+                    {rulesCard}
                     <View style={styles.actionCards}>
                       <View style={styles.createCard}>
                         <View style={styles.createIconCircle}>
                           <Ionicons name="add" size={28} color={COLORS.onPrimary} />
                         </View>
                         <Text style={styles.createTitle}>Create Squad</Text>
-                        <Text style={styles.createSub}>Naam khud rakho ya random Gen-Z naam lo.</Text>
+                        <Text style={styles.createSub}>Group create = Business Game team rules apply. Naam khud rakho ya random Gen-Z naam lo.</Text>
                         <TextInput style={styles.input} value={squadName} onChangeText={setSquadName} placeholder="Squad name" placeholderTextColor={COLORS.muted} />
                         <TouchableOpacity style={styles.refreshNameBtn} onPress={() => setSquadName(randomSquadName())}>
                           <Ionicons name="shuffle" size={16} color={COLORS.primary} />
                           <Text style={styles.refreshNameText}>Random name</Text>
                         </TouchableOpacity>
-                        <TouchableOpacity style={styles.primaryBtn} disabled={busy} onPress={() => run(() => createTeam(cleanSquadName(squadName) || randomSquadName()), 'Squad created')}>
-                          <Text style={styles.primaryText}>Create</Text>
+                        <TouchableOpacity style={styles.primaryBtn} disabled={busy} onPress={() => run(() => createTeam(cleanSquadName(squadName) || randomSquadName()), 'Squad created · team rules active')}>
+                          <Text style={styles.primaryText}>Create (rules apply)</Text>
                         </TouchableOpacity>
                       </View>
                       <View style={styles.joinCard}>
@@ -293,7 +402,7 @@ export default function TeamHubScreen() {
                 )}
               </>
             )}
-            {team && (teams || []).length > 1 && squadsCard}
+            {openSquadsCard}
           </>
         )}
 
@@ -310,6 +419,31 @@ export default function TeamHubScreen() {
               </View>
             ) : (
               <>
+                {team.isAdmin && (team.joinRequests || []).length > 0 && (
+                  <View style={styles.card}>
+                    <View style={styles.sectionHead}>
+                      <Ionicons name="person-add" size={18} color={COLORS.primary} />
+                      <Text style={styles.sectionTitle}>Join requests</Text>
+                      <Text style={styles.sectionCount}>{team.joinRequests.length}</Text>
+                    </View>
+                    {team.joinRequests.map((r) => (
+                      <View key={r.id} style={styles.memberRow}>
+                        <Avatar name={r.name} size={40} />
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.memberName} numberOfLines={1}>{r.name}</Text>
+                        </View>
+                        <View style={styles.memberActions}>
+                          <TouchableOpacity hitSlop={12} accessibilityLabel="Approve" onPress={() => run(() => approveJoin(r.id), 'Approved')}>
+                            <Ionicons name="checkmark-circle" size={28} color={COLORS.success} />
+                          </TouchableOpacity>
+                          <TouchableOpacity hitSlop={12} accessibilityLabel="Reject" onPress={() => run(() => rejectJoin(r.id), 'Rejected')}>
+                            <Ionicons name="close-circle" size={28} color={COLORS.danger} />
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    ))}
+                  </View>
+                )}
                 <View style={styles.card}>
                   <View style={styles.sectionHead}>
                     <Ionicons name="people" size={18} color={COLORS.primary} />
@@ -348,7 +482,7 @@ export default function TeamHubScreen() {
                     );
                   })}
                 </View>
-                <TouchableOpacity style={styles.dangerBtn} onPress={() => Alert.alert('Leave squad?', 'You restart Blue Tick at zero. The squad keeps its progress.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Leave', style: 'destructive', onPress: () => run(() => leaveTeam(), 'Left squad. Solo from zero.') }])} activeOpacity={0.9}>
+                <TouchableOpacity style={styles.dangerBtn} onPress={() => Alert.alert('Leave squad?', 'You restart at zero for this squad. The squad keeps its Business Game progress.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Leave', style: 'destructive', onPress: () => run(() => leaveTeam(), 'Left squad. Solo from zero.') }])} activeOpacity={0.9}>
                   <Ionicons name="exit-outline" size={18} color={COLORS.danger} />
                   <Text style={styles.dangerText}>Leave active squad</Text>
                 </TouchableOpacity>
@@ -359,6 +493,25 @@ export default function TeamHubScreen() {
       </ScrollView>
       {busy && (
         <View style={styles.busyOverlay}><ActivityIndicator size="large" color={COLORS.primary} /></View>
+      )}
+      {showStartAd && (
+        <View style={styles.adGate}>
+          <Text style={styles.adGateTitle}>Group start · Ad required</Text>
+          <Text style={styles.adGateSub}>
+            {freezes > 0 || softWarning
+              ? 'Freeze / miss rule active. Ad dekhne ke baad Business Game start hoga.'
+              : 'Group start se pehle ek ad.'}
+          </Text>
+          <View style={styles.adGateBanner}>
+            <AdBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" closeable={false} visible />
+          </View>
+          <TouchableOpacity style={styles.primaryBtn} onPress={finishStartAd} activeOpacity={0.9}>
+            <Text style={styles.primaryText}>Ad dekha · Start Business Game</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.secondaryBtn} onPress={() => { setShowStartAd(false); setPendingPlay(null); }} activeOpacity={0.9}>
+            <Text style={styles.secondaryText}>Cancel</Text>
+          </TouchableOpacity>
+        </View>
       )}
     </View>
   );
@@ -441,6 +594,55 @@ const styles = StyleSheet.create({
   dangerBtn: { borderWidth: 1, borderColor: COLORS.danger, borderRadius: 14, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   dangerText: { color: COLORS.danger, fontWeight: '800' },
   busyOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.25)', alignItems: 'center', justifyContent: 'center' },
+  brandAbove: {
+    color: COLORS.primary,
+    fontWeight: '900',
+    fontSize: 20,
+    letterSpacing: 1.2,
+    textAlign: 'center',
+  },
+  brandSub: {
+    color: COLORS.muted,
+    fontSize: 12,
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  tableAd: {
+    alignItems: 'center',
+    marginBottom: 10,
+    minHeight: 80,
+  },
+  warnHint: {
+    color: '#F59E0B',
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  adGate: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.92)',
+    zIndex: 20,
+    justifyContent: 'center',
+    padding: 20,
+    gap: 12,
+  },
+  adGateTitle: {
+    color: COLORS.text,
+    fontWeight: '900',
+    fontSize: 18,
+    textAlign: 'center',
+  },
+  adGateSub: {
+    color: COLORS.muted,
+    fontSize: 13,
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  adGateBanner: {
+    alignItems: 'center',
+    minHeight: 100,
+    marginVertical: 8,
+  },
+
   businessCard: { ...GLASS, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, borderWidth: 1, borderColor: COLORS.border },
   businessIconCircle: { width: 44, height: 44, borderRadius: 14, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
   businessTitle: { color: COLORS.text, fontWeight: '800', fontSize: 16 },

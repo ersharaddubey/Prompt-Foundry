@@ -102,6 +102,9 @@ export default function App() {
   const socketRef = useRef(null);
   const boardRef = useRef(null);
   const [busy, setBusy] = useState(false);
+  // Rules pehle: jab tak padh kar accept na karein, create/join nahi dikhega. App mein native rules screen alag se hai.
+  const [rulesRead, setRulesRead] = useState(() => { if (window.ReactNativeWebView) return true; try { return localStorage.getItem("ce-rules-read") === "1"; } catch { return false; } });
+  const acceptRules = () => { try { localStorage.setItem("ce-rules-read", "1"); } catch {} setRulesRead(true); window.scrollTo(0, 0); };
   const [aiMoves, setAiMoves] = useState([]);
   useEffect(() => {
     if (!aiMoves.length) return undefined;
@@ -413,6 +416,8 @@ export default function App() {
     return r ? { top: r.y + 44, right: window.innerWidth - r.right + 4, maxHeight: window.innerHeight - r.y - 52 } : undefined;
   };
   const waiting = room?.state?.phase === "waiting";
+  const wonRoom = room?.state?.phase === "finished" && user && String(room.state.winnerId) === String(user._id || user.id) ? room._id : "";
+  useEffect(() => { if (wonRoom) tellApp({ type: "won", roomId: wonRoom }); }, [wonRoom]);
   useEffect(() => {
     tellApp({ type: "waiting-ad", on: !!waiting });
   }, [waiting]);
@@ -494,44 +499,7 @@ export default function App() {
         </aside>
   ) : null;
 
-  return <main className={"app-shell" + (room ? " in-game" : "")}>
-    <header className="topbar">
-      {!room ? (
-        <div className="brand"><div className="brand-mark small">PF</div><div><b>PROMPT FOUNDRY</b><small>PLAY SMART. BUILD BIG.</small></div></div>
-      ) : (
-        <div className="brand brand-slim"><div className="brand-mark small">PF</div></div>
-      )}
-      <div className="top-user">
-        {room && me ? (
-          <div className="top-game-meta">
-            <span className={"turn-pill " + (myTurn ? "active" : "")}>{myTurn ? "YOUR TURN" : (current?.name ? current.name + "'s turn" : "…")}</span>
-            <span className="cash-pill">${money(me.cash || 0)}</span>
-          </div>
-        ) : null}
-        {!room && <><span className="online-dot"/>{user.username || "Player"}<button className="text-button" onClick={() => clearSession()}>Sign out</button></>}
-        {room && (
-          <div className="header-menu-wrap">
-            <button type="button" className="header-menu-btn secondary" aria-label="Menu" aria-expanded={headerMenuOpen} onClick={() => setHeaderMenuOpen(o => !o)}>☰</button>
-            {headerMenuOpen && (
-              <div className="header-menu-dropdown" role="menu" style={menuPos()}>
-                <button type="button" className="menu-close" aria-label="Menu band karo" onClick={() => setHeaderMenuOpen(false)}>✕ Close</button>
-                <div className="header-menu-meta">{room.board === "india" ? "🇮🇳 India" : "🌍 World"} · {room.roomCode} · {players.length}/4</div>
-                <button type="button" onClick={() => { copyRoomCode(); setHeaderMenuOpen(false); }}>📋 Copy room code</button>
-                <button type="button" onClick={() => { shareRoom(); setHeaderMenuOpen(false); }}>🔗 Share invite</button>
-                {compact && <button type="button" onClick={() => { setHeaderMenuOpen(false); setMenuOpen(true); }}>📊 Game panels</button>}
-                <button type="button" onClick={() => { setHeaderMenuOpen(false); toLobby(); }}>🏠 Lobby</button>
-                <button type="button" className="danger-text" onClick={() => { setHeaderMenuOpen(false); confirmLeave(); }}>Leave table</button>
-                <button type="button" onClick={() => { setHeaderMenuOpen(false); clearSession(); }}>Sign out</button>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    </header>
-
-    {!room ? <>
-      <section className="lobby-grid"><div className="panel lobby-primary"><p className="eyebrow">NEW GAME</p><h2>Choose your board</h2><div className="board-choice"><button className={board === "india" ? "chosen" : ""} onClick={() => setBoard("india")}>🇮🇳 India Empire</button><button className={board === "world" ? "chosen" : ""} onClick={() => setBoard("world")}>🌍 World Empire</button></div><button className="primary wide" disabled={busy} onClick={() => createRoom("online")}>🌐 Play with online</button><button className="primary wide" disabled={busy} onClick={() => createRoom("friends")}>👥 Team: share karke khelo</button><button className="secondary wide" disabled={busy} onClick={resume}>↻ Continue saved game</button></div>
-      <div className="panel join-panel lobby-primary"><p className="eyebrow">PLAY WITH FRIENDS</p><h2>Join a table</h2><p className="muted">Enter the 6-character room code shared by the host.</p><input maxLength={6} placeholder="ROOM CODE" value={roomCode} onChange={e => setRoomCode(e.target.value.toUpperCase())}/><button className="secondary wide" disabled={busy || roomCode.trim().length < 6} onClick={joinRoom}>Join game →</button></div></section>
+  const rulesSection = (
       <section className="panel rules-strip lobby-rules">
         <div><p className="eyebrow">BEFORE YOU PLAY</p><h2>Game rules</h2></div>
         <div className="how-to-play-4">
@@ -583,6 +551,50 @@ export default function App() {
           </div>
         </div>
       </section>
+  );
+
+  return <main className={"app-shell" + (room ? " in-game" : "")}>
+    <header className="topbar">
+      {!room ? (
+        <div className="brand"><div className="brand-mark small">PF</div><div><b>PROMPT FOUNDRY</b><small>PLAY SMART. BUILD BIG.</small></div></div>
+      ) : (
+        <div className="brand brand-slim"><div className="brand-mark small">PF</div></div>
+      )}
+      <div className="top-user">
+        {room && me ? (
+          <div className="top-game-meta">
+            <span className={"turn-pill " + (myTurn ? "active" : "")}>{myTurn ? "YOUR TURN" : (current?.name ? current.name + "'s turn" : "…")}</span>
+            <span className="cash-pill">${money(me.cash || 0)}</span>
+          </div>
+        ) : null}
+        {!room && <><span className="online-dot"/>{user.username || "Player"}<button className="text-button" onClick={() => clearSession()}>Sign out</button></>}
+        {room && (
+          <div className="header-menu-wrap">
+            <button type="button" className="header-menu-btn secondary" aria-label="Menu" aria-expanded={headerMenuOpen} onClick={() => setHeaderMenuOpen(o => !o)}>☰</button>
+            {headerMenuOpen && (
+              <div className="header-menu-dropdown" role="menu" style={menuPos()}>
+                <button type="button" className="menu-close" aria-label="Menu band karo" onClick={() => setHeaderMenuOpen(false)}>✕ Close</button>
+                <div className="header-menu-meta">{room.board === "india" ? "🇮🇳 India" : "🌍 World"} · {room.roomCode} · {players.length}/4</div>
+                <button type="button" onClick={() => { copyRoomCode(); setHeaderMenuOpen(false); }}>📋 Copy room code</button>
+                <button type="button" onClick={() => { shareRoom(); setHeaderMenuOpen(false); }}>🔗 Share invite</button>
+                {compact && <button type="button" onClick={() => { setHeaderMenuOpen(false); setMenuOpen(true); }}>📊 Game panels</button>}
+                <button type="button" onClick={() => { setHeaderMenuOpen(false); toLobby(); }}>🏠 Lobby</button>
+                <button type="button" className="danger-text" onClick={() => { setHeaderMenuOpen(false); confirmLeave(); }}>Leave table</button>
+                <button type="button" onClick={() => { setHeaderMenuOpen(false); clearSession(); }}>Sign out</button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </header>
+
+    {!room ? !rulesRead ? <>
+      {rulesSection}
+      <button className="primary wide" onClick={acceptRules}>Maine saare rules padh liye, aage badhein</button>
+    </> : <>
+      <section className="lobby-grid"><div className="panel lobby-primary"><p className="eyebrow">NEW GAME</p><h2>Choose your board</h2><div className="board-choice"><button className={board === "india" ? "chosen" : ""} onClick={() => setBoard("india")}>🇮🇳 India Empire</button><button className={board === "world" ? "chosen" : ""} onClick={() => setBoard("world")}>🌍 World Empire</button></div><button className="primary wide" disabled={busy} onClick={() => createRoom("online")}>🌐 Play with online</button><button className="primary wide" disabled={busy} onClick={() => createRoom("friends")}>👥 Team: share karke khelo</button><button className="secondary wide" disabled={busy} onClick={resume}>↻ Continue saved game</button></div>
+      <div className="panel join-panel lobby-primary"><p className="eyebrow">PLAY WITH FRIENDS</p><h2>Join a table</h2><p className="muted">Enter the 6-character room code shared by the host.</p><input maxLength={6} placeholder="ROOM CODE" value={roomCode} onChange={e => setRoomCode(e.target.value.toUpperCase())}/><button className="secondary wide" disabled={busy || roomCode.trim().length < 6} onClick={joinRoom}>Join game →</button></div></section>
+      {rulesSection}
     </> : <>
       {room.state.phase === "finished" && <section className="panel final-standings"><p className="eyebrow">MATCH COMPLETE</p><h2>{players.find(p => p.userId === room.state.winnerId)?.name || "Winner"} takes the empire</h2>{(room.state.finalStandings || players.filter(p => !p.bankrupt).map(p => ({ userId:p.userId, name:p.name, netWorth:p.cash-(p.loans||0)+p.properties.reduce((sum,id)=>{const tile=room.state.tiles.find(t=>t.id===id);return sum+(tile?.mortgaged?Math.ceil((tile.price||0)/2):(tile?.price||0)*(1+(tile?.level||0)*0.5));},0)})).sort((a,b)=>b.netWorth-a.netWorth)).map((p,i)=><div className="player-row" key={p.userId}><b>#{p.rank || i+1} · {p.name}</b><strong>${money(p.netWorth)}</strong></div>)}<div className="end-actions"><button className="primary" disabled={busy} onClick={rematch}>{room.state.rematchCode ? "🔁 Rematch join karein" : "🔁 Rematch"}</button><button className="secondary" disabled={busy} onClick={createRoom}>New game</button><button className="secondary" onClick={toLobby}>🏠 Lobby</button></div></section>}
       {me && !finished && <Auction room={room} me={me} players={players} myTurn={myTurn} busy={busy} game={game}/>}

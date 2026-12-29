@@ -100,7 +100,7 @@ export default function NotificationsScreen() {
                 <View style={styles.dot}>{!item.read && <View style={styles.dotInner} />}</View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
-                  <Text style={styles.body} numberOfLines={3}>{item.body}</Text>
+                  <Text style={styles.body}>{item.body}</Text>
                 </View>
                 <Text style={styles.time}>{timeAgo(item.createdAt)}</Text>
               </TouchableOpacity>

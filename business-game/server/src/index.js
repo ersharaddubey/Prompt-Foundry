@@ -9,6 +9,7 @@ import cors from "cors";
 import rateLimit from "express-rate-limit";
 import { Server } from "socket.io";
 import jwt from "jsonwebtoken";
+import { fail } from "./game/errors.js";
 import { connectDB } from "./config/db.js";
 import authRoutes from "./routes/auth.js";
 import roomRoutes from "./routes/rooms.js";
@@ -51,7 +52,7 @@ function isAllowedOrigin(origin) {
 const corsOptions = {
   origin(origin, callback) {
     if (isAllowedOrigin(origin)) return callback(null, true);
-    return callback(new Error("Origin is not allowed by CORS"));
+    return callback(fail("Origin is not allowed by CORS", 403));
   },
   credentials: true,
   methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
@@ -85,8 +86,9 @@ if (fs.existsSync(CLIENT_DIST)) {
 
 app.use((err, req, res, next) => {
   console.error(err);
-  res.status(err.name === "ZodError" ? 400 : err.status || 500)
-    .json({ message: err.message || "Server error" });
+  const status = err.name === "ZodError" || err.name === "CastError" ? 400 : err.status || 500;
+  const message = err.name === "CastError" ? "Invalid id" : status >= 500 ? "Server error" : err.message;
+  res.status(status).json({ message });
 });
 
 const io = new Server(server, { cors: corsOptions });

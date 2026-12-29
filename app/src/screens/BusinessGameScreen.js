@@ -24,6 +24,12 @@ import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
 import { BUSINESS_GAME_URL, BUSINESS_GAME_API_URL } from '../constants/businessGame';
 import GAME_HTML from '../game/gameHtml';
+import { getTeamRules } from '../constants/teamRules';
+import { CHALLENGE_LANGUAGES, useChallengeLang } from '../utils/challengeLang';
+import { loadGameTheme, themeCss } from '../constants/gameThemes';
+import { recordMatchPlayed, claimDailyBonus, reportGroupActivity } from '../utils/doorProgress';
+import { getCached, setCached } from '../utils/cache';
+import { ScrollView } from 'react-native';
 
 const AD = { appId: 'c7097c9d-160e-4926-9988-25e9e9338733', apiBase: 'https://api.crossindie.com', category: 'mobile_app' };
 
@@ -83,8 +89,10 @@ function StartProgress({ serverReady, done }) {
  */
 export default function BusinessGameScreen() {
   const router = useRouter();
-  const { room } = useLocalSearchParams();
-  const inviteRoom = /^[A-F0-9]{6}$/i.test(room || '') ? room.toUpperCase() : '';
+  const { room, squad, freezeAd } = useLocalSearchParams();
+  const inviteRoom = /^[A-F0-9]{6}$/i.test(room || '') ? String(room).toUpperCase() : '';
+  const squadCode = String(squad || '').toUpperCase();
+  const needFreezeAd = String(freezeAd || '') === '1';
   const insets = useSafeAreaInsets();
   const webRef = useRef(null);
   const [loading, setLoading] = useState(true);
@@ -95,18 +103,44 @@ export default function BusinessGameScreen() {
   const [focused, setFocused] = useState(true);
   const [zone, setZone] = useState(null);
   const [screen, setScreen] = useState({ inGame: false, turn: '', cash: '' });
+  const wasInGame = useRef(false);
+  const matchRecorded = useRef(false);
+  const { lang, choose: chooseLang } = useChallengeLang();
+  const rules = getTeamRules(lang);
+  const [rulesAccepted, setRulesAccepted] = useState(() => !!getCached('businessGameRulesRead'));
+  const [freezeAdDone, setFreezeAdDone] = useState(false);
+  const acceptRules = () => {
+    setCached('businessGameRulesRead', true);
+    setRulesAccepted(true);
+  };
 
   const onGameMessage = useCallback((event) => {
     try {
       const msg = JSON.parse(event.nativeEvent.data);
       if (msg.type === 'share') Share.share({ message: String(msg.text) }).catch(() => {});
       if (msg.type === 'zone') setZone(msg);
-      if (msg.type === 'screen') setScreen({ inGame: !!msg.inGame, turn: String(msg.turn || ''), cash: String(msg.cash || '') });
+      if (msg.type === 'won') reportGroupActivity('win', String(msg.roomId));
+      if (msg.type === 'screen') {
+        const inGame = !!msg.inGame;
+        setScreen({ inGame, turn: String(msg.turn || ''), cash: String(msg.cash || '') });
+        // Match end: was in game, now lobby → record team Business Game progress (streak / milestones)
+        if (wasInGame.current && !inGame && !matchRecorded.current) {
+          matchRecorded.current = true;
+          recordMatchPlayed().catch(() => {});
+          claimDailyBonus().catch(() => {});
+        }
+        if (inGame) {
+          wasInGame.current = true;
+          matchRecorded.current = false;
+        }
+      }
     } catch (_) {
       /* not a game message */
     }
   }, []);
   const [gameToken, setGameToken] = useState(null);
+  const [theme, setTheme] = useState(null);
+  useEffect(() => { loadGameTheme().then(setTheme); }, []);
 
   // Single login: exchange the app's login for a game session.
   useEffect(() => {
@@ -136,9 +170,10 @@ export default function BusinessGameScreen() {
   const source = useMemo(() => {
     const boot = `<script>localStorage.setItem('ce-token',${JSON.stringify(gameToken)});window.__INVITE_ROOM=${JSON.stringify(inviteRoom)}</script>`
       + '<style>.auth-card,.top-user .text-button{display:none!important}footer{padding-bottom:80px!important}.in-app .app-shell{width:100%!important;max-width:none!important}</style>'
-      + "<script>document.documentElement.classList.add('in-app')</script>";
+      + "<script>document.documentElement.classList.add('in-app')</script>"
+      + themeCss(theme);
     return { html: GAME_HTML.replace('<head>', () => `<head>${boot}`), baseUrl: `${BUSINESS_GAME_URL}/` };
-  }, [gameToken, inviteRoom]);
+  }, [gameToken, inviteRoom, theme]);
 
   // Landscape only while Business Game is open (APK / device).
   useFocusEffect(
@@ -205,6 +240,60 @@ export default function BusinessGameScreen() {
   const openMenu = () => {
     webRef.current?.injectJavaScript("document.querySelector('.header-menu-btn')?.click(); true;");
   };
+
+  if (!rulesAccepted) {
+    return (
+      <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+        <View style={styles.rulesHeader}>
+          <TouchableOpacity onPress={() => router.back()} hitSlop={12} style={styles.iconBtn}>
+            <Ionicons name="chevron-back" size={22} color={COLORS.primary} />
+          </TouchableOpacity>
+          <Text style={styles.rulesTitle}>Business Game · Team Rules</Text>
+          <View style={{ width: 36 }} />
+        </View>
+        <ScrollView contentContainerStyle={styles.rulesScroll} showsVerticalScrollIndicator={false}>
+          <Text style={styles.rulesLead}>Game start se pehle saare team + Business Game rules padho. Squad inhi pe chalta hai.</Text>
+          <View style={styles.langRow}>
+            {CHALLENGE_LANGUAGES.map((l) => (
+              <TouchableOpacity key={l.code} style={[styles.langChip, lang === l.code && styles.langChipOn]} onPress={() => chooseLang(l.code)}>
+                <Text style={[styles.langChipText, lang === l.code && { color: COLORS.onPrimary }]}>{l.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          {(rules || []).map((r, i) => (
+            <Text key={i} style={styles.ruleLine}>{`${i + 1}. ${r}`}</Text>
+          ))}
+        </ScrollView>
+        <TouchableOpacity style={styles.startBtn} onPress={acceptRules} activeOpacity={0.9}>
+          <Ionicons name="checkmark-circle" size={20} color={COLORS.onPrimary} />
+          <Text style={styles.startBtnText}>Maine rules padh liye · Start Game</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+
+  // Freeze / miss rule: group start pe ad, phir game load
+  if (rulesAccepted && needFreezeAd && !freezeAdDone) {
+    return (
+      <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom, justifyContent: 'center', paddingHorizontal: 20, gap: 12 }]}>
+        <Text style={styles.rulesTitle}>Freeze / group start · Ad</Text>
+        <Text style={styles.rulesLead}>
+          {squadCode ? `Squad ${squadCode}: ` : ''}Freeze rule active. Ad dekhne ke baad Business Game start hoga.
+        </Text>
+        <View style={{ alignItems: 'center', minHeight: 120 }}>
+          <AdBanner {...AD} format="card" closeable={false} visible />
+        </View>
+        <TouchableOpacity style={styles.startBtn} onPress={() => setFreezeAdDone(true)} activeOpacity={0.9}>
+          <Ionicons name="play" size={20} color={COLORS.onPrimary} />
+          <Text style={styles.startBtnText}>Ad dekha · Continue to game</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => router.back()} style={{ alignItems: 'center', padding: 8 }}>
+          <Text style={{ color: COLORS.muted, fontWeight: '700' }}>Back</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]}>
@@ -279,6 +368,12 @@ export default function BusinessGameScreen() {
               <View style={styles.adBar}>
                 <AdBanner {...AD} format="mobile" closeable={false} visible={focused} />
               </View>
+            </View>
+          )}
+          {ready && !splash && !screen.inGame && (
+            <View style={styles.lobbyAdBar} pointerEvents="box-none">
+              <Text style={styles.lobbyAdHint}>Table · max 4 members</Text>
+              <AdBanner {...AD} format="mobile" closeable={false} visible={focused} refreshSeconds={40} />
             </View>
           )}
           {inGame && (
@@ -458,5 +553,72 @@ const styles = StyleSheet.create({
   retryText: {
     color: COLORS.onPrimary,
     fontWeight: '700',
+  },
+  rulesHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  rulesTitle: {
+    color: COLORS.text,
+    fontWeight: '900',
+    fontSize: 16,
+  },
+  rulesScroll: {
+    paddingHorizontal: 16,
+    paddingBottom: 24,
+    gap: 10,
+  },
+  rulesLead: {
+    color: COLORS.muted,
+    fontSize: 13,
+    lineHeight: 20,
+    marginBottom: 4,
+  },
+  langRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 8,
+  },
+  langChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
+    backgroundColor: COLORS.cardStrong,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  langChipOn: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  langChipText: {
+    color: COLORS.muted,
+    fontWeight: '700',
+    fontSize: 12,
+  },
+  ruleLine: {
+    color: COLORS.text,
+    fontSize: 13,
+    lineHeight: 20,
+  },
+  startBtn: {
+    marginHorizontal: 16,
+    marginBottom: 12,
+    backgroundColor: COLORS.primary,
+    borderRadius: 14,
+    paddingVertical: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  startBtnText: {
+    color: COLORS.onPrimary,
+    fontWeight: '800',
+    fontSize: 15,
   },
 });
