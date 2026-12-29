@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import api from '../../api/axios';
 
-const TABS = [['published', 'Live in app'], ['rejected', 'Removed']];
+const TABS = [['published', 'Live in app'], ['pending', 'AI check baaki'], ['rejected', 'Removed']];
 const errMsg = (e) => e.response?.data?.message || e.message;
 const btn = 'rounded-lg border border-dark-500 px-3 py-2 text-xs text-gray-200 hover:text-white disabled:opacity-50';
 
@@ -28,6 +28,7 @@ function Card({ p, selected, onToggle, onChange, onError }) {
         {p.imageUrl ? <button type="button" onClick={() => setPreview(true)} className="block w-full"><img src={p.imageUrl} alt="Prompt" loading="lazy" className="w-full aspect-[3/4] object-cover" /></button> : <div className="aspect-[3/4] bg-dark-700 flex items-center justify-center text-gray-500 text-xs">No image</div>}
       </div>
       <div className="p-3 space-y-2">
+        {p.status === 'rejected' && p.aiReason && <p className="text-[11px] text-amber-300">AI: {p.aiReason}</p>}
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4}
           className="w-full rounded-lg bg-dark-700 border border-dark-500 px-2 py-1.5 text-xs text-white" />
         <div className="text-[11px] text-gray-400">
@@ -64,6 +65,8 @@ export default function PromptReview() {
   const [sel, setSel] = useState(new Set());
   const [err, setErr] = useState('');
   const [loading, setLoading] = useState(false);
+  const [scan, setScan] = useState('');
+  const [scanning, setScanning] = useState(false);
 
   const load = useCallback(async (reset = false) => {
     try {
@@ -117,6 +120,25 @@ export default function PromptReview() {
     } catch (e) { setErr(errMsg(e)); }
   }
 
+  async function runFilter() {
+    if (!window.confirm(`${data.unchecked} posts ko AI se check karein? Junk posts app se hat jayenge (Removed tab me rahenge).`)) return;
+    let kept = 0, removed = 0, retry = true;
+    setScanning(true); setErr('');
+    try {
+      for (;;) {
+        const { data: r } = await api.post('/admin/wa-import/ai-filter', { retry });
+        retry = false;
+        kept += r.kept; removed += r.removed;
+        setScan(`Rakhe: ${kept} · Hataye: ${removed} · Baaki: ${r.remaining}`);
+        if (!r.remaining || !r.processed) {
+          if (r.failed) setErr('Kuch posts check nahi ho paaye. Server logs dekhein aur dobara chalayein.');
+          break;
+        }
+      }
+    } catch (e) { setErr(errMsg(e)); }
+    finally { setScanning(false); setPage(1); await load(true); }
+  }
+
   const canLoadMore = data.items.length < data.total;
   async function loadMore() {
     if (loading || !canLoadMore) return;
@@ -154,6 +176,15 @@ export default function PromptReview() {
         </>}
         <button className={`${btn} text-red-400`} disabled={!sel.size} onClick={bulkDelete}>Delete selected</button>
       </div>
+
+      {data.aiEnabled && (
+        <div className="flex flex-wrap items-center gap-3">
+          <button className={btn} disabled={scanning || !data.unchecked} onClick={runFilter}>
+            {scanning ? 'AI check chal raha hai…' : `AI filter chalao (${data.unchecked || 0})`}
+          </button>
+          {scan && <span className="text-xs text-gray-300">{scan}</span>}
+        </div>
+      )}
 
       {err && <p className="text-sm text-red-400">{err}</p>}
       {loading && !data.items.length ? <p className="py-10 text-center text-gray-400">Loading prompts…</p> : (

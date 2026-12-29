@@ -305,6 +305,30 @@ export default function Admin() {
     } catch (err) { setMessage(err.response?.data?.message || 'Bulk delete failed'); }
   };
 
+  const [aiRunning, setAiRunning] = useState(false);
+  const aiCategorize = async () => {
+    if (!window.confirm('Saare Uncategorized prompts ko AI se category dein? Zarurat hone par nayi categories banengi.')) return;
+    setAiRunning(true);
+    let moved = 0, retry = true;
+    try {
+      for (;;) {
+        const { data } = await api.post('/prompts/ai-categorize', { retry });
+        retry = false;
+        moved += data.moved;
+        setMessage(`AI ne ${moved} prompts category me daale · Baaki: ${data.remaining}${data.failed ? ' · kuch fail hue' : ''}`);
+        if (!data.remaining || !data.processed) break;
+      }
+    } catch (err) {
+      setMessage(err.response?.data?.message || 'AI category fail hua');
+    } finally {
+      setAiRunning(false);
+      setSelectedPrompts([]);
+      fetchCategories();
+      fetchCategoryCounts();
+      if (page === 1) fetchPrompts(); else setPage(1);
+    }
+  };
+
   // —— Categories ——
   const editCategory = async (c, changes) => {
     try {
@@ -436,6 +460,9 @@ export default function Admin() {
                 className="flex items-center gap-2 bg-violet-600 hover:bg-violet-500 text-white px-4 py-2.5 rounded-xl font-medium transition"
               >
                 <Plus size={18} /> Add Prompt
+              </button>
+              <button onClick={aiCategorize} disabled={aiRunning} className="px-4 py-2.5 rounded-xl border border-violet-500 text-sm text-white disabled:opacity-50">
+                {aiRunning ? 'AI kaam kar raha hai…' : `AI se category do (${categoryCounts.Uncategorized || 0})`}
               </button>
             </div>
 

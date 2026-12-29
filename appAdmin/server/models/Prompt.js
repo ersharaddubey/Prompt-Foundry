@@ -35,6 +35,7 @@ const promptSchema = new mongoose.Schema(
       default: 0,
     },
     tags: [String],
+    aiCategorizedAt: { type: Date, default: null },
     isFeatured: {
       type: Boolean,
       default: false,
