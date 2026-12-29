@@ -26,6 +26,8 @@ import {
   removeTeamMember,
   transferAdmin,
   loadProgress,
+  claimDailyBonus,
+  shareRecover,
 } from '../utils/doorProgress';
 import { referralLink, PLAY_URL } from '../utils/referral';
 import { shareText } from '../utils/share';
@@ -80,9 +82,12 @@ export default function TeamHubScreen() {
 
   const team = (teams || []).find((t) => t.isActive) || null;
   const hasSquad = (teams || []).length > 0;
-  const opened = progress?.openedCount ?? 0;
+  const opened = progress?.totalCompleted ?? progress?.opened ?? progress?.openedCount ?? 0;
   const streak = progress?.streak ?? 0;
-  const freezes = progress?.freezes ?? 0;
+  const freezes = progress?.freezeTokens ?? progress?.freezes ?? 0;
+  const bonusAvailable = !!progress?.bonusAvailable;
+  const canShareRecover = !!progress?.canShareRecover;
+  const recoverableDays = progress?.recoverableDays ?? 0;
   const memberCount = (team?.members || []).length;
   const name = user?.name || 'Player';
 
@@ -208,7 +213,7 @@ export default function TeamHubScreen() {
                   <Text style={styles.codeValue}>{team.code}</Text>
                 </View>
                 <View style={styles.statsRow}>
-                  <View style={styles.stat}><Text style={styles.statNum}>{opened}</Text><Text style={styles.statLabel}>Progress</Text></View>
+                  <View style={styles.stat}><Text style={styles.statNum}>{opened}</Text><Text style={styles.statLabel}>Matches</Text></View>
                   <View style={styles.statDivider} />
                   <View style={styles.stat}><Text style={styles.statNum}>🔥 {streak}</Text><Text style={styles.statLabel}>Streak</Text></View>
                   <View style={styles.statDivider} />
@@ -231,6 +236,16 @@ export default function TeamHubScreen() {
                   <Ionicons name="play" size={18} color={COLORS.onPrimary} />
                   <Text style={styles.primaryText}>Play · Business Game</Text>
                 </TouchableOpacity>
+                {bonusAvailable && (
+                  <TouchableOpacity style={styles.secondaryBtn} disabled={busy} onPress={() => run(() => claimDailyBonus(), 'Daily bonus claimed · +1 freeze + 1h ad-free')} activeOpacity={0.9}>
+                    <Text style={styles.secondaryText}>Claim daily bonus (+1 freeze · 1h ad-free)</Text>
+                  </TouchableOpacity>
+                )}
+                {canShareRecover && (
+                  <TouchableOpacity style={styles.secondaryBtn} disabled={busy} onPress={() => run(() => shareRecover('whatsapp'), `Share recover · ${recoverableDays} day(s) pending`)} activeOpacity={0.9}>
+                    <Text style={styles.secondaryText}>Share to recover ({recoverableDays} day pending)</Text>
+                  </TouchableOpacity>
+                )}
                 <TouchableOpacity style={[styles.secondaryBtn, { flexDirection: 'row', justifyContent: 'center', gap: 8 }]} onPress={shareInvite} activeOpacity={0.9}>
                   <Ionicons name="share-social-outline" size={18} color={COLORS.primary} />
                   <Text style={styles.secondaryText}>Invite friends</Text>
