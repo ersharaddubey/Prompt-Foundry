@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { COLORS } from '../constants/config';
+import AdSlot from '../components/AdSlot';
 
 const SECTIONS = [
   ["Our story", "Having a good idea and turning it into an AI image are two different things. It is often hard to know what to write in a prompt. That is why Prompt Foundry exists: browse ready prompts, write your own, generate images and share them with the community."],
@@ -40,6 +41,7 @@ export default function AboutScreen() {
           </View>
         ))}
         <Text style={s.version}>Version {Constants.expoConfig?.version}</Text>
+        <AdSlot />
       </ScrollView>
     </View>
   );

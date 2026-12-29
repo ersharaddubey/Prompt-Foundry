@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { COLORS, GLASS } from '../constants/config';
 import { GAME_THEMES, SQUADS_PER_THEME, isUnlocked, loadGameTheme, saveGameTheme } from '../constants/gameThemes';
 import { loadThemeProgress, reportGroupActivity } from '../utils/doorProgress';
+import AdSlot from '../components/AdSlot';
 
 export default function ThemesScreen() {
   const router = useRouter();
@@ -49,6 +50,7 @@ export default function ThemesScreen() {
           </TouchableOpacity>
         );
       })}
+      <AdSlot />
     </ScrollView>
   );
 }

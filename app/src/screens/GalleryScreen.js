@@ -10,6 +10,7 @@ import { getCached, setCached, userKey } from '../utils/cache';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
 import { shareText } from '../utils/share';
+import AdSlot from '../components/AdSlot';
 
 export default function GalleryScreen() {
   const router = useRouter();
@@ -70,6 +71,7 @@ export default function GalleryScreen() {
       </View>
       {loading ? <ActivityIndicator color={COLORS.primary} style={{ marginTop: 36 }} /> : (
         <FlatList
+          ListFooterComponent={<AdSlot />}
           data={items}
           keyExtractor={(item) => String(item._id)}
           numColumns={2}

@@ -16,6 +16,7 @@ import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
 import { RARITY_COLOR } from '../constants/hiddenSide';
 import { loadHiddenSide, checkInHiddenSide } from '../utils/hiddenSide';
+import AdSlot from '../components/AdSlot';
 
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -175,6 +176,7 @@ export default function HiddenSideScreen() {
             <Text style={styles.ruleLine}>• Away the whole week (Mon–Sun) → level −1 (minimum 1)</Text>
             <Text style={styles.ruleLine}>• Your identity is fixed; the level makes the card feel more powerful</Text>
           </View>
+          <AdSlot />
         </ScrollView>
       )}
     </View>

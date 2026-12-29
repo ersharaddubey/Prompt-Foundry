@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../constants/config';
+import AdSlot from '../components/AdSlot';
 
 const EMAIL = 'Ersharaddubey@gmail.com';
 const PHONE = '+91 89220 96699';
@@ -51,6 +52,7 @@ export default function HelpScreen() {
             <Text style={s.body}>{a}</Text>
           </View>
         ))}
+        <AdSlot />
       </ScrollView>
     </View>
   );

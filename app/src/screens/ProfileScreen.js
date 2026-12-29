@@ -18,6 +18,7 @@ import { referralLink, PLAY_URL } from '../utils/referral';
 import { shareText } from '../utils/share';
 import { adFreeMsLeft } from '../utils/adFree';
 import { loadHiddenSide } from '../utils/hiddenSide';
+import AdSlot from '../components/AdSlot';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -453,6 +454,7 @@ export default function ProfileScreen() {
       <TouchableOpacity onPress={() => Linking.openURL(`${SHORT_BASE}/privacy.html`)} style={{ padding: 14, alignItems: 'center' }}>
           <Text style={{ color: '#98A1AB', textDecorationLine: 'underline' }}>Privacy Policy</Text>
         </TouchableOpacity>
+        <AdSlot />
       </ScrollView>
 
       <Modal visible={avatarOpen} animationType="slide" transparent onRequestClose={() => setAvatarOpen(false)}>

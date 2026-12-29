@@ -16,6 +16,7 @@ import Avatar from '../components/Avatar';
 import StoryViewer from '../components/StoryViewer';
 import { compressForUpload } from '../utils/imageCompress';
 import { thumb } from '../utils/thumb';
+import AdSlot from '../components/AdSlot';
 
 export default function StoriesScreen() {
   const router = useRouter();
@@ -306,6 +307,7 @@ export default function StoriesScreen() {
                 : <Text style={styles.primaryText}>{picked.length > 1 ? `Share Story (${picked.length} photos)` : 'Share Story'}</Text>}
             </TouchableOpacity>
           </View>
+          <AdSlot />
         </ScrollView>
       )}
 

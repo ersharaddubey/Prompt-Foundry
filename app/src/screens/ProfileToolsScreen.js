@@ -9,6 +9,7 @@ import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
 import { thumb } from '../utils/thumb';
+import AdSlot from '../components/AdSlot';
 
 export default function ProfileToolsScreen() {
   const { section = 'stats' } = useLocalSearchParams();
@@ -69,6 +70,7 @@ export default function ProfileToolsScreen() {
 
       {section === 'recent' ? (
         <FlatList
+          ListFooterComponent={<AdSlot />}
           data={recent}
           keyExtractor={(item) => String(item._id)}
           contentContainerStyle={{ padding: 16, paddingBottom: 40, flexGrow: 1 }}

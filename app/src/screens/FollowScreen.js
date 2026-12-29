@@ -8,6 +8,7 @@ import api from '../api/client';
 import { getCached, setCached, userKey } from '../utils/cache';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
+import AdSlot from '../components/AdSlot';
 
 const EMPTY = { counts: { followers: 0, following: 0 }, followers: [], following: [], blocked: [] };
 const TAB_KEYS = ['followers', 'following', 'find'];
@@ -269,7 +270,7 @@ export default function FollowScreen() {
         onEndReached={() => { if (tab === 'find' && query.length < 3 && all.page && all.hasMore) loadUsers(all.page + 1); }}
         ListHeaderComponent={header}
         ListEmptyComponent={<Text style={s.empty}>{shownEmpty}</Text>}
-        ListFooterComponent={footer}
+        ListFooterComponent={<>{footer}<AdSlot /></>}
       />
     </View>
   );

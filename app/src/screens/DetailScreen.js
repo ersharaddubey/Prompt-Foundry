@@ -11,6 +11,7 @@ import { getCached, setCached } from '../utils/cache';
 import { COLORS } from '../constants/config';
 import { useAuth } from '../context/AuthContext';
 import { thumb } from '../utils/thumb';
+import AdSlot from '../components/AdSlot';
 
 const { width } = Dimensions.get('window');
 
@@ -212,6 +213,7 @@ export default function DetailScreen() {
             </>
           )}
         </View>
+        <AdSlot />
       </ScrollView>
     </View>
   );

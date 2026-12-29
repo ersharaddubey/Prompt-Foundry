@@ -9,6 +9,7 @@ import { getCached, setCached, userKey } from '../utils/cache';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
 import { routeForScreen } from '../utils/pushNotifications';
+import AdSlot from '../components/AdSlot';
 
 function timeAgo(date) {
   const s = Math.max(1, Math.floor((Date.now() - new Date(date).getTime()) / 1000));
@@ -79,6 +80,7 @@ export default function NotificationsScreen() {
         <ActivityIndicator color={COLORS.primary} style={{ marginTop: 40 }} />
       ) : (
         <FlatList
+          ListFooterComponent={<AdSlot />}
           data={items}
           keyExtractor={(n) => String(n._id)}
           contentContainerStyle={{ paddingBottom: bottomPad, flexGrow: 1 }}
