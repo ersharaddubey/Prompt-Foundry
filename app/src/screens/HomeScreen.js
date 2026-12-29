@@ -556,7 +556,7 @@ const styles = StyleSheet.create({
     marginBottom: GAP,
   },
   cardImg: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     width: '100%',
     height: '100%',
     backgroundColor: COLORS.cardStrong,
