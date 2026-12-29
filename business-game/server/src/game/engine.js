@@ -265,6 +265,7 @@ export function buy(s, userId, tileId) {
   if (me.cash < (tile.price||0)) throw new Error("No cash");
   me.cash -= tile.price||0;
   tile.ownerId = me.userId;
+  note(s, me.userId, null, tile.price||0, tile.name + " khareeda");
   me.properties = [...(me.properties||[]), tile.id];
   clearDecisionWindow(s);
   return finishTurn(s, userId);
@@ -393,6 +394,11 @@ export function repayLoan(s,userId,amount) {
   return s;
 }
 
+// Board ke beech dikhne wala hisaab. from/to null matlab bank.
+function note(s, from, to, amount, what) {
+  s.ledger = [...(s.ledger || []), { n: (s.ledger?.at(-1)?.n || 0) + 1, from: from ? String(from) : null, to: to ? String(to) : null, amount, what }].slice(-10);
+}
+
 export function settleDebt(s,userId) {
   const me = s.players.find(p => String(p.userId) === String(userId));
   if (!me?.pendingDebt) throw new Error("No debt");
@@ -400,6 +406,8 @@ export function settleDebt(s,userId) {
   me.cash -= me.pendingDebt.amount;
   const owner = s.players.find(p => String(p.userId) === String(me.pendingDebt.to));
   if (owner) owner.cash += me.pendingDebt.amount;
+  const debtTile = s.tiles.find(t => t.id === me.pendingDebt.tileId);
+  note(s, me.userId, owner?.userId, me.pendingDebt.amount, [debtTile?.name, me.pendingDebt.reason].filter(Boolean).join(" "));
   me.pendingDebt = null;
   // Paying ends the turn.
   if (me.hasRolled) finishTurn(s, userId);
@@ -468,7 +476,9 @@ export function closeAuction(s,userId) {
   const tile = s.tiles.find(t => t.id === tileId);
   const winner = s.players.find(p => String(p.userId) === String(highBidder) && !p.bankrupt);
   if (winner && tile && !tile.ownerId && winner.cash >= highBid) {
-    winner.cash -= highBid - (use(winner, "auction") ? Math.floor(highBid * 0.1) : 0);
+    const paid = highBid - (use(winner, "auction") ? Math.floor(highBid * 0.1) : 0);
+    winner.cash -= paid;
+    note(s, winner.userId, null, paid, tile.name + " auction me khareeda");
     tile.ownerId = winner.userId;
     winner.properties = [...(winner.properties||[]), tile.id];
   }
@@ -525,6 +535,8 @@ export function respondTrade(s,userId,tradeId,accept) {
     move(trade.requestTileIds, to, from);
     from.cash += trade.requestCash - trade.offerCash;
     to.cash += trade.offerCash - trade.requestCash;
+    const net = trade.offerCash - trade.requestCash;
+    if (net) note(s, net > 0 ? from.userId : to.userId, net > 0 ? to.userId : from.userId, Math.abs(net), "trade");
   }
   trade.status = accept ? "accepted" : "declined";
   return s;

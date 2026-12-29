@@ -278,3 +278,14 @@
 .in-app .mobile-action-bar { display: none !important; }
 /* Beech ka content 50% me; left aur right 25% app ke ads ke liye */
 .in-app .app-shell.in-game .board-center { padding-left: 25% !important; padding-right: 25% !important; }
+
+.header-menu-dropdown .menu-close { text-align: right; color: #ffd77d; }
+.hisaab { width: 100%; margin-top: 6px; font-size: 11px; line-height: 1.35; text-align: left; }
+.hisaab-players, .hisaab-mine { display: flex; gap: 4px; overflow-x: auto; align-items: center; white-space: nowrap; }
+.hisaab .player-row { display: flex; gap: 4px; margin: 0; padding: 2px 6px; border-radius: 8px; background: #10223b; color: #f4f6fb; }
+.hisaab .player-row small { color: #ffd77d; font-size: 11px; }
+.hisaab ul { list-style: none; margin: 4px 0; padding: 4px 6px; border-radius: 8px; background: #10223b; color: #f4f6fb; }
+.hisaab-mine button { width: auto; margin: 0; padding: 2px 8px; font-size: 11px; border-radius: 8px; background: #1a314d; color: #f4f6fb; }
+.in-app .app-shell.in-game .center-cards-row { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); width: 100%; max-width: none; }
+.in-app .app-shell.in-game .center-logo-block { width: 100%; max-width: none; }
+.in-app .compact-actions > button:last-child { display: none; }

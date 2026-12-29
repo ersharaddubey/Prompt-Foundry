@@ -295,8 +295,8 @@ export default function BusinessGameScreen() {
                 </TouchableOpacity>
               </View>
               {['left', 'right'].map((side) => (
-                <View key={side} style={[styles.zoneAd, { [side]: 0 }]}>
-                  <AdBanner {...AD} format="card" closeable={false} refreshSeconds={60} visible={focused && zone.open} />
+                <View key={side} style={[styles.zoneAd, { [side]: 0 }, zone.menu && styles.hidden]}>
+                  <AdBanner {...AD} format="card" closeable={false} refreshSeconds={60} visible={focused && zone.open && !zone.menu} />
                 </View>
               ))}
             </View>
