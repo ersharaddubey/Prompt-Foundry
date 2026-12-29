@@ -8,9 +8,11 @@ import { escapeRegex } from '../lib/regex.js';
 import { shuffleIds } from '../lib/shuffle.js';
 import { protect } from '../middleware/auth.js';
 import { adminGuard } from '../middleware/adminOnly.js';
+import { rateLimit } from '../middleware/rateLimit.js';
 import { categorizeBatch, aiEnabled } from '../lib/whatsapp-import/moderate.js';
 
 const router = express.Router();
+const aiLimit = rateLimit({ name: 'admin-ai', max: 600, windowMs: 60 * 60 * 1000 });
 
 const storage = multer.memoryStorage();
 const upload = multer({
@@ -238,7 +240,7 @@ router.delete('/:id', adminGuard, async (req, res) => {
 });
 
 // AI category: ek call = chhota batch, UI loop me bulata hai.
-router.post('/ai-categorize', adminGuard, async (req, res) => {
+router.post('/ai-categorize', aiLimit, adminGuard, async (req, res) => {
   try {
     if (!aiEnabled()) return res.status(400).json({ message: 'ANTHROPIC_API_KEY set nahi hai' });
     // Pehli call: jo pichli baar Uncategorized reh gaye unhe dobara try karo.

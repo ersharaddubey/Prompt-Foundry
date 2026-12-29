@@ -4,12 +4,14 @@ import ImportedPrompt from '../models/ImportedPrompt.js';
 import ImportChannel from '../models/ImportChannel.js';
 import Prompt from '../models/Prompt.js';
 import { adminGuard, cronOrAdmin } from '../middleware/adminOnly.js';
+import { rateLimit } from '../middleware/rateLimit.js';
 import { fetchChannelPosts, normalizeChannelUrl } from '../lib/whatsapp-import/apify.js';
 import { importPosts, deleteImage, createMainPrompt, removeMainPrompt } from '../lib/whatsapp-import/store.js';
 import { moderateBatch, resetAttempts, aiEnabled } from '../lib/whatsapp-import/moderate.js';
 import { periodSince, runChannelImport, recordChannelError } from '../lib/whatsapp-import/runner.js';
 
 const router = express.Router();
+const aiLimit = rateLimit({ name: 'admin-ai', max: 600, windowMs: 60 * 60 * 1000 });
 export const cronRouter = express.Router();
 
 const STATUSES = ['pending', 'published', 'rejected'];
@@ -31,7 +33,7 @@ async function applyStatus(doc, status) {
 }
 
 // ---------- Prompts review ----------
-router.get('/prompts', adminGuard, async (req, res) => {
+router.get('/prompts', rateLimit({ name: 'admin-review', max: 600, windowMs: 10 * 60 * 1000 }), adminGuard, async (req, res) => {
   try {
     const status = req.query.status || 'published';
     const page = Math.max(parseInt(req.query.page) || 1, 1);
@@ -48,7 +50,7 @@ router.get('/prompts', adminGuard, async (req, res) => {
 });
 
 // Ek call = chhota batch (Vercel time limit). Admin UI loop me bulata hai.
-router.post('/ai-filter', adminGuard, async (req, res) => {
+router.post('/ai-filter', aiLimit, adminGuard, async (req, res) => {
   try {
     if (!aiEnabled()) return res.status(400).json({ message: 'ANTHROPIC_API_KEY set nahi hai' });
     if (req.body?.retry) await resetAttempts();

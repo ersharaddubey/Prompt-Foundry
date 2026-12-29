@@ -15,7 +15,7 @@ export const aiEnabled = () => Boolean(process.env.ANTHROPIC_API_KEY);
 // ImageKit se chhoti image mangao (sasta aur tez).
 function smallImage(url) {
   const u = new URL(url);
-  if (u.hostname.endsWith('imagekit.io')) u.searchParams.set('tr', 'w-768');
+  if (u.hostname === 'ik.imagekit.io') u.searchParams.set('tr', 'w-768');
   return u.toString();
 }
 
