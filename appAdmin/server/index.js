@@ -28,6 +28,10 @@ import waImportRoutes, { cronRouter as waImportCronRoutes } from './routes/waImp
 import { seedCronRouter } from './routes/seedCommunity.js';
 import stylesRoutes from './routes/styles.js';
 import adConfigRoutes from './routes/adConfig.js';
+import { floodGuard } from './middleware/flood.js';
+import { isAdminUser } from './middleware/adminOnly.js';
+import { clearCache } from './lib/cache.js';
+import { LOGIN_ERROR } from './lib/messages.js';
 
 const app = express();
 const PORT = process.env.PORT || 5001;
@@ -89,6 +93,7 @@ async function ensureTestUser() {
 // Set CORS_ORIGINS (comma separated, e.g. your admin panel URL) to restrict browsers; the mobile app sends no Origin.
 const corsOrigins = String(process.env.CORS_ORIGINS || '').split(',').map((x) => x.trim()).filter(Boolean);
 app.use(cors(corsOrigins.length ? { origin: corsOrigins } : undefined));
+app.use(floodGuard);
 app.use(express.json({ limit: '15mb' }));
 app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 
@@ -99,8 +104,14 @@ app.use(async (req, res, next) => {
     next();
   } catch (err) {
     console.error('DB error:', err);
-    res.status(500).json({ message: 'Database connection failed' });
+    res.status(500).json({ message: req.path === '/api/auth/login' ? LOGIN_ERROR : 'Database connection failed' });
   }
+});
+
+// Admin ke badlav ke baad cache turant saaf.
+app.use((req, res, next) => {
+  if (req.method !== 'GET') res.on('finish', () => { if (res.statusCode < 400 && isAdminUser(req.user)) clearCache(); });
+  next();
 });
 
 app.use('/api/auth', authRoutes);

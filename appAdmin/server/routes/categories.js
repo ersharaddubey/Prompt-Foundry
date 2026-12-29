@@ -3,13 +3,16 @@ import Category from '../models/Category.js';
 import Prompt from '../models/Prompt.js';
 import { escapeRegex } from '../lib/regex.js';
 import { adminGuard } from '../middleware/adminOnly.js';
+import { cached } from '../lib/cache.js';
+import { wantsFresh } from '../lib/fresh.js';
 
 const router = express.Router();
 
 // Get all active categories (public)
 router.get('/', async (req, res) => {
   try {
-    const categories = await Category.find({ isActive: true }).sort({ order: 1, name: 1 });
+    const load = () => Category.find({ isActive: true }).sort({ order: 1, name: 1 });
+    const categories = wantsFresh(req) ? await load() : await cached('categories', 30 * 1000, () => load().exec());
     res.set('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=600');
     res.json(categories);
   } catch (error) {

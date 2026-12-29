@@ -10,6 +10,8 @@ import { protect } from '../middleware/auth.js';
 import { adminGuard } from '../middleware/adminOnly.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 import { categorizeBatch, aiEnabled } from '../lib/whatsapp-import/moderate.js';
+import { cached } from '../lib/cache.js';
+import { wantsFresh } from '../lib/fresh.js';
 
 const router = express.Router();
 const aiLimit = rateLimit({ name: 'admin-ai', max: 600, windowMs: 60 * 60 * 1000 });
@@ -77,71 +79,53 @@ router.get('/category-counts', async (req, res) => {
 });
 
 // Get all prompts
+const CACHE_MS = 30 * 1000;
+const categoryKey = (v) => String(v ?? '').trim().toLowerCase();
+const loadCatalog = async () => (await Prompt.find({})).map((p) => p.toJSON());
+const time = (p) => new Date(p.createdAt || 0).getTime();
+const SORTS = {
+  latest: (a, b) => time(b) - time(a),
+  popular: (a, b) => (b.uses || 0) - (a.uses || 0) || (b.likes || 0) - (a.likes || 0) || time(b) - time(a),
+  featured: (a, b) => Number(b.isFeatured) - Number(a.isFeatured) || time(b) - time(a),
+};
+
 router.get('/', async (req, res) => {
   try {
     const { category, search, page = 1, limit = 24, sort = 'latest', seed = '' } = req.query;
-    const query = {};
-    const sortOrder = sort === 'popular'
-      ? { uses: -1, likes: -1, createdAt: -1 }
-      : sort === 'featured'
-        ? { isFeatured: -1, createdAt: -1 }
-        : { createdAt: -1 };
+    const size = Math.min(Math.max(parseInt(limit) || 24, 1), 100);
+    const current = Math.max(parseInt(page) || 1, 1);
+    const skip = (current - 1) * size;
+
+    // Poori list ek hi baar DB se; filter, sort aur page memory me.
+    let list = wantsFresh(req) ? await loadCatalog() : await cached('prompts', CACHE_MS, loadCatalog);
 
     if (category === '__uncategorized__') {
-      query.$expr = {
-        $in: [
-          { $toLower: { $trim: { input: { $ifNull: ['$category', ''] } } } },
-          ['', 'uncategorized'],
-        ],
-      };
+      list = list.filter((p) => ['', 'uncategorized'].includes(categoryKey(p.category)));
     } else if (category && category !== 'All' && category !== 'All Prompts') {
-      query.$expr = {
-        $eq: [
-          { $toLower: { $trim: { input: { $ifNull: ['$category', ''] } } } },
-          String(category).trim().toLowerCase(),
-        ],
-      };
+      list = list.filter((p) => categoryKey(p.category) === categoryKey(category));
     }
 
     if (search) {
-      const term = escapeRegex(search);
-      const searchConditions = [
-        { title: { $regex: term, $options: 'i' } },
-        { promptText: { $regex: term, $options: 'i' } },
-        { tags: { $regex: term, $options: 'i' } },
-      ];
-      if (query.$or) {
-        query.$and = [{ $or: query.$or }, { $or: searchConditions }];
-        delete query.$or;
-      } else {
-        query.$or = searchConditions;
-      }
+      const term = new RegExp(escapeRegex(search), 'i');
+      list = list.filter((p) => term.test(p.title || '') || term.test(p.promptText || '') || (p.tags || []).some((t) => term.test(t)));
     }
 
-    const skip = (parseInt(page) - 1) * parseInt(limit);
     let prompts;
     if (sort === 'random') {
-      const all = await Prompt.find(query).select('_id').lean();
-      const ids = shuffleIds(all.map((x) => String(x._id)), String(seed).slice(0, 32))
-        .slice(skip, skip + parseInt(limit));
-      const found = await Prompt.find({ _id: { $in: ids } });
-      const byId = new Map(found.map((x) => [String(x._id), x]));
-      prompts = ids.map((id) => byId.get(id)).filter(Boolean);
+      const byId = new Map(list.map((p) => [String(p._id), p]));
+      prompts = shuffleIds([...byId.keys()], String(seed).slice(0, 32)).slice(skip, skip + size).map((id) => byId.get(id));
     } else {
-      prompts = await Prompt.find(query)
-        .sort(sortOrder)
-        .skip(skip)
-        .limit(parseInt(limit));
+      prompts = [...list].sort(SORTS[sort] || SORTS.latest).slice(skip, skip + size);
     }
-    const total = await Prompt.countDocuments(query);
+    const total = list.length;
 
     // Vercel CDN: 60s fresh, fir purana turant dekar background me update.
     res.set('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=600');
     res.json({
       prompts,
       total,
-      page: parseInt(page),
-      pages: Math.ceil(total / parseInt(limit)),
+      page: current,
+      pages: Math.ceil(total / size),
     });
   } catch (error) {
     res.status(500).json({ message: 'Something went wrong. Please try again.' });

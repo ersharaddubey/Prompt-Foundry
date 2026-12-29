@@ -45,7 +45,9 @@ export default function LoginScreen() {
       Sentry.captureException(err);
       Alert.alert(
         mode === 'register' ? 'Registration failed' : 'Login failed',
-        err.response?.data?.message || err.message || 'Please try again.'
+        mode === 'register'
+          ? err.response?.data?.message || err.message || 'Please try again.'
+          : 'Login failed. Please check your details and try again.'
       );
     } finally {
       setLoading(false);

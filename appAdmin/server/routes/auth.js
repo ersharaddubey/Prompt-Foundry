@@ -10,13 +10,14 @@ import { rateLimit } from '../middleware/rateLimit.js';
 import { isValidAvatar } from '../lib/avatars.js';
 import { trackActivity } from '../lib/activity.js';
 import { rewardReferrer } from '../lib/referral.js';
+import { LOGIN_ERROR } from '../lib/messages.js';
 
 const router = express.Router();
 
 const MINUTE = 60 * 1000;
 const loginLimits = [
-  rateLimit({ name: 'login-ip', max: 50, windowMs: 15 * MINUTE }),
-  rateLimit({ name: 'login-account', max: 10, windowMs: 15 * MINUTE, key: (req) => `${req.ip}:${String(req.body?.email || '').trim().toLowerCase()}` }),
+  rateLimit({ name: 'login-ip', max: 50, windowMs: 15 * MINUTE, message: LOGIN_ERROR }),
+  rateLimit({ name: 'login-account', max: 10, windowMs: 15 * MINUTE, message: LOGIN_ERROR, key: (req) => `${req.ip}:${String(req.body?.email || '').trim().toLowerCase()}` }),
 ];
 const registerLimit = rateLimit({ name: 'register', max: 10, windowMs: 60 * MINUTE });
 const emailKey = (req) => `${req.ip}:${String(req.body?.email || '').trim().toLowerCase()}`;
@@ -109,11 +110,11 @@ router.post('/login', loginLimits, async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    if (!areStrings(email, password)) return res.status(400).json({ message: 'Please fill all fields' });
+    if (!areStrings(email, password)) return res.status(400).json({ message: LOGIN_ERROR });
 
     const user = await User.findOne({ email });
     if (user && (await user.comparePassword(password))) {
-      if (user.isBlocked) return res.status(403).json({ message: 'Your account has been blocked.' });
+      if (user.isBlocked) return res.status(403).json({ message: LOGIN_ERROR });
       await ensureProfileId(user);
       res.json({
         _id: user._id,
@@ -127,10 +128,11 @@ router.post('/login', loginLimits, async (req, res) => {
         token: generateToken(user._id),
       });
     } else {
-      res.status(401).json({ message: 'Invalid email or password' });
+      res.status(401).json({ message: LOGIN_ERROR });
     }
   } catch (error) {
-    res.status(500).json({ message: 'Something went wrong. Please try again.' });
+    console.error('Login failed:', error.message);
+    res.status(500).json({ message: LOGIN_ERROR });
   }
 });
 
