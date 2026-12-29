@@ -100,25 +100,26 @@ export async function sendExpoPush(tokens, { title, body, data = {} }) {
             error = ticketError;
           }
 
-          // Disable tokens that Expo/FCM reports as unusable.
-          // This prevents old/broken devices from breaking future broadcasts.
-          try {
-            await DevicePushToken.findOneAndUpdate(
-              { token },
-              {
-                $set: {
-                  active: false,
-                  lastSeenAt: new Date(),
-                },
-              }
-            );
+          // Only a removed app/device disables a token; other errors (e.g. credentials) keep it.
+          if (ticket.details?.error === 'DeviceNotRegistered') {
+            try {
+              await DevicePushToken.findOneAndUpdate(
+                { token },
+                {
+                  $set: {
+                    active: false,
+                    lastSeenAt: new Date(),
+                  },
+                }
+              );
 
-            await User.updateMany(
-              { pushTokens: token },
-              { $pull: { pushTokens: token } }
-            );
-          } catch (cleanupError) {
-            console.error('Failed to deactivate bad push token:', cleanupError);
+              await User.updateMany(
+                { pushTokens: token },
+                { $pull: { pushTokens: token } }
+              );
+            } catch (cleanupError) {
+              console.error('Failed to deactivate bad push token:', cleanupError);
+            }
           }
 
           console.warn('Push ticket error:', {

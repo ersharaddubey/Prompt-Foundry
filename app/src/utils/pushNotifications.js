@@ -68,6 +68,7 @@ const ROUTES = {
   'team-hub': '/team-hub',
   doors: '/doors',
   'daily-game': '/daily-game',
+  broadcast: '/notifications',
 };
 
 export function routeForScreen(screen) {
