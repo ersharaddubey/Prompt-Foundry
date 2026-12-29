@@ -5,7 +5,7 @@ services:
     name: city-empire
     runtime: node
     plan: free
-    buildCommand: npm install --prefix business-game && npm run build --prefix business-game && npm install --prefix appAdmin/server
+    buildCommand: npm ci --prefix business-game && npm run build --prefix business-game && npm ci --prefix appAdmin/server
     startCommand: npm start --prefix business-game
     healthCheckPath: /api/health
     envVars:
