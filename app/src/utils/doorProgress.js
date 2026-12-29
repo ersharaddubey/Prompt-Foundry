@@ -177,10 +177,19 @@ export async function transferAdmin(userId) {
   }
 }
 
+export async function recordMatchPlayed() {
+  try {
+    const { data } = await api.post('/blue-tick/match-played');
+    return data;
+  } catch (e) {
+    apiError(e, 'Could not record match');
+  }
+}
+
 export function milestoneLabel(n) {
-  if (n === 10) return 'First 10 doors · +1h ad-free';
-  if (n === 25) return 'Quarter way · +2h ad-free';
-  if (n === 50) return 'Halfway · +6h ad-free';
-  if (n === 100) return 'Blue tick unlocked · +24h ad-free';
+  if (n === 10) return '10 team matches · +1h ad-free';
+  if (n === 25) return '25 team matches · +2h ad-free';
+  if (n === 50) return '50 team matches · +6h ad-free';
+  if (n === 100) return '100 team matches · badge + 24h ad-free';
   return `Milestone ${n}`;
 }

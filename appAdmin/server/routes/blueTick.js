@@ -753,6 +753,65 @@ router.post('/bonus', protect, rateLimit({ name: 'blue-tick-bonus', max: 10, win
   res.json(serializeSolo(p, { bonusAvailable: false, bonusReward: { freeze: 1, adFreeHours: 1 } }));
 }));
 
+
+// Business Game team/solo: ek match complete → streak, milestones, lastAt (idle penalty ke liye)
+router.post('/match-played', protect, rateLimit({ name: 'blue-tick-match', max: 40, windowMs: 60 * 60 * 1000, key: (req) => String(req.user?._id) }), wrap(async (req, res) => {
+  const uid = req.user._id;
+  const team = await findUserTeam(uid);
+  const today = dayKey();
+
+  if (team) {
+    await getTeamProgress(team);
+    // Same calendar day pe sirf ek baar streak/match count (anti-spam)
+    if (team.lastCompleteDay === today) {
+      return res.json(serializeTeam(team, uid, { alreadyCountedToday: true }));
+    }
+    team.totalCompleted = (team.totalCompleted || 0) + 1;
+    team.opened = Math.min(100, (team.opened || 0) + 1);
+    if (team.opened >= 100) team.opened = 0;
+    team.lastAt = new Date();
+    team.softWarnedAt = null;
+    updateStreak(team);
+
+    const milestoneJustHit = detectMilestone(team.totalCompleted, team.milestonesClaimed);
+    if (milestoneJustHit) {
+      team.milestonesClaimed = [...(team.milestonesClaimed || []), milestoneJustHit];
+    }
+    await team.save();
+
+    let adFreeHoursGranted = null;
+    if (milestoneJustHit && MILESTONE_ADFREE_HOURS[milestoneJustHit]) {
+      adFreeHoursGranted = MILESTONE_ADFREE_HOURS[milestoneJustHit];
+      await Promise.all(memberIds(team).map((id) => addAdFreeHours(id, adFreeHoursGranted).catch(() => {})));
+    }
+    return res.json(serializeTeam(team, uid, { milestoneJustHit, adFreeHoursGranted, matchCounted: true }));
+  }
+
+  const p = await getSoloProgress(uid);
+  if (p.lastCompleteDay === today) {
+    return res.json(serializeSolo(p, { alreadyCountedToday: true }));
+  }
+  p.totalCompleted = (p.totalCompleted || 0) + 1;
+  p.opened = Math.min(100, (p.opened || 0) + 1);
+  if (p.opened >= 100) p.opened = 0;
+  p.lastAt = new Date();
+  p.softWarnedAt = null;
+  updateStreak(p);
+
+  const milestoneJustHit = detectMilestone(p.totalCompleted, p.milestonesClaimed);
+  if (milestoneJustHit) {
+    p.milestonesClaimed = [...(p.milestonesClaimed || []), milestoneJustHit];
+  }
+  await p.save();
+
+  let adFreeHoursGranted = null;
+  if (milestoneJustHit && MILESTONE_ADFREE_HOURS[milestoneJustHit]) {
+    adFreeHoursGranted = MILESTONE_ADFREE_HOURS[milestoneJustHit];
+    await addAdFreeHours(uid, adFreeHoursGranted).catch((e) => console.error('Milestone ad-free failed:', e.message));
+  }
+  res.json(serializeSolo(p, { milestoneJustHit, adFreeHoursGranted, matchCounted: true }));
+}));
+
 router.post('/reset', protect, rateLimit({ name: 'blue-tick-reset', max: 5, windowMs: 60 * 60 * 1000, key: (req) => String(req.user?._id) }), wrap(async (req, res) => {
   const uid = req.user._id;
   const teams = await DoorTeam.find({ 'members.user': uid });

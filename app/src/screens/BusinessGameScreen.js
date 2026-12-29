@@ -24,6 +24,11 @@ import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
 import { BUSINESS_GAME_URL, BUSINESS_GAME_API_URL } from '../constants/businessGame';
 import GAME_HTML from '../game/gameHtml';
+import { getTeamRules } from '../constants/teamRules';
+import { CHALLENGE_LANGUAGES, useChallengeLang } from '../utils/challengeLang';
+import { recordMatchPlayed, claimDailyBonus } from '../utils/doorProgress';
+import { getCached, setCached } from '../utils/cache';
+import { ScrollView } from 'react-native';
 
 const AD = { appId: 'c7097c9d-160e-4926-9988-25e9e9338733', apiBase: 'https://api.crossindie.com', category: 'mobile_app' };
 
@@ -95,13 +100,35 @@ export default function BusinessGameScreen() {
   const [focused, setFocused] = useState(true);
   const [zone, setZone] = useState(null);
   const [screen, setScreen] = useState({ inGame: false, turn: '', cash: '' });
+  const wasInGame = useRef(false);
+  const matchRecorded = useRef(false);
+  const { lang, choose: chooseLang } = useChallengeLang();
+  const rules = getTeamRules(lang);
+  const [rulesAccepted, setRulesAccepted] = useState(() => !!getCached('businessGameRulesRead'));
+  const acceptRules = () => {
+    setCached('businessGameRulesRead', true);
+    setRulesAccepted(true);
+  };
 
   const onGameMessage = useCallback((event) => {
     try {
       const msg = JSON.parse(event.nativeEvent.data);
       if (msg.type === 'share') Share.share({ message: String(msg.text) }).catch(() => {});
       if (msg.type === 'zone') setZone(msg);
-      if (msg.type === 'screen') setScreen({ inGame: !!msg.inGame, turn: String(msg.turn || ''), cash: String(msg.cash || '') });
+      if (msg.type === 'screen') {
+        const inGame = !!msg.inGame;
+        setScreen({ inGame, turn: String(msg.turn || ''), cash: String(msg.cash || '') });
+        // Match end: was in game, now lobby → record team Business Game progress (streak / milestones)
+        if (wasInGame.current && !inGame && !matchRecorded.current) {
+          matchRecorded.current = true;
+          recordMatchPlayed().catch(() => {});
+          claimDailyBonus().catch(() => {});
+        }
+        if (inGame) {
+          wasInGame.current = true;
+          matchRecorded.current = false;
+        }
+      }
     } catch (_) {
       /* not a game message */
     }
@@ -205,6 +232,37 @@ export default function BusinessGameScreen() {
   const openMenu = () => {
     webRef.current?.injectJavaScript("document.querySelector('.header-menu-btn')?.click(); true;");
   };
+
+  if (!rulesAccepted) {
+    return (
+      <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+        <View style={styles.rulesHeader}>
+          <TouchableOpacity onPress={() => router.back()} hitSlop={12} style={styles.iconBtn}>
+            <Ionicons name="chevron-back" size={22} color={COLORS.primary} />
+          </TouchableOpacity>
+          <Text style={styles.rulesTitle}>Business Game · Team Rules</Text>
+          <View style={{ width: 36 }} />
+        </View>
+        <ScrollView contentContainerStyle={styles.rulesScroll} showsVerticalScrollIndicator={false}>
+          <Text style={styles.rulesLead}>Game start se pehle saare rules padho. Squad play inhi rules pe chalta hai (Daily Game + Blue Tick style + Business Game).</Text>
+          <View style={styles.langRow}>
+            {CHALLENGE_LANGUAGES.map((l) => (
+              <TouchableOpacity key={l.code} style={[styles.langChip, lang === l.code && styles.langChipOn]} onPress={() => chooseLang(l.code)}>
+                <Text style={[styles.langChipText, lang === l.code && { color: COLORS.onPrimary }]}>{l.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          {(rules || []).map((r, i) => (
+            <Text key={i} style={styles.ruleLine}>{`${i + 1}. ${r}`}</Text>
+          ))}
+        </ScrollView>
+        <TouchableOpacity style={styles.startBtn} onPress={acceptRules} activeOpacity={0.9}>
+          <Ionicons name="checkmark-circle" size={20} color={COLORS.onPrimary} />
+          <Text style={styles.startBtnText}>Maine rules padh liye · Start Game</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]}>
@@ -458,5 +516,72 @@ const styles = StyleSheet.create({
   retryText: {
     color: COLORS.onPrimary,
     fontWeight: '700',
+  },
+  rulesHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  rulesTitle: {
+    color: COLORS.text,
+    fontWeight: '900',
+    fontSize: 16,
+  },
+  rulesScroll: {
+    paddingHorizontal: 16,
+    paddingBottom: 24,
+    gap: 10,
+  },
+  rulesLead: {
+    color: COLORS.muted,
+    fontSize: 13,
+    lineHeight: 20,
+    marginBottom: 4,
+  },
+  langRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 8,
+  },
+  langChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
+    backgroundColor: COLORS.cardStrong,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  langChipOn: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  langChipText: {
+    color: COLORS.muted,
+    fontWeight: '700',
+    fontSize: 12,
+  },
+  ruleLine: {
+    color: COLORS.text,
+    fontSize: 13,
+    lineHeight: 20,
+  },
+  startBtn: {
+    marginHorizontal: 16,
+    marginBottom: 12,
+    backgroundColor: COLORS.primary,
+    borderRadius: 14,
+    paddingVertical: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  startBtnText: {
+    color: COLORS.onPrimary,
+    fontWeight: '800',
+    fontSize: 15,
   },
 });
