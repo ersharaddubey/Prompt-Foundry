@@ -66,8 +66,6 @@ const ROUTES = {
   follow: '/follow',
   community: '/community',
   'team-hub': '/team-hub',
-  doors: '/doors',
-  'daily-game': '/daily-game',
   broadcast: '/notifications',
 };
 

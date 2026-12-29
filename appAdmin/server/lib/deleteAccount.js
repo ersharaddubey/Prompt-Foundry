@@ -5,12 +5,13 @@ import GenerationJob from '../models/GenerationJob.js';
 import Story from '../models/Story.js';
 import CommunityPost from '../models/CommunityPost.js';
 import DevicePushToken from '../models/DevicePushToken.js';
-import Challenge from '../models/Challenge.js';
 import { queueGameDeletion, flushGameDeletions } from './gameSync.js';
 import AiReport from '../models/AiReport.js';
 import PromoCode from '../models/PromoCode.js';
 import FriendRequest from '../models/FriendRequest.js';
 import Follow from '../models/Follow.js';
+import DoorProgress from '../models/DoorProgress.js';
+import DoorTeam from '../models/DoorTeam.js';
 
 function pathFromUrl(url) {
   try {
@@ -53,7 +54,7 @@ export async function deleteAccountData(userId) {
     DevicePushToken.deleteMany({ userId }),
     FriendRequest.deleteMany({ $or: [{ from: userId }, { to: userId }] }),
     Follow.deleteMany({ $or: [{ follower: userId }, { following: userId }] }),
-    Challenge.updateMany({ 'entries.user': userId }, { $pull: { entries: { user: userId } } }),
+    DoorProgress.deleteMany({ user: userId }),
     PromoCode.updateMany({ usedBy: userId }, { $pull: { usedBy: userId } }),
   ]);
   await queueGameDeletion(userId, user?.email);

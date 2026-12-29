@@ -139,7 +139,7 @@ export default function TeamHubScreen() {
     <View style={styles.card}>
       <View style={styles.sectionHead}>
         <Ionicons name="book-outline" size={18} color={COLORS.primary} />
-        <Text style={styles.sectionTitle}>Blue Tick + Team + Business Game rules</Text>
+        <Text style={styles.sectionTitle}>Team + Business Game rules</Text>
       </View>
       <View style={styles.langRow}>
         {CHALLENGE_LANGUAGES.map((l) => (
@@ -316,7 +316,7 @@ export default function TeamHubScreen() {
                 ) : (
                   <>
                     <TouchableOpacity style={styles.secondaryBtn} onPress={() => setShowRules((v) => !v)}>
-                      <Text style={styles.secondaryText}>{showRules ? 'Hide rules' : '📖 Blue Tick + team rules (group create)'}</Text>
+                      <Text style={styles.secondaryText}>{showRules ? 'Hide rules' : '📖 Team + Business Game rules'}</Text>
                     </TouchableOpacity>
                     {/* Group banate waqt Blue Tick ke saare rules hamesha dikhao */}
                     {rulesCard}
@@ -326,13 +326,13 @@ export default function TeamHubScreen() {
                           <Ionicons name="add" size={28} color={COLORS.onPrimary} />
                         </View>
                         <Text style={styles.createTitle}>Create Squad</Text>
-                        <Text style={styles.createSub}>Group create = Blue Tick + Business Game team rules apply. Naam khud rakho ya random Gen-Z naam lo.</Text>
+                        <Text style={styles.createSub}>Group create = Business Game team rules apply. Naam khud rakho ya random Gen-Z naam lo.</Text>
                         <TextInput style={styles.input} value={squadName} onChangeText={setSquadName} placeholder="Squad name" placeholderTextColor={COLORS.muted} />
                         <TouchableOpacity style={styles.refreshNameBtn} onPress={() => setSquadName(randomSquadName())}>
                           <Ionicons name="shuffle" size={16} color={COLORS.primary} />
                           <Text style={styles.refreshNameText}>Random name</Text>
                         </TouchableOpacity>
-                        <TouchableOpacity style={styles.primaryBtn} disabled={busy} onPress={() => run(() => createTeam(cleanSquadName(squadName) || randomSquadName()), 'Squad created · Blue Tick team rules active')}>
+                        <TouchableOpacity style={styles.primaryBtn} disabled={busy} onPress={() => run(() => createTeam(cleanSquadName(squadName) || randomSquadName()), 'Squad created · team rules active')}>
                           <Text style={styles.primaryText}>Create (rules apply)</Text>
                         </TouchableOpacity>
                       </View>
