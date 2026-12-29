@@ -22,14 +22,13 @@ test("loans stop at 50,000", () => {
   assert.throws(() => takeLoan(s, "a"), /limit/);
 });
 
-test("the game ends after the last round with a winner", () => {
+test("there is no round limit", () => {
   const s = game("quick");
-  s.round = 10;
-  s.players[1].cash += 1;
+  s.round = 100;
   s.turnIndex = 1;
   finishTurn(s, "b");
-  assert.equal(s.phase, "finished");
-  assert.equal(s.winnerId, "b");
+  assert.equal(s.phase, "playing");
+  assert.equal(s.round, 101);
 });
 
 test("an absent player is skipped or made bankrupt", () => {

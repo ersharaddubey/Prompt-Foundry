@@ -5,7 +5,6 @@ import { drawCard } from "./cards.js";
 export const RENT_RATE = 0.1;
 export const LOAN_CAP = 50000;
 export const REST_BONUS = 500;
-const ROUNDS = { quick: 10, classic: 25, empire: 50 };
 const ROLL_MS = 120000;   // time to roll before the turn is skipped
 const DEBT_GRACE_MS = 90000; // extra time to raise money before the bank steps in
 export const START_CASH = 15000;
@@ -573,7 +572,6 @@ export function finishTurn(s,userId) {
   if (s.turnIndex === 0) {
     s.round = (s.round||1)+1;
     s.lastInterestEvents = chargeRoundInterest(s);
-    if (s.round > (ROUNDS[s.matchLength] || ROUNDS.classic)) endGame(s);
   }
   if (s.phase === "playing") s.turnDeadline = new Date(Date.now() + ROLL_MS).toISOString();
   return s;
