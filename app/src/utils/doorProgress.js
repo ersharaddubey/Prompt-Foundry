@@ -185,3 +185,5 @@ export function milestoneLabel(n) {
   if (n === 100) return '100 team matches · badge + 24h ad-free';
   return `Milestone ${n}`;
 }
+
+export const reportGroupActivity = (type, detail) => api.post('/blue-tick/team/activity', { type, detail }).catch(() => {});

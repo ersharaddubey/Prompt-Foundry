@@ -27,7 +27,7 @@ import GAME_HTML from '../game/gameHtml';
 import { getTeamRules } from '../constants/teamRules';
 import { CHALLENGE_LANGUAGES, useChallengeLang } from '../utils/challengeLang';
 import { loadGameTheme, themeCss } from '../constants/gameThemes';
-import { recordMatchPlayed, claimDailyBonus } from '../utils/doorProgress';
+import { recordMatchPlayed, claimDailyBonus, reportGroupActivity } from '../utils/doorProgress';
 import { getCached, setCached } from '../utils/cache';
 import { ScrollView } from 'react-native';
 
@@ -119,6 +119,7 @@ export default function BusinessGameScreen() {
       const msg = JSON.parse(event.nativeEvent.data);
       if (msg.type === 'share') Share.share({ message: String(msg.text) }).catch(() => {});
       if (msg.type === 'zone') setZone(msg);
+      if (msg.type === 'won') reportGroupActivity('win', String(msg.roomId));
       if (msg.type === 'screen') {
         const inGame = !!msg.inGame;
         setScreen({ inGame, turn: String(msg.turn || ''), cash: String(msg.cash || '') });

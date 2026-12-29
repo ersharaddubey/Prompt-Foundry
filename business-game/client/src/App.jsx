@@ -416,6 +416,8 @@ export default function App() {
     return r ? { top: r.y + 44, right: window.innerWidth - r.right + 4, maxHeight: window.innerHeight - r.y - 52 } : undefined;
   };
   const waiting = room?.state?.phase === "waiting";
+  const wonRoom = room?.state?.phase === "finished" && user && String(room.state.winnerId) === String(user._id || user.id) ? room._id : "";
+  useEffect(() => { if (wonRoom) tellApp({ type: "won", roomId: wonRoom }); }, [wonRoom]);
   useEffect(() => {
     tellApp({ type: "waiting-ad", on: !!waiting });
   }, [waiting]);
