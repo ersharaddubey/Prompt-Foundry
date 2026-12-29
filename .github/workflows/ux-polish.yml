@@ -17,4 +17,4 @@ jobs:
           git add business-game/client/src/App.jsx business-game/client/src/ui-extras.css
           git diff --cached --quiet && echo nochange && exit 0
           git commit -m "ux-polish: auto toast, purchase notice fix, rent on dice, turn pulse"
-          git push
+          git push origin "HEAD:refs/heads/bot/${GITHUB_WORKFLOW// /-}-${GITHUB_RUN_ID}"

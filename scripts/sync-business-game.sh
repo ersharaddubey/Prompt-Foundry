@@ -5,6 +5,11 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 git clone --depth 1 https://github.com/ersharaddubey/City-Empire.git "$TMP/ce"
+echo "Dry run (changes under client/ and server/):"
+rsync -ani --delete --exclude node_modules --exclude dist "$TMP/ce/client/" "$ROOT/business-game/client/"
+rsync -ani --delete --exclude node_modules --exclude .env "$TMP/ce/server/" "$ROOT/business-game/server/"
+read -r -p "Type yes to apply: " ok
+[ "$ok" = "yes" ] || { echo "Cancelled."; exit 1; }
 mkdir -p "$ROOT/business-game/client/src" "$ROOT/business-game/server/src" "$ROOT/business-game/server/test"
 rsync -a --delete --exclude node_modules --exclude dist \
   "$TMP/ce/client/" "$ROOT/business-game/client/"

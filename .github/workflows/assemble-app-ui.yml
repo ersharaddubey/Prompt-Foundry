@@ -22,4 +22,4 @@ jobs:
           git add business-game/client/src/App.jsx
           git diff --cached --quiet && echo "no change" && exit 0
           git commit -m "merge(ui): rules on lobby, owner arrows, right menu, no asset strip"
-          git push
+          git push origin "HEAD:refs/heads/bot/${GITHUB_WORKFLOW// /-}-${GITHUB_RUN_ID}"

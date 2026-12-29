@@ -1,6 +1,6 @@
 import RateLimit from '../models/RateLimit.js';
 
-export const rateLimit = ({ name, max, windowMs, key = (req) => req.ip }) => async (req, res, next) => {
+export const rateLimit = ({ name, max, windowMs, key = (req) => req.ip, failClosed = /^(login|register|forgot|reset)/.test(name) }) => async (req, res, next) => {
   try {
     const slot = Math.floor(Date.now() / windowMs);
     const id = `${name}:${key(req)}:${slot}`;
@@ -12,6 +12,8 @@ export const rateLimit = ({ name, max, windowMs, key = (req) => req.ip }) => asy
     next();
   } catch (e) {
     console.error('Rate limit check failed:', e.message);
+    // Auth endpoints fail closed so a DB error cannot remove brute-force protection.
+    if (failClosed) return res.status(503).json({ message: 'Service temporarily unavailable. Please try again shortly.' });
     next();
   }
 };

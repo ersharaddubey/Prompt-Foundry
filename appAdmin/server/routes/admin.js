@@ -16,7 +16,7 @@ import { escapeRegex } from '../lib/regex.js';
 
 const router = express.Router();
 router.use(adminGuard);
-const wrap = (fn) => (req, res) => fn(req, res).catch((e) => res.status(500).json({ message: e.message }));
+const wrap = (fn) => (req, res) => fn(req, res).catch((e) => { console.error('Admin route failed:', e); res.status(500).json({ message: 'Something went wrong' }); });
 const found = (res, doc) => (doc ? true : (res.status(404).json({ message: 'Not found' }), false));
 
 router.get('/users', wrap(async (req, res) => {
