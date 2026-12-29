@@ -33,6 +33,12 @@ async function targetUser(req) {
   return blocked.includes(to) ? null : to;
 }
 
+// Follower count of each listed user: Map of id -> count.
+async function followerCounts(ids) {
+  const rows = await Follow.aggregate([{ $match: { following: { $in: ids } } }, { $group: { _id: '$following', n: { $sum: 1 } } }]);
+  return new Map(rows.map((r) => [String(r._id), r.n]));
+}
+
 // Counts for the profile header
 router.get('/summary', wrap(async (req, res) => {
   const me = req.user._id;
@@ -89,7 +95,8 @@ router.get('/users', wrap(async (req, res) => {
   ]);
   const mine = await Follow.find({ follower: req.user._id, following: { $in: users.map((u) => u._id) } }).select('following').lean();
   const iFollow = new Set(mine.map((r) => String(r.following)));
-  res.json({ users: users.map((u) => ({ ...u, isFollowing: iFollow.has(String(u._id)) })), total, hasMore: page * size < total });
+  const counts = await followerCounts(users.map((u) => u._id));
+  res.json({ users: users.map((u) => ({ ...u, followers: counts.get(String(u._id)) || 0, isFollowing: iFollow.has(String(u._id)) })), total, hasMore: page * size < total });
 }));
 
 // Search by Profile ID (prefix, min 3 characters)
@@ -102,7 +109,8 @@ router.get('/search', wrap(async (req, res) => {
   }).select(FIELDS).limit(15).lean();
   const mine = await Follow.find({ follower: req.user._id, following: { $in: users.map((u) => u._id) } }).select('following').lean();
   const iFollow = new Set(mine.map((r) => String(r.following)));
-  res.json(users.map((u) => ({ ...u, isFollowing: iFollow.has(String(u._id)) })));
+  const counts = await followerCounts(users.map((u) => u._id));
+  res.json(users.map((u) => ({ ...u, followers: counts.get(String(u._id)) || 0, isFollowing: iFollow.has(String(u._id)) })));
 }));
 
 router.post('/block/:userId', wrap(async (req, res) => {

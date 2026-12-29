@@ -12,12 +12,12 @@ import { loadLeaderboard, loadToday, submitAnswers } from '../utils/dailyGame';
 import { referralLink } from '../utils/referral';
 import { shareText } from '../utils/share';
 
-const SECONDS_PER_QUESTION = 15;
+const SECONDS_PER_QUESTION = 30;
 
 // Chrome stays English like the rest of the app; the question text follows the Blue Tick Challenge language.
 const COPY = {
-  en: { start: 'Start today\'s challenge', intro: '5 quick questions. 15 seconds each. One try per day.', done: 'You played today. Next challenge in', timeUp: 'Time up', tap: 'Tap your answer' },
-  hg: { start: 'Aaj ka challenge shuru karo', intro: '5 chhote sawaal. Har ek ke 15 second. Din me sirf ek baar.', done: 'Aaj aap khel chuke hain. Agla challenge', timeUp: 'Time khatam', tap: 'Apna jawab chuno' },
+  en: { start: 'Start today\'s challenge', intro: '5 quick questions. 30 seconds each. One try per day.', done: 'You played today. Next challenge in', timeUp: 'Time up', tap: 'Tap your answer' },
+  hg: { start: 'Aaj ka challenge shuru karo', intro: '5 chhote sawaal. Har ek ke 30 second. Din me sirf ek baar.', done: 'Aaj aap khel chuke hain. Agla challenge', timeUp: 'Time khatam', tap: 'Apna jawab chuno' },
 };
 
 const pad = (n) => String(n).padStart(2, '0');

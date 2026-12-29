@@ -31,7 +31,7 @@ import { referralLink, PLAY_URL } from '../utils/referral';
 import { shareText } from '../utils/share';
 import { getTeamRules } from '../constants/teamRules';
 import { CHALLENGE_LANGUAGES, useChallengeLang } from '../utils/challengeLang';
-import { getCached, setCached } from '../utils/cache';
+import { getCached, setCached, userKey } from '../utils/cache';
 import { randomSquadName, cleanSquadName } from '../utils/teamNames';
 
 export default function TeamHubScreen() {
@@ -43,7 +43,7 @@ export default function TeamHubScreen() {
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
   const [squadName, setSquadName] = useState(() => randomSquadName());
-  const [teams, setTeams] = useState([]);
+  const [teams, setTeams] = useState(() => getCached(userKey(user?._id, 'teams')) || []);
   const [progress, setProgress] = useState(null);
   const [rulesRead, setRulesRead] = useState(() => !!getCached('teamRulesRead'));
   const [showRules, setShowRules] = useState(false);
@@ -56,6 +56,7 @@ export default function TeamHubScreen() {
     try {
       const [list, prog] = await Promise.all([listMyTeams(), loadProgress()]);
       setTeams(list?.teams || []);
+      setCached(userKey(user._id, 'teams'), list?.teams || []);
       setProgress(prog);
     } catch (_) {}
   }, [user?._id]);
@@ -435,7 +436,7 @@ const styles = StyleSheet.create({
   memberActions: { flexDirection: 'row', gap: 12 },
   dangerBtn: { borderWidth: 1, borderColor: COLORS.danger, borderRadius: 14, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   dangerText: { color: COLORS.danger, fontWeight: '800' },
-  busyOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.25)', alignItems: 'center', justifyContent: 'center' },
+  busyOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.25)', alignItems: 'center', justifyContent: 'center' },
   businessCard: { ...GLASS, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, borderWidth: 1, borderColor: COLORS.border },
   businessIconCircle: { width: 44, height: 44, borderRadius: 14, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
   businessTitle: { color: COLORS.text, fontWeight: '800', fontSize: 16 },
