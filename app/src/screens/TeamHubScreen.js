@@ -31,7 +31,7 @@ import {
 } from '../utils/doorProgress';
 import { referralLink, PLAY_URL } from '../utils/referral';
 import { shareText } from '../utils/share';
-import { getTeamRules } from '../constants/teamRules';
+import { getTeamRules, getGroupCreateRules } from '../constants/teamRules';
 import { CHALLENGE_LANGUAGES, useChallengeLang } from '../utils/challengeLang';
 import { getCached, setCached, userKey } from '../utils/cache';
 import { randomSquadName, cleanSquadName } from '../utils/teamNames';
@@ -92,11 +92,18 @@ export default function TeamHubScreen() {
   const name = user?.name || 'Player';
 
   const playSquad = async (g) => {
-    if (g && !g.isActive) {
-      await run(() => setActiveTeam(g.id));
+    const target = g || team;
+    if (target && !target.isActive) {
+      await run(() => setActiveTeam(target.id));
     }
-    // Team play is for Business Game (not Blue Tick doors)
-    router.push('/business-game');
+    // Team play → Business Game; squad code se room hint (hex codes joinable invite)
+    const code = String(target?.code || '').toUpperCase();
+    const hexRoom = /^[A-F0-9]{6}$/.test(code) ? code : '';
+    if (hexRoom) {
+      router.push({ pathname: '/business-game', params: { room: hexRoom, squad: code } });
+    } else {
+      router.push({ pathname: '/business-game', params: { squad: code } });
+    }
   };
 
   const shareInvite = async () => {
@@ -109,7 +116,7 @@ export default function TeamHubScreen() {
     <View style={styles.card}>
       <View style={styles.sectionHead}>
         <Ionicons name="book-outline" size={18} color={COLORS.primary} />
-        <Text style={styles.sectionTitle}>Team & Business Game rules</Text>
+        <Text style={styles.sectionTitle}>Blue Tick + Team + Business Game rules</Text>
       </View>
       <View style={styles.langRow}>
         {CHALLENGE_LANGUAGES.map((l) => (
@@ -274,23 +281,24 @@ export default function TeamHubScreen() {
                 ) : (
                   <>
                     <TouchableOpacity style={styles.secondaryBtn} onPress={() => setShowRules((v) => !v)}>
-                      <Text style={styles.secondaryText}>{showRules ? 'Hide rules' : '📖 Read rules again'}</Text>
+                      <Text style={styles.secondaryText}>{showRules ? 'Hide rules' : '📖 Blue Tick + team rules (group create)'}</Text>
                     </TouchableOpacity>
-                    {showRules && rulesCard}
+                    {/* Group banate waqt Blue Tick ke saare rules hamesha dikhao */}
+                    {rulesCard}
                     <View style={styles.actionCards}>
                       <View style={styles.createCard}>
                         <View style={styles.createIconCircle}>
                           <Ionicons name="add" size={28} color={COLORS.onPrimary} />
                         </View>
                         <Text style={styles.createTitle}>Create Squad</Text>
-                        <Text style={styles.createSub}>Naam khud rakho ya random Gen-Z naam lo.</Text>
+                        <Text style={styles.createSub}>Group create = Blue Tick + Business Game team rules apply. Naam khud rakho ya random Gen-Z naam lo.</Text>
                         <TextInput style={styles.input} value={squadName} onChangeText={setSquadName} placeholder="Squad name" placeholderTextColor={COLORS.muted} />
                         <TouchableOpacity style={styles.refreshNameBtn} onPress={() => setSquadName(randomSquadName())}>
                           <Ionicons name="shuffle" size={16} color={COLORS.primary} />
                           <Text style={styles.refreshNameText}>Random name</Text>
                         </TouchableOpacity>
-                        <TouchableOpacity style={styles.primaryBtn} disabled={busy} onPress={() => run(() => createTeam(cleanSquadName(squadName) || randomSquadName()), 'Squad created')}>
-                          <Text style={styles.primaryText}>Create</Text>
+                        <TouchableOpacity style={styles.primaryBtn} disabled={busy} onPress={() => run(() => createTeam(cleanSquadName(squadName) || randomSquadName()), 'Squad created · Blue Tick team rules active')}>
+                          <Text style={styles.primaryText}>Create (rules apply)</Text>
                         </TouchableOpacity>
                       </View>
                       <View style={styles.joinCard}>
