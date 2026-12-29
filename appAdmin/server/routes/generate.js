@@ -1,13 +1,12 @@
 import express from 'express';
 import multer from 'multer';
-import ImageKit from 'imagekit';
 import crypto from 'crypto';
 import sharp from 'sharp';
 import GeneratedImage from '../models/GeneratedImage.js';
 import AiReport from '../models/AiReport.js';
 import Prompt from '../models/Prompt.js';
 import CommunityPost from '../models/CommunityPost.js';
-import { removeFile } from '../lib/media.js';
+import { getImageKit, removeFile } from '../lib/media.js';
 import { protect } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -27,14 +26,9 @@ const upload = multer({
   limits: { fileSize: 10 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => file.mimetype?.startsWith('image/') ? cb(null, true) : cb(new Error('Only image files are allowed')),
 });
-const imagekit = new ImageKit({
-  publicKey: process.env.IMAGEKIT_PUBLIC_KEY || '',
-  privateKey: process.env.IMAGEKIT_PRIVATE_KEY || '',
-  urlEndpoint: process.env.IMAGEKIT_URL_ENDPOINT || '',
-});
-
 async function uploadToImageKit(buffer, folder = '/prompt-foundry/generated') {
-  if (!process.env.IMAGEKIT_PUBLIC_KEY || !process.env.IMAGEKIT_PRIVATE_KEY || !process.env.IMAGEKIT_URL_ENDPOINT) {
+  const imagekit = getImageKit();
+  if (!imagekit) {
     throw new Error('ImageKit is not configured on the server.');
   }
   const uploaded = await imagekit.upload({
@@ -115,6 +109,8 @@ router.post('/save-from-url', protect, async (req, res) => {
     // Keep our own copy: external links expire or need a login. ImageKit fetches the URL itself.
     let copy = null;
     try {
+      const imagekit = getImageKit();
+      if (!imagekit) throw new Error('ImageKit is not configured on the server.');
       const uploaded = await imagekit.upload({
         file: imageUrl,
         fileName: `pf-${Date.now()}-${crypto.randomBytes(5).toString('hex')}.jpg`,

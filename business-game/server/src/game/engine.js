@@ -1,3 +1,4 @@
+import { fail } from "./errors.js";
 import crypto from "node:crypto";
 import { BOARDS } from "./boards.js";
 import { drawCard } from "./cards.js";
@@ -149,12 +150,12 @@ function applyStartLoanPressure(s, me) {
 
 export function roll(s, userId, dice = rollDice()) {
   const me = s.players.find(p => String(p.userId) === String(userId));
-  if (!me || me.bankrupt) throw new Error("Player not in game");
+  if (!me || me.bankrupt) throw fail("Player not in game", 404);
   const alive = s.players.filter(p => !p.bankrupt);
   const current = alive[s.turnIndex % alive.length];
-  if (String(current.userId) !== String(userId)) throw new Error("Not your turn");
-  if (s.phase !== "playing") throw new Error("Game not playing");
-  if (me.hasRolled) throw new Error("Already rolled this turn");
+  if (String(current.userId) !== String(userId)) throw fail("Not your turn");
+  if (s.phase !== "playing") throw fail("Game not playing");
+  if (me.hasRolled) throw fail("Already rolled this turn");
   if (me.loanOffer?.type === "force-sell") {
     const tile = s.tiles.find(t => t.id === me.loanOffer.tileId && String(t.ownerId) === String(userId));
     // Repaying below the limit before rolling cancels the sale.
@@ -240,7 +241,7 @@ function drawTileCard(s, me, tile) {
 
 export function acceptLoanOffer(s, userId) {
   const me = s.players.find(p => String(p.userId) === String(userId));
-  if (!me?.loanOffer) throw new Error("No loan offer");
+  if (!me?.loanOffer) throw fail("No loan offer");
   const offer = me.loanOffer;
   const tile = s.tiles.find(t => t.id === offer.tileId && String(t.ownerId) === String(userId));
   // Rooms saved earlier may still hold a relief offer: drop it without giving anything.
@@ -256,12 +257,12 @@ export function acceptLoanOffer(s, userId) {
 export function buy(s, userId, tileId) {
   const me = s.players.find(p => String(p.userId) === String(userId));
   const tile = s.tiles.find(t => t.id === tileId || String(t.position) === String(tileId));
-  if (!me || !tile) throw new Error("Invalid");
-  if (tile.ownerId) throw new Error("Owned");
-  if (String(currentPlayer(s).userId) !== String(userId) || !me.hasRolled) throw new Error("Roll first");
-  if (s.auction) throw new Error("Auction is running");
-  if (me.position !== tile.position) throw new Error("Not on tile");
-  if (me.cash < (tile.price||0)) throw new Error("No cash");
+  if (!me || !tile) throw fail("Invalid", 400);
+  if (tile.ownerId) throw fail("Owned");
+  if (String(currentPlayer(s).userId) !== String(userId) || !me.hasRolled) throw fail("Roll first");
+  if (s.auction) throw fail("Auction is running");
+  if (me.position !== tile.position) throw fail("Not on tile");
+  if (me.cash < (tile.price||0)) throw fail("No cash");
   me.cash -= tile.price||0;
   tile.ownerId = me.userId;
   note(s, me.userId, null, tile.price||0, tile.name + " khareeda");
@@ -272,9 +273,9 @@ export function buy(s, userId, tileId) {
 
 export function passPurchase(s, userId) {
   const me = s.players.find(p => String(p.userId) === String(userId));
-  if (!me) throw new Error("No player");
-  if (!me.hasRolled) throw new Error("Roll first");
-  if (auctionRunning(s)) throw new Error("Auction is running");
+  if (!me) throw fail("No player", 404);
+  if (!me.hasRolled) throw fail("Roll first");
+  if (auctionRunning(s)) throw fail("Auction is running");
   clearDecisionWindow(s);
   return finishTurn(s, userId);
 }
@@ -314,13 +315,13 @@ export function enforceTurnDeadline(s) {
 export function build(s,userId,tileId,type="house") {
   const me = s.players.find(p => String(p.userId) === String(userId));
   const tile = s.tiles.find(t => t.id === tileId);
-  if (!me || me.bankrupt || !tile || String(tile.ownerId) !== String(userId)) throw new Error("Cannot build");
-  if (s.phase !== "playing" || String(currentPlayer(s).userId) !== String(userId)) throw new Error("Not your turn");
-  if (tile.type !== "property" || tile.mortgaged) throw new Error("Cannot build here");
-  if (me.pendingDebt) throw new Error("Settle your debt first");
+  if (!me || me.bankrupt || !tile || String(tile.ownerId) !== String(userId)) throw fail("Cannot build");
+  if (s.phase !== "playing" || String(currentPlayer(s).userId) !== String(userId)) throw fail("Not your turn");
+  if (tile.type !== "property" || tile.mortgaged) throw fail("Cannot build here");
+  if (me.pendingDebt) throw fail("Settle your debt first");
   const cost = 2000;
-  if (me.cash < cost) throw new Error("No cash");
-  if ((tile.level||0) >= 4) throw new Error("Max");
+  if (me.cash < cost) throw fail("No cash");
+  if ((tile.level||0) >= 4) throw fail("Max");
   me.cash -= cost;
   tile.level = (tile.level||0)+1;
   return s;
@@ -329,8 +330,8 @@ export function build(s,userId,tileId,type="house") {
 export function sellProperty(s, userId, tileId) {
   const me = s.players.find(p => String(p.userId) === String(userId));
   const tile = s.tiles.find(t => t.id === tileId);
-  if (s.phase !== "playing" || !me || me.bankrupt || !tile || String(tile.ownerId) !== String(userId)) throw new Error("Cannot sell");
-  if (tile.mortgaged) throw new Error("Redeem the mortgage before selling");
+  if (s.phase !== "playing" || !me || me.bankrupt || !tile || String(tile.ownerId) !== String(userId)) throw fail("Cannot sell");
+  if (tile.mortgaged) throw fail("Redeem the mortgage before selling");
   const buildRefund = (tile.level || 0) * 1000;
   releasePropertyToBank(s, tile, userId);
   me.cash += buildRefund;
@@ -340,10 +341,10 @@ export function sellProperty(s, userId, tileId) {
 export function mortgage(s,userId,tileId) {
   const me = s.players.find(p => String(p.userId) === String(userId));
   const tile = s.tiles.find(t => t.id === tileId);
-  if (!me || !tile || String(tile.ownerId) !== String(userId)) throw new Error("Cannot mortgage");
-  if (s.phase !== "playing" || String(currentPlayer(s).userId) !== String(userId)) throw new Error("Not your turn");
-  if (tile.level) throw new Error("Cannot mortgage a property with buildings");
-  if (tile.mortgaged) throw new Error("Already");
+  if (!me || !tile || String(tile.ownerId) !== String(userId)) throw fail("Cannot mortgage");
+  if (s.phase !== "playing" || String(currentPlayer(s).userId) !== String(userId)) throw fail("Not your turn");
+  if (tile.level) throw fail("Cannot mortgage a property with buildings");
+  if (tile.mortgaged) throw fail("Already");
   tile.mortgaged = true;
   me.cash += Math.floor((tile.price||0)/2);
   return s;
@@ -352,9 +353,9 @@ export function mortgage(s,userId,tileId) {
 export function redeemMortgage(s,userId,tileId) {
   const me = s.players.find(p => String(p.userId) === String(userId));
   const tile = s.tiles.find(t => t.id === tileId);
-  if (s.phase !== "playing" || !me || !tile || !tile.mortgaged || String(tile.ownerId) !== String(userId)) throw new Error("Cannot redeem");
+  if (s.phase !== "playing" || !me || !tile || !tile.mortgaged || String(tile.ownerId) !== String(userId)) throw fail("Cannot redeem");
   const cost = Math.floor((tile.price||0)/2 * 1.1);
-  if (me.cash < cost) throw new Error("No cash");
+  if (me.cash < cost) throw fail("No cash");
   me.cash -= cost;
   tile.mortgaged = false;
   return s;
@@ -363,12 +364,12 @@ export function redeemMortgage(s,userId,tileId) {
 // Player who is still allowed to act: in the game, not bankrupt, match running.
 function activePlayer(s, userId) {
   const p = s.players.find(p => String(p.userId) === String(userId));
-  if (!p || p.bankrupt) throw new Error("No player");
-  if (s.phase !== "playing") throw new Error("Game not playing");
+  if (!p || p.bankrupt) throw fail("No player", 404);
+  if (s.phase !== "playing") throw fail("Game not playing");
   return p;
 }
 const wholeAmount = (n, min = 1) => {
-  if (!Number.isSafeInteger(n) || n < min) throw new Error("Invalid amount");
+  if (!Number.isSafeInteger(n) || n < min) throw fail("Invalid amount", 400);
   return n;
 };
 
@@ -376,7 +377,7 @@ const wholeAmount = (n, min = 1) => {
 export function takeLoan(s,userId) {
   const me = activePlayer(s, userId);
   const nextLoans = (me.loans || 0) + LOAN_AMOUNT;
-  if (nextLoans > LOAN_CAP) throw new Error("Loan limit reached: $50,000");
+  if (nextLoans > LOAN_CAP) throw fail("Loan limit reached: $50,000");
   if (!me.loans) me.loanLaps = 0;
   me.cash += LOAN_AMOUNT;
   me.loans = nextLoans;
@@ -386,7 +387,7 @@ export function takeLoan(s,userId) {
 export function repayLoan(s,userId,amount) {
   const me = activePlayer(s, userId);
   const pay = Math.min(wholeAmount(amount), me.loans||0, me.cash);
-  if (pay <= 0) throw new Error("Nothing to repay");
+  if (pay <= 0) throw fail("Nothing to repay");
   me.cash -= pay;
   me.loans -= pay;
   if (!me.loans) me.loanLaps = 0;
@@ -400,8 +401,8 @@ function note(s, from, to, amount, what) {
 
 export function settleDebt(s,userId) {
   const me = s.players.find(p => String(p.userId) === String(userId));
-  if (!me?.pendingDebt) throw new Error("No debt");
-  if (me.cash < me.pendingDebt.amount) throw new Error("No cash");
+  if (!me?.pendingDebt) throw fail("No debt");
+  if (me.cash < me.pendingDebt.amount) throw fail("No cash");
   me.cash -= me.pendingDebt.amount;
   const owner = s.players.find(p => String(p.userId) === String(me.pendingDebt.to));
   if (owner) owner.cash += me.pendingDebt.amount;
@@ -415,9 +416,9 @@ export function settleDebt(s,userId) {
 
 export function declareBankruptcy(s,userId) {
   const me = s.players.find(p => String(p.userId) === String(userId));
-  if (!me) throw new Error("No player");
-  if (me.bankrupt) throw new Error("Already bankrupt");
-  if (s.phase !== "playing") throw new Error("Game not playing");
+  if (!me) throw fail("No player", 404);
+  if (me.bankrupt) throw fail("Already bankrupt");
+  if (s.phase !== "playing") throw fail("Game not playing");
   const before = s.players.filter(p => !p.bankrupt);
   const turnPos = s.turnIndex % before.length;
   const myPos = before.indexOf(me);
@@ -445,10 +446,10 @@ const auctionRunning = (s) => !!s.auction && Date.now() < s.auction.endsAt;
 // Only the player on turn, and only for the unowned property they just landed on.
 export function startAuction(s,userId,tileId) {
   const me = activePlayer(s, userId);
-  if (String(currentPlayer(s).userId) !== String(userId)) throw new Error("Not your turn");
-  if (s.auction) throw new Error("An auction is already open");
+  if (String(currentPlayer(s).userId) !== String(userId)) throw fail("Not your turn");
+  if (s.auction) throw fail("An auction is already open");
   const tile = s.tiles.find(t => t.id === tileId);
-  if (!me.hasRolled || !tile || tile.ownerId || s.pendingPurchaseTileId !== tile.id) throw new Error("Cannot auction");
+  if (!me.hasRolled || !tile || tile.ownerId || s.pendingPurchaseTileId !== tile.id) throw fail("Cannot auction");
   s.auction = { tileId, startedBy: me.userId, highBid: 0, highBidder: null, endsAt: Date.now() + AUCTION_MS };
   s.turnDeadline = new Date(s.auction.endsAt).toISOString();
   return s;
@@ -456,12 +457,12 @@ export function startAuction(s,userId,tileId) {
 
 export function bidAuction(s,userId,amount) {
   const me = activePlayer(s, userId);
-  if (!auctionRunning(s)) throw new Error("No auction");
-  if (wholeAmount(amount) <= s.auction.highBid) throw new Error("Bid too low");
+  if (!auctionRunning(s)) throw fail("No auction");
+  if (wholeAmount(amount) <= s.auction.highBid) throw fail("Bid too low");
   // A property cannot go for less than half its price.
   const floor = Math.ceil((s.tiles.find(t => t.id === s.auction.tileId)?.price || 0) / 2);
-  if (amount < floor) throw new Error("Minimum bid is $" + floor);
-  if (amount > me.cash) throw new Error("No cash");
+  if (amount < floor) throw fail("Minimum bid is $" + floor, 400);
+  if (amount > me.cash) throw fail("No cash");
   s.auction.highBid = amount;
   s.auction.highBidder = me.userId;
   return s;
@@ -469,8 +470,8 @@ export function bidAuction(s,userId,amount) {
 
 // Closes only after the bidding time is over, so others get a chance to bid.
 export function closeAuction(s,userId) {
-  if (!s.auction) throw new Error("No auction");
-  if (auctionRunning(s)) throw new Error("Bidding is still open");
+  if (!s.auction) throw fail("No auction");
+  if (auctionRunning(s)) throw fail("Bidding is still open");
   const { tileId, startedBy, highBid, highBidder } = s.auction;
   const tile = s.tiles.find(t => t.id === tileId);
   const winner = s.players.find(p => String(p.userId) === String(highBidder) && !p.bankrupt);
@@ -493,14 +494,14 @@ function tradeParties(s, t) {
   const from = activePlayer(s, t.from);
   const to = activePlayer(s, t.to);
   const owns = (p, ids) => ids.every(id => s.tiles.some(x => x.id === id && String(x.ownerId) === String(p.userId)));
-  if (!owns(from, t.offerTileIds) || !owns(to, t.requestTileIds)) throw new Error("Property is no longer available");
-  if (from.cash < t.offerCash || to.cash < t.requestCash) throw new Error("No cash");
+  if (!owns(from, t.offerTileIds) || !owns(to, t.requestTileIds)) throw fail("Property is no longer available");
+  if (from.cash < t.offerCash || to.cash < t.requestCash) throw fail("No cash");
   return { from, to };
 }
 
 export function proposeTrade(s,userId,offer = {}) {
   const ids = (v = []) => {
-    if (!Array.isArray(v) || new Set(v).size !== v.length) throw new Error("Invalid trade");
+    if (!Array.isArray(v) || new Set(v).size !== v.length) throw fail("Invalid trade", 400);
     return [...v];
   };
   const trade = {
@@ -508,11 +509,11 @@ export function proposeTrade(s,userId,offer = {}) {
     offerTileIds: ids(offer.offerTileIds), requestTileIds: ids(offer.requestTileIds),
     offerCash: wholeAmount(offer.offerCash ?? 0, 0), requestCash: wholeAmount(offer.requestCash ?? 0, 0)
   };
-  if (trade.to === trade.from) throw new Error("Cannot trade with yourself");
-  if (!trade.offerTileIds.length && !trade.requestTileIds.length) throw new Error("A trade needs a property");
-  if (tradeParties(s, trade).to.isAI) throw new Error("AI players do not trade");
+  if (trade.to === trade.from) throw fail("Cannot trade with yourself", 400);
+  if (!trade.offerTileIds.length && !trade.requestTileIds.length) throw fail("A trade needs a property", 400);
+  if (tradeParties(s, trade).to.isAI) throw fail("AI players do not trade");
   const open = (s.tradeOffers || []).filter(t => t.status === "pending");
-  if (open.filter(t => t.from === trade.from).length >= MAX_OPEN_OFFERS) throw new Error("Too many open offers");
+  if (open.filter(t => t.from === trade.from).length >= MAX_OPEN_OFFERS) throw fail("Too many open offers");
   s.tradeOffers = [...open, trade];
   return s;
 }
@@ -520,9 +521,9 @@ export function proposeTrade(s,userId,offer = {}) {
 // The receiver accepts or declines. The sender can only cancel.
 export function respondTrade(s,userId,tradeId,accept) {
   const trade = (s.tradeOffers||[]).find(t => t.id === tradeId);
-  if (!trade || trade.status !== "pending") throw new Error("No trade");
+  if (!trade || trade.status !== "pending") throw fail("No trade", 404);
   const me = String(userId);
-  if (me !== trade.to && !(me === trade.from && !accept)) throw new Error("Not your trade to answer");
+  if (me !== trade.to && !(me === trade.from && !accept)) throw fail("Not your trade to answer", 403);
   if (accept) {
     const { from, to } = tradeParties(s, trade);
     const move = (tileIds, giver, taker) => {
@@ -543,9 +544,9 @@ export function respondTrade(s,userId,tradeId,accept) {
 
 export function playCard(s,userId,cardId) {
   const me = activePlayer(s, userId);
-  if (String(currentPlayer(s).userId) !== String(userId)) throw new Error("Not your turn");
+  if (String(currentPlayer(s).userId) !== String(userId)) throw fail("Not your turn");
   const card = (me.cards || []).find(c => c.id === cardId);
-  if (!card) throw new Error("No such card");
+  if (!card) throw fail("No such card", 404);
   me.cards = me.cards.filter(c => c.id !== cardId);
   if (card.effect === "cash") me.cash += card.value;
   else if (card.effect === "opponentTax") {
@@ -559,9 +560,9 @@ const use = (p, effect) => p[effect] > 0 && Boolean(p[effect]--);
 export function finishTurn(s,userId) {
   const alive = s.players.filter(p => !p.bankrupt);
   const current = alive[s.turnIndex % alive.length];
-  if (String(current.userId) !== String(userId)) throw new Error("Not your turn");
-  if (current.pendingDebt) throw new Error("Settle your debt or declare bankruptcy first");
-  if (auctionRunning(s)) throw new Error("Auction is running");
+  if (String(current.userId) !== String(userId)) throw fail("Not your turn");
+  if (current.pendingDebt) throw fail("Settle your debt or declare bankruptcy first");
+  if (auctionRunning(s)) throw fail("Auction is running");
   current.hasRolled = false;
   clearDecisionWindow(s);
   if (use(current, "extra")) {
