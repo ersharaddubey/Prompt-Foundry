@@ -310,6 +310,31 @@ export default function TeamHubScreen() {
               </View>
             ) : (
               <>
+                {team.isAdmin && (team.joinRequests || []).length > 0 && (
+                  <View style={styles.card}>
+                    <View style={styles.sectionHead}>
+                      <Ionicons name="person-add" size={18} color={COLORS.primary} />
+                      <Text style={styles.sectionTitle}>Join requests</Text>
+                      <Text style={styles.sectionCount}>{team.joinRequests.length}</Text>
+                    </View>
+                    {team.joinRequests.map((r) => (
+                      <View key={r.id} style={styles.memberRow}>
+                        <Avatar name={r.name} size={40} />
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.memberName} numberOfLines={1}>{r.name}</Text>
+                        </View>
+                        <View style={styles.memberActions}>
+                          <TouchableOpacity hitSlop={12} accessibilityLabel="Approve" onPress={() => run(() => approveJoin(r.id), 'Approved')}>
+                            <Ionicons name="checkmark-circle" size={28} color={COLORS.success} />
+                          </TouchableOpacity>
+                          <TouchableOpacity hitSlop={12} accessibilityLabel="Reject" onPress={() => run(() => rejectJoin(r.id), 'Rejected')}>
+                            <Ionicons name="close-circle" size={28} color={COLORS.danger} />
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    ))}
+                  </View>
+                )}
                 <View style={styles.card}>
                   <View style={styles.sectionHead}>
                     <Ionicons name="people" size={18} color={COLORS.primary} />
