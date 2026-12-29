@@ -90,20 +90,21 @@ export default function TeamHubScreen() {
     if (g && !g.isActive) {
       await run(() => setActiveTeam(g.id));
     }
-    router.push('/doors');
+    // Team play is for Business Game (not Blue Tick doors)
+    router.push('/business-game');
   };
 
   const shareInvite = async () => {
     const profileCode = team?.code;
     const link = referralLink(profileCode) || PLAY_URL;
-    await shareText(`Join my squad on Prompt Foundry! Code: ${profileCode || ''}\n${link}`);
+    await shareText(`Join my Business Game squad on Prompt Foundry! Code: ${profileCode || ''}\n${link}`);
   };
 
   const rulesCard = (
     <View style={styles.card}>
       <View style={styles.sectionHead}>
         <Ionicons name="book-outline" size={18} color={COLORS.primary} />
-        <Text style={styles.sectionTitle}>Team & Blue Tick rules</Text>
+        <Text style={styles.sectionTitle}>Team & Business Game rules</Text>
       </View>
       <View style={styles.langRow}>
         {CHALLENGE_LANGUAGES.map((l) => (
@@ -207,7 +208,7 @@ export default function TeamHubScreen() {
                   <Text style={styles.codeValue}>{team.code}</Text>
                 </View>
                 <View style={styles.statsRow}>
-                  <View style={styles.stat}><Text style={styles.statNum}>{opened}</Text><Text style={styles.statLabel}>Doors</Text></View>
+                  <View style={styles.stat}><Text style={styles.statNum}>{opened}</Text><Text style={styles.statLabel}>Progress</Text></View>
                   <View style={styles.statDivider} />
                   <View style={styles.stat}><Text style={styles.statNum}>🔥 {streak}</Text><Text style={styles.statLabel}>Streak</Text></View>
                   <View style={styles.statDivider} />
@@ -228,7 +229,7 @@ export default function TeamHubScreen() {
                 <Text style={styles.hint}>Shared progress · rewards go to everyone · leave = you restart at 0</Text>
                 <TouchableOpacity style={styles.primaryBtn} onPress={() => playSquad(team)} activeOpacity={0.9} disabled={busy}>
                   <Ionicons name="play" size={18} color={COLORS.onPrimary} />
-                  <Text style={styles.primaryText}>Play · Blue Tick Challenge</Text>
+                  <Text style={styles.primaryText}>Play · Business Game</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={[styles.secondaryBtn, { flexDirection: 'row', justifyContent: 'center', gap: 8 }]} onPress={shareInvite} activeOpacity={0.9}>
                   <Ionicons name="share-social-outline" size={18} color={COLORS.primary} />
@@ -244,7 +245,7 @@ export default function TeamHubScreen() {
                     <Ionicons name="people" size={36} color={COLORS.primary} />
                   </View>
                   <Text style={styles.emptyHeroTitle}>Play as a Team</Text>
-                  <Text style={styles.emptyHeroSub}>Create your own squad or join a friend&apos;s. Shared doors, streak & progress.</Text>
+                  <Text style={styles.emptyHeroSub}>Create your own squad or join a friend&apos;s. Shared Business Game matches, streak & progress.</Text>
                 </View>
                 {!rulesRead ? (
                   <>
@@ -373,7 +374,7 @@ export default function TeamHubScreen() {
                     );
                   })}
                 </View>
-                <TouchableOpacity style={styles.dangerBtn} onPress={() => Alert.alert('Leave squad?', 'You restart Blue Tick at zero. The squad keeps its progress.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Leave', style: 'destructive', onPress: () => run(() => leaveTeam(), 'Left squad. Solo from zero.') }])} activeOpacity={0.9}>
+                <TouchableOpacity style={styles.dangerBtn} onPress={() => Alert.alert('Leave squad?', 'You restart at zero for this squad. The squad keeps its Business Game progress.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Leave', style: 'destructive', onPress: () => run(() => leaveTeam(), 'Left squad. Solo from zero.') }])} activeOpacity={0.9}>
                   <Ionicons name="exit-outline" size={18} color={COLORS.danger} />
                   <Text style={styles.dangerText}>Leave active squad</Text>
                 </TouchableOpacity>
