@@ -39,14 +39,15 @@ async function fetchRetry(url, opts) {
 }
 
 // Server asli progress nahi bhejta, isliye ye ~60s ke andaaze se bharta hai aur 95% par rukta hai.
-function StartProgress({ serverReady }) {
+// Game load hote hi (done) 100% dikhata hai.
+function StartProgress({ serverReady, done }) {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const id = setInterval(() => setSeconds((s) => s + 0.5), 500);
     return () => clearInterval(id);
   }, []);
   const estimate = Math.round(Math.min(90, (seconds / 60) * 90));
-  const percent = serverReady ? Math.max(95, estimate) : estimate;
+  const percent = done ? 100 : serverReady ? Math.max(95, estimate) : estimate;
   return (
     <View style={styles.progressWrap} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: percent }}>
       <View style={styles.progressTrack}>
@@ -174,6 +175,17 @@ export default function BusinessGameScreen() {
   }, []);
 
   const ready = !!gameToken && !loading;
+
+  // Loading screen ko 100% dikhne ke liye thodi der rok kar hatao.
+  const [splash, setSplash] = useState(true);
+  useEffect(() => {
+    if (!ready) {
+      setSplash(true);
+      return undefined;
+    }
+    const id = setTimeout(() => setSplash(false), 600);
+    return () => clearTimeout(id);
+  }, [ready]);
   const inGame = ready && screen.inGame && !!zone;
 
   const openMenu = () => {
@@ -247,9 +259,9 @@ export default function BusinessGameScreen() {
             setDisplayZoomControls={false}
           />
           )}
-          {(!gameToken || loading) && (
+          {(!ready || splash) && (
             <View style={styles.loadingOverlay}>
-              <StartProgress key={webKey} serverReady={!!gameToken} />
+              <StartProgress key={webKey} serverReady={!!gameToken} done={ready} />
               <View style={styles.adBar}>
                 <AdBanner {...AD} format="mobile" closeable={false} visible={focused} />
               </View>
