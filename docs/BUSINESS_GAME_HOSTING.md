@@ -1,7 +1,7 @@
 # Business Game hosting
 
 ## App (APK)
-- Entry: **Play as a Team → Business Game**
+- Entry: **Play as a Squad → Business Game**
 - Runs **inside the APK** via React Native `WebView` (not Chrome / external browser)
 - **Landscape** while the game screen is open; portrait restored on back
 - Client URL default: `https://city-empire-beta.vercel.app`

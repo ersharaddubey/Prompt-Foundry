@@ -372,7 +372,7 @@ export default function BusinessGameScreen() {
           )}
           {ready && !splash && !screen.inGame && (
             <View style={styles.lobbyAdBar} pointerEvents="box-none">
-              <Text style={styles.lobbyAdHint}>Table · members join karte rahein</Text>
+              <Text style={styles.lobbyAdHint}>Table · max 4 members</Text>
               <AdBanner {...AD} format="mobile" closeable={false} visible={focused} refreshSeconds={40} />
             </View>
           )}
