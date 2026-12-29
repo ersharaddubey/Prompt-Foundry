@@ -94,6 +94,7 @@ function RootLayout() {
             <Stack.Screen name="generation-history" />
             <Stack.Screen name="image-editor" />
             <Stack.Screen name="community" />
+            <Stack.Screen name="themes" />
             <Stack.Screen name="hidden-side" />
             <Stack.Screen name="business-game" />
             <Stack.Screen name="squad-call" />

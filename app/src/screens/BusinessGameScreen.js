@@ -26,6 +26,7 @@ import { BUSINESS_GAME_URL, BUSINESS_GAME_API_URL } from '../constants/businessG
 import GAME_HTML from '../game/gameHtml';
 import { getTeamRules } from '../constants/teamRules';
 import { CHALLENGE_LANGUAGES, useChallengeLang } from '../utils/challengeLang';
+import { loadGameTheme, themeCss } from '../constants/gameThemes';
 import { recordMatchPlayed, claimDailyBonus } from '../utils/doorProgress';
 import { getCached, setCached } from '../utils/cache';
 import { ScrollView } from 'react-native';
@@ -137,6 +138,8 @@ export default function BusinessGameScreen() {
     }
   }, []);
   const [gameToken, setGameToken] = useState(null);
+  const [theme, setTheme] = useState(null);
+  useEffect(() => { loadGameTheme().then(setTheme); }, []);
 
   // Single login: exchange the app's login for a game session.
   useEffect(() => {
@@ -166,9 +169,10 @@ export default function BusinessGameScreen() {
   const source = useMemo(() => {
     const boot = `<script>localStorage.setItem('ce-token',${JSON.stringify(gameToken)});window.__INVITE_ROOM=${JSON.stringify(inviteRoom)}</script>`
       + '<style>.auth-card,.top-user .text-button{display:none!important}footer{padding-bottom:80px!important}.in-app .app-shell{width:100%!important;max-width:none!important}</style>'
-      + "<script>document.documentElement.classList.add('in-app')</script>";
+      + "<script>document.documentElement.classList.add('in-app')</script>"
+      + themeCss(theme);
     return { html: GAME_HTML.replace('<head>', () => `<head>${boot}`), baseUrl: `${BUSINESS_GAME_URL}/` };
-  }, [gameToken, inviteRoom]);
+  }, [gameToken, inviteRoom, theme]);
 
   // Landscape only while Business Game is open (APK / device).
   useFocusEffect(
