@@ -4,35 +4,118 @@ updates:
     directory: "/"
     schedule:
       interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      react:
+        patterns: ["react", "react-dom"]
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: "/app"
     schedule:
       interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      react:
+        patterns: ["react", "react-dom"]
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react*"
+      - dependency-name: "expo*"
   - package-ecosystem: npm
     directory: "/business-game"
     schedule:
       interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      react:
+        patterns: ["react", "react-dom"]
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: "/app/vendor/crossindie-react-native"
     schedule:
       interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      react:
+        patterns: ["react", "react-dom"]
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: "/appAdmin/server"
     schedule:
       interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      react:
+        patterns: ["react", "react-dom"]
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: "/appAdmin/client"
     schedule:
       interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      react:
+        patterns: ["react", "react-dom"]
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: "/business-game/server"
     schedule:
       interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      react:
+        patterns: ["react", "react-dom"]
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: "/business-game/app"
     schedule:
       interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      react:
+        patterns: ["react", "react-dom"]
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: "/business-game/client"
     schedule:
       interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      react:
+        patterns: ["react", "react-dom"]
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

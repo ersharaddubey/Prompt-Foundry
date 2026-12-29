@@ -10,7 +10,6 @@ credentials.json
 *.p8
 *.p12
 *.keystore
-!debug.keystore
 
 # build output and caches
 dist/
@@ -24,3 +23,7 @@ app/backups/
 .DS_Store
 *.tmp
 *-backup
+
+.lighthouseci/
+test-results/
+playwright-report/
