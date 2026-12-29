@@ -40,8 +40,6 @@ async function saveDoor(path, body, alreadySaved, fallback) {
       const now = await api.get('/blue-tick/progress').then((r) => r.data).catch(() => null);
       if (now && alreadySaved(now)) return now;
       if (!now || attempt >= 2) {
-        // Shown in the alert, so a screenshot tells us which request failed and why.
-        e.message = `${e.message} (${e.code || 'no code'}, ${path})`;
         apiError(e, fallback);
       }
     }

@@ -173,7 +173,6 @@ export default function HomeScreen() {
         setHasMore(p < (data.pages || 1));
         setPage(p);
       } catch (e) {
-        if (id === reqId.current) setError(e.message || 'Failed to load');
       } finally {
         setLoadingMore(false);
         if (id === reqId.current) {

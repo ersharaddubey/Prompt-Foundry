@@ -111,7 +111,6 @@ export default function CommunityScreen() {
       loadedAt.current = Date.now();
     } catch (e) {
       if (id !== reqId.current) return;
-      setError(apiMessage(e));
       if (!silent) setItems([]);
     } finally {
       if (id === reqId.current) { setLoading(false); setRefreshing(false); }
