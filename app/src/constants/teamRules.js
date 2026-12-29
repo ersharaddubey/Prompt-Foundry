@@ -2,7 +2,7 @@
 
 const BUSINESS_GAME_RULES = {
   en: [
-    'Play as a Team is for Business Game only.',
+    'Play as a Squad is for Business Game only.',
     'Create or join a squad, then tap Play to open Business Game with your squad.',
     'Business Game: property trading on India/World boards, upgrades, auctions, loans, cards.',
     'Up to 4 players per match (humans + AI). Formats: Quick (10), Classic (25), Empire (50) rounds.',
@@ -16,7 +16,7 @@ const BUSINESS_GAME_RULES = {
     'Streak: play at least 1 Business Game match on consecutive days.',
   ],
   hg: [
-    'Play as a Team sirf Business Game ke liye hai.',
+    'Play as a Squad sirf Business Game ke liye hai.',
     'Squad create/join karo, phir Play dabao → Business Game.',
     'Business Game: India/World board, property trading, upgrades, auctions, loans, cards.',
     'Match me max 4 players (human + AI). Quick / Classic / Empire rounds.',

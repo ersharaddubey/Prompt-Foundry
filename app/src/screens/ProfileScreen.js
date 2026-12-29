@@ -280,7 +280,7 @@ export default function ProfileScreen() {
 
         <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/team-hub')}>
           <Ionicons name="people-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>Play as a Team</Text>
+          <Text style={styles.menuText}>Play as a Squad</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 

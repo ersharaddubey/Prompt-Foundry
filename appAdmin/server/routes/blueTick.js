@@ -346,9 +346,11 @@ router.post('/team/create', protect, rateLimit({ name: 'blue-tick-team', max: 10
 router.post('/team/join', protect, rateLimit({ name: 'blue-tick-team-join', max: 20, windowMs: 60 * 60 * 1000, key: (req) => String(req.user?._id) }), wrap(async (req, res) => {
   const uid = req.user._id;
   const code = String(req.body?.code || '').toUpperCase().trim();
-  if (!code || code.length < 4) return res.status(400).json({ message: 'Enter a valid team code.' });
+  const teamId = String(req.body?.teamId || '');
+  const byId = mongoose.isValidObjectId(teamId);
+  if (!byId && code.length < 4) return res.status(400).json({ message: 'Enter a valid team code.' });
 
-  const team = await DoorTeam.findOne({ code });
+  const team = await DoorTeam.findOne(byId ? { _id: teamId } : { code });
   if (!team) return res.status(404).json({ message: 'Team not found. Check the code.' });
 
   if ((team.members || []).some((m) => String(m.user) === String(uid))) {
@@ -367,7 +369,7 @@ router.post('/team/join', protect, rateLimit({ name: 'blue-tick-team-join', max:
     body: `${req.user.name || 'Someone'} wants to join ${publicTeamName(team)}`,
     data: { screen: 'team-hub' },
   }).catch(() => {});
-  res.json({ message: 'Join request sent. Team admin will approve.', code: team.code, name: publicTeamName(team) });
+  res.json({ message: 'Join request sent. Team admin will approve.', name: publicTeamName(team) });
 }));
 
 router.post('/team/approve', protect, wrap(async (req, res) => {
@@ -451,11 +453,28 @@ router.get('/team/list', protect, wrap(async (req, res) => {
         opened: t.opened,
         streak: t.streak,
         memberCount: (t.members || []).length,
+        ownerId: String(t.owner),
+        members: teamMemberPayload(t),
+        joinRequests: String(t.owner) === String(uid) ? joinRequestPayload(t) : [],
         isAdmin: String(t.owner) === String(uid),
         isActive: !!(me && me.isActive),
         strikes: me?.strikes || 0,
       };
     }),
+  });
+}));
+
+// Squads the user can ask to join. No codes or member names: the admin still approves every request.
+router.get('/team/discover', protect, wrap(async (req, res) => {
+  const uid = req.user._id;
+  const teams = await DoorTeam.find({ 'members.user': { $ne: uid } }).sort({ updatedAt: -1 }).limit(50);
+  res.json({
+    teams: teams.map((t) => ({
+      id: String(t._id),
+      name: publicTeamName(t),
+      memberCount: (t.members || []).length,
+      requested: (t.joinRequests || []).some((r) => String(r.user) === String(uid)),
+    })),
   });
 }));
 

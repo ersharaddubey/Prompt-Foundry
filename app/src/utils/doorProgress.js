@@ -106,6 +106,24 @@ export async function requestJoinTeam(code) {
   }
 }
 
+export async function discoverTeams() {
+  try {
+    const { data } = await api.get('/blue-tick/team/discover');
+    return data;
+  } catch (e) {
+    apiError(e, 'Could not load squads');
+  }
+}
+
+export async function requestJoinTeamById(teamId) {
+  try {
+    const { data } = await api.post('/blue-tick/team/join', { teamId });
+    return data;
+  } catch (e) {
+    apiError(e, 'Could not request join');
+  }
+}
+
 export async function approveJoin(userId) {
   try {
     const { data } = await api.post('/blue-tick/team/approve', { userId });

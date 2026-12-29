@@ -18,6 +18,8 @@ import Avatar from '../components/Avatar';
 import {
   createTeam,
   requestJoinTeam,
+  requestJoinTeamById,
+  discoverTeams,
   listMyTeams,
   setActiveTeam,
   leaveTeam,
@@ -47,6 +49,8 @@ export default function TeamHubScreen() {
   const [code, setCode] = useState('');
   const [squadName, setSquadName] = useState(() => DEFAULT_SQUAD_NAME);
   const [teams, setTeams] = useState(() => getCached(userKey(user?._id, 'teams')) || []);
+  const [openSquads, setOpenSquads] = useState([]);
+  const [showNew, setShowNew] = useState(false);
   const [progress, setProgress] = useState(null);
   const [rulesRead, setRulesRead] = useState(() => !!getCached('teamRulesRead'));
   const [showRules, setShowRules] = useState(false);
@@ -64,6 +68,10 @@ export default function TeamHubScreen() {
       setTeams(list?.teams || []);
       setCached(userKey(user._id, 'teams'), list?.teams || []);
       setProgress(prog);
+    } catch (_) {}
+    // Separate request: a failure here must not block the user's own squads.
+    try {
+      setOpenSquads((await discoverTeams())?.teams || []);
     } catch (_) {}
   }, [user?._id]);
 
@@ -129,6 +137,15 @@ export default function TeamHubScreen() {
   };
 
 
+  const joinFromList = (g) => {
+    if (!rulesRead) {
+      setShowNew(true);
+      Alert.alert('Squad rules', 'Pehle rules padho, phir Join dabao.');
+      return;
+    }
+    run(() => requestJoinTeamById(g.id), 'Join request sent');
+  };
+
   const shareInvite = async () => {
     const profileCode = team?.code;
     const link = referralLink(profileCode) || PLAY_URL;
@@ -181,6 +198,31 @@ export default function TeamHubScreen() {
           <TouchableOpacity style={styles.smallBtn} onPress={() => playSquad(g)} disabled={busy}>
             <Ionicons name="play" size={12} color={COLORS.onPrimary} />
             <Text style={styles.smallBtnText}>Play</Text>
+          </TouchableOpacity>
+        </View>
+      ))}
+    </View>
+  );
+
+  const openSquadsCard = (
+    <View style={styles.card}>
+      <View style={styles.sectionHead}>
+        <Ionicons name="search" size={18} color={COLORS.primary} />
+        <Text style={styles.sectionTitle}>Squads you can join</Text>
+        <Text style={styles.sectionCount}>{openSquads.length}</Text>
+      </View>
+      {openSquads.length === 0 && <Text style={styles.hint}>Abhi join karne ke liye koi squad nahi hai.</Text>}
+      {openSquads.map((g) => (
+        <View key={g.id} style={styles.squadRow}>
+          <View style={styles.squadBadge}>
+            <Text style={styles.squadBadgeText}>{(g.name || '?').trim().charAt(0).toUpperCase()}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.squadName} numberOfLines={1}>{g.name}</Text>
+            <Text style={styles.squadMeta}>{g.memberCount} members</Text>
+          </View>
+          <TouchableOpacity style={[styles.smallBtn, g.requested && { opacity: 0.5 }]} onPress={() => joinFromList(g)} disabled={busy || g.requested}>
+            <Text style={styles.smallBtnText}>{g.requested ? 'Requested' : 'Join'}</Text>
           </TouchableOpacity>
         </View>
       ))}
@@ -296,14 +338,22 @@ export default function TeamHubScreen() {
             ) : hasSquad ? (
               <>{squadsCard}</>
             ) : (
-              <>
                 <View style={styles.emptyHero}>
                   <View style={styles.emptyIconWrap}>
                     <Ionicons name="people" size={36} color={COLORS.primary} />
                   </View>
-                  <Text style={styles.emptyHeroTitle}>Play as a Team</Text>
+                  <Text style={styles.emptyHeroTitle}>Play as a Squad</Text>
                   <Text style={styles.emptyHeroSub}>Create your own squad or join a friend&apos;s. Shared Business Game matches, streak & progress.</Text>
                 </View>
+            )}
+            {team && (teams || []).length > 1 && squadsCard}
+            {hasSquad && (
+              <TouchableOpacity style={styles.secondaryBtn} onPress={() => setShowNew((v) => !v)}>
+                <Text style={styles.secondaryText}>{showNew ? 'Close' : '+ Create new squad / Join with code'}</Text>
+              </TouchableOpacity>
+            )}
+            {(!hasSquad || showNew) && (
+              <>
                 {!rulesRead ? (
                   <>
                     {rulesCard}
@@ -352,7 +402,7 @@ export default function TeamHubScreen() {
                 )}
               </>
             )}
-            {team && (teams || []).length > 1 && squadsCard}
+            {openSquadsCard}
           </>
         )}
 

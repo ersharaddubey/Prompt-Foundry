@@ -2,7 +2,7 @@
 
 ## Goal
 - Pure Prompt Foundry game source lives inside Prompt-Foundry monorepo under `business-game/`.
-- Mobile app: **Play as a Team (Squad / Team Hub)** → menu **Business Game**.
+- Mobile app: **Play as a Squad (Squad / Team Hub)** → menu **Business Game**.
 - Game opens in-app (WebView) for now.
 - Game server stays separate until mounted on the existing hosted appAdmin API.
 
@@ -14,7 +14,7 @@
 | `app/src/screens/BusinessGameScreen.js` | Full-screen WebView for the game |
 | `app/app/business-game.js` | Expo Router entry |
 | `app/app/_layout.js` | Register `business-game` stack screen |
-| `app/src/screens/TeamHubScreen.js` | **Business Game** card under Play as a Team |
+| `app/src/screens/TeamHubScreen.js` | **Business Game** card under Play as a Squad |
 
 ## Source tree (`business-game/`)
 
