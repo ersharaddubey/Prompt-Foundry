@@ -1,0 +1,38 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: monthly
+  - package-ecosystem: npm
+    directory: "/app"
+    schedule:
+      interval: monthly
+  - package-ecosystem: npm
+    directory: "/business-game"
+    schedule:
+      interval: monthly
+  - package-ecosystem: npm
+    directory: "/app/vendor/crossindie-react-native"
+    schedule:
+      interval: monthly
+  - package-ecosystem: npm
+    directory: "/appAdmin/server"
+    schedule:
+      interval: monthly
+  - package-ecosystem: npm
+    directory: "/appAdmin/client"
+    schedule:
+      interval: monthly
+  - package-ecosystem: npm
+    directory: "/business-game/server"
+    schedule:
+      interval: monthly
+  - package-ecosystem: npm
+    directory: "/business-game/app"
+    schedule:
+      interval: monthly
+  - package-ecosystem: npm
+    directory: "/business-game/client"
+    schedule:
+      interval: monthly

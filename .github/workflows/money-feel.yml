@@ -19,4 +19,4 @@ jobs:
           git add business-game/client/src/App.jsx business-game/client/src/bankfx.js
           git diff --cached --quiet && echo nochange && exit 0
           git commit -m "money-feel: show who gets paid, transfer tips, clearer rent popup"
-          git push
+          git push origin "HEAD:refs/heads/bot/${GITHUB_WORKFLOW// /-}-${GITHUB_RUN_ID}"

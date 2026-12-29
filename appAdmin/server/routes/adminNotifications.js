@@ -13,7 +13,8 @@ router.get('/', async (_req, res) => {
   try {
     res.json(await Broadcast.find().sort({ createdAt: -1 }).limit(100).lean());
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    console.error('Admin notification failed:', e);
+    res.status(500).json({ message: 'Something went wrong' });
   }
 });
 
@@ -55,7 +56,8 @@ router.post('/', async (req, res) => {
     });
     res.status(201).json(doc);
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    console.error('Admin notification failed:', e);
+    res.status(500).json({ message: 'Something went wrong' });
   }
 });
 

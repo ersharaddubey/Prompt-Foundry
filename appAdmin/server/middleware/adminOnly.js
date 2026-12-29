@@ -16,16 +16,7 @@ export function isAdminUser(user) {
 
 export const adminOnly = (req, res, next) => {
   if (!isAdminUser(req.user)) {
-    return res.status(403).json({
-      message: 'Admin access required. Configure ADMIN_EMAILS on the API server.',
-      debug: {
-        loggedInEmail: req.user?.email || null,
-        adminEmailsConfiguredCount: getAllowedEmails().length, // 0 = env is server ko mil hi nahi raha
-        hint: getAllowedEmails().length === 0
-          ? 'ADMIN_EMAILS/ADMIN_EMAIL is deployment me set nahi hai (ya redeploy nahi hua / galat project / galat environment).'
-          : 'Env mila, par logged-in email list me nahi hai.',
-      },
-    });
+    return res.status(403).json({ message: 'Admin access required.' });
   }
   next();
 };
