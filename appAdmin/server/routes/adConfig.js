@@ -7,7 +7,7 @@ const router = express.Router();
 router.get('/', async (_req, res) => {
   try {
     const c = await AdConfig.findOne({ key: 'banner' }).lean();
-    res.json({ provider: c?.provider || 'crossindie', appylarKey: c?.appylarKey || AdConfig.schema.path('appylarKey').defaultValue });
+    res.json({ provider: c?.provider || 'crossindie', appylarKey: c?.appylarKey || AdConfig.schema.path('appylarKey').defaultValue, adtogetherAppId: c?.adtogetherAppId || '' });
   } catch (e) {
     res.status(500).json({ message: e.message });
   }

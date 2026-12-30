@@ -12,6 +12,7 @@
     "build:aab": "eas build -p android --profile production"
   },
   "dependencies": {
+    "@adtogether/react-native-sdk": "0.6.2",
     "@config-plugins/react-native-webrtc": "^15.0.2",
     "@crossindie/react-native": "file:./vendor/crossindie-react-native",
     "@expo/vector-icons": "^15.0.2",
