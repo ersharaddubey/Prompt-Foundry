@@ -6,7 +6,7 @@ import { AD_UNITS } from '../constants/adUnits';
 // Ad dikhao aur reward lo. null = ad poora nahi dekha.
 export async function watchForReward(type, userId, format = 'rewarded') {
   const config = await loadConfig();
-  if (!(await startAdMob())) throw new Error('Ad abhi available nahi hai');
+  if (!(await startAdMob())) throw new Error('No ad is available right now');
   const [Ad, testId] = format === 'rewarded' ? [RewardedAd, TestIds.REWARDED] : [RewardedInterstitialAd, TestIds.REWARDED_INTERSTITIAL];
   const before = (await api.get('/rewards')).data.used?.[type] || 0;
   const ad = Ad.createForAdRequest(__DEV__ || config.admobTest !== false ? testId : AD_UNITS[format], {
@@ -17,7 +17,7 @@ export async function watchForReward(type, userId, format = 'rewarded') {
     ad.addAdEventListener(RewardedAdEventType.LOADED, () => ad.show().catch(reject));
     ad.addAdEventListener(RewardedAdEventType.EARNED_REWARD, () => { done = true; });
     ad.addAdEventListener(AdEventType.CLOSED, () => resolve(done));
-    ad.addAdEventListener(AdEventType.ERROR, () => reject(new Error('Ad load nahi hua, thodi der baad try karo')));
+    ad.addAdEventListener(AdEventType.ERROR, () => reject(new Error('The ad didn’t load, try again in a while')));
     ad.load();
   });
   if (!earned) return null;
@@ -28,5 +28,5 @@ export async function watchForReward(type, userId, format = 'rewarded') {
     const { data } = await api.get('/rewards');
     if ((data.used?.[type] || 0) > before) return data;
   }
-  throw new Error('Reward verify ho raha hai, thodi der me dobara dekho');
+  throw new Error('Verifying your reward, check again in a while');
 }

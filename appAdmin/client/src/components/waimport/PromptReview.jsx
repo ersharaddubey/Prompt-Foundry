@@ -86,7 +86,7 @@ export default function PromptReview() {
     api.get('/categories').then(({ data: rows }) => setCategories(rows || [])).catch(() => {});
   }, []);
 
-  const toggle = (id) => setSel((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else if (next.size < 500) next.add(id); else { setErr('Ek baar mein maximum 500 prompts select kar sakte hain.'); } return next; });
+  const toggle = (id) => setSel((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else if (next.size < 500) next.add(id); else { setErr('You can select up to 500 prompts at a time.'); } return next; });
   const visibleIds = data.items.map((p) => p._id);
   const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => sel.has(id));
   const toggleAll = () => setSel((current) => {
@@ -121,7 +121,7 @@ export default function PromptReview() {
   }
 
   async function runFilter() {
-    if (!window.confirm(`${data.unchecked} posts ko AI se check karein? Junk posts app se hat jayenge (Removed tab me rahenge).`)) return;
+    if (!window.confirm(`${data.unchecked} posts to be checked by AI? Junk posts will be removed from the app (kept in the Removed tab).`)) return;
     let kept = 0, removed = 0, retry = true;
     setScanning(true); setErr('');
     try {
@@ -129,9 +129,9 @@ export default function PromptReview() {
         const { data: r } = await api.post('/admin/wa-import/ai-filter', { retry });
         retry = false;
         kept += r.kept; removed += r.removed;
-        setScan(`Rakhe: ${kept} · Hataye: ${removed} · Baaki: ${r.remaining}`);
+        setScan(`Kept: ${kept} · Removed: ${removed} · Remaining: ${r.remaining}`);
         if (!r.remaining || !r.processed) {
-          if (r.failed) setErr('Kuch posts check nahi ho paaye. Server logs dekhein aur dobara chalayein.');
+          if (r.failed) setErr('Some posts couldn’t be checked. Check the server logs and run again.');
           break;
         }
       }
@@ -180,7 +180,7 @@ export default function PromptReview() {
       {data.aiEnabled && (
         <div className="flex flex-wrap items-center gap-3">
           <button className={btn} disabled={scanning || !data.unchecked} onClick={runFilter}>
-            {scanning ? 'AI check chal raha hai…' : `AI filter chalao (${data.unchecked || 0})`}
+            {scanning ? 'AI check running…' : `Run AI filter (${data.unchecked || 0})`}
           </button>
           {scan && <span className="text-xs text-gray-300">{scan}</span>}
         </div>

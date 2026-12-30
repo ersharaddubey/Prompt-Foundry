@@ -268,7 +268,7 @@ export default function Admin() {
 
   const togglePromptSelection = (id) => setSelectedPrompts((current) => {
     if (current.includes(id)) return current.filter((x) => x !== id);
-    if (current.length >= 500) { setMessage('Ek baar mein maximum 500 prompts select kar sakte hain.'); return current; }
+    if (current.length >= 500) { setMessage('You can select up to 500 prompts at a time.'); return current; }
     return [...current, id];
   });
   const selectAllVisiblePrompts = () => setSelectedPrompts((current) => {
@@ -307,7 +307,7 @@ export default function Admin() {
 
   const [aiRunning, setAiRunning] = useState(false);
   const aiCategorize = async () => {
-    if (!window.confirm('Saare Uncategorized prompts ko AI se category dein? Zarurat hone par nayi categories banengi.')) return;
+    if (!window.confirm('Let AI categorize all Uncategorized prompts? New categories will be created if needed.')) return;
     setAiRunning(true);
     let moved = 0, retry = true;
     try {
@@ -315,11 +315,11 @@ export default function Admin() {
         const { data } = await api.post('/prompts/ai-categorize', { retry });
         retry = false;
         moved += data.moved;
-        setMessage(`AI ne ${moved} prompts category me daale · Baaki: ${data.remaining}${data.failed ? ' · kuch fail hue' : ''}`);
+        setMessage(`AI ne ${moved} prompts catecategorized · Remaining: ${data.remaining}${data.failed ? ' · some failed' : ''}`);
         if (!data.remaining || !data.processed) break;
       }
     } catch (err) {
-      setMessage(err.response?.data?.message || 'AI category fail hua');
+      setMessage(err.response?.data?.message || 'AI categorization failed');
     } finally {
       setAiRunning(false);
       setSelectedPrompts([]);
@@ -368,10 +368,10 @@ export default function Admin() {
   const sendNotification = async (e) => {
     e.preventDefault();
     if (!notifForm.title.trim() || !notifForm.body.trim()) {
-      setMessage('Title and message dono chahiye');
+      setMessage('Both title and message are required');
       return;
     }
-    if (!window.confirm('Ye message sabhi users ko jayega. Bhejna hai?')) return;
+    if (!window.confirm('This message will go to all users. Send it?')) return;
     setNotifSaving(true);
     setMessage('');
     try {
@@ -379,7 +379,7 @@ export default function Admin() {
         title: notifForm.title.trim(),
         body: notifForm.body.trim(),
       });
-      setMessage(`Bhej diya: ${data.recipients} users ke Notifications me, ${data.sentCount} phones par push`);
+      setMessage(`Sent: to the Notifications of ${data.recipients} users, push to ${data.sentCount} phones`);
       setNotifForm({ title: '', body: '' });
       fetchNotifications();
     } catch (err) {
@@ -462,7 +462,7 @@ export default function Admin() {
                 <Plus size={18} /> Add Prompt
               </button>
               <button onClick={aiCategorize} disabled={aiRunning} className="px-4 py-2.5 rounded-xl border border-violet-500 text-sm text-white disabled:opacity-50">
-                {aiRunning ? 'AI kaam kar raha hai…' : `AI se category do (${categoryCounts.Uncategorized || 0})`}
+                {aiRunning ? 'AI is working…' : `Categorize with AI (${categoryCounts.Uncategorized || 0})`}
               </button>
             </div>
 
@@ -590,7 +590,7 @@ export default function Admin() {
                 Send Message to All Users
               </h3>
               <p className="text-xs text-gray-500">
-                Message sabhi users ke phone par push aayega aur app ke Notifications tab me bhi dikhega.
+                The message will be pushed to all users’ phones and shown in the app’s Notifications tab.
               </p>
               <div>
                 <label className="text-xs text-gray-400">Title *</label>
@@ -764,7 +764,7 @@ export default function Admin() {
                     ))}
                   </select>
                   <p className="text-[11px] text-gray-500 mt-1">
-                    Category select nahi karoge to image All Categories mein rahegi.
+                    If you don’t select a category, the image stays in All Categories.
                   </p>
                 </div>
 

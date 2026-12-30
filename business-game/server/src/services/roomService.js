@@ -195,7 +195,7 @@ export async function joinRoom(roomCode, user) {
 export async function rematchRoom(id, user) {
   const old = await Room.findById(id);
   if (!old || !old.members.some(m => String(m.userId) === String(user._id) && m.status === "active")) throw fail("Room not found", 404);
-  if (old.state.phase !== "finished") throw fail("Match abhi khatam nahi hua");
+  if (old.state.phase !== "finished") throw fail("The match isn’t over yet");
   if (!old.state.rematchCode) {
     const next = await newRoom({ board: old.board, mode: "friends", matchLength: old.matchLength, user });
     const claimed = await Room.updateOne({ _id: old._id, "state.rematchCode": { $exists: false } }, { $set: { "state.rematchCode": next.roomCode } });

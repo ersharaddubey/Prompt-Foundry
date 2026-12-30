@@ -41,7 +41,7 @@ router.post('/', protect, async (req, res) => {
   try {
     const { title = '', imageUrl, linkUrl, order = 0, isActive = true, showInStories = true } = req.body || {};
     if (!isHttps(imageUrl) || !isHttps(linkUrl)) {
-      return res.status(400).json({ message: 'imageUrl aur linkUrl valid http(s) URL hone chahiye' });
+      return res.status(400).json({ message: 'imageUrl aur linkUrl must be valid http(s) URLs' });
     }
     const banner = await Banner.create({ title, imageUrl, linkUrl, order, isActive, showInStories });
     res.status(201).json(banner);

@@ -53,7 +53,7 @@ Reply with JSON only: {"keep": boolean, "category": string, "reason": "max 12 wo
   const data = await res.json();
   const text = (data.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
   const out = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
-  if (typeof out.keep !== 'boolean') throw new Error('AI reply samajh nahi aaya');
+  if (typeof out.keep !== 'boolean') throw new Error('Couldn’t understand the AI reply');
   return { keep: out.keep, category: String(out.category || '').trim(), reason: String(out.reason || '').slice(0, 200) };
 }
 
@@ -109,7 +109,7 @@ async function reject(doc, reason) {
 // Returns 'kept' | 'removed'
 async function check(doc, categories) {
   if (!doc.imageUrl) {
-    await reject(doc, 'Image nahi hai');
+    await reject(doc, 'No image');
     return 'removed';
   }
   const verdict = await classify(doc, categories);
@@ -129,7 +129,7 @@ async function check(doc, categories) {
     doc.promptId = await createMainPrompt(doc);
   } else {
     // Admin ne Prompts tab se delete kiya tha: wapas mat lao.
-    await reject(doc, 'Pehle hi delete ho chuka');
+    await reject(doc, 'Already deleted');
     return 'removed';
   }
   Object.assign(doc, { status: 'published', aiReason: null });

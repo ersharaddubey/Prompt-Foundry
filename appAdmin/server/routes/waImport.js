@@ -52,12 +52,12 @@ router.get('/prompts', rateLimit({ name: 'admin-review', max: 600, windowMs: 10 
 // Ek call = chhota batch (Vercel time limit). Admin UI loop me bulata hai.
 router.post('/ai-filter', aiLimit, adminGuard, async (req, res) => {
   try {
-    if (!aiEnabled()) return res.status(400).json({ message: 'ANTHROPIC_API_KEY set nahi hai' });
+    if (!aiEnabled()) return res.status(400).json({ message: 'ANTHROPIC_API_KEY is not set' });
     if (req.body?.retry) await resetAttempts();
     res.json(await moderateBatch());
   } catch (e) {
     console.error('AI filter', e);
-    res.status(500).json({ message: 'AI filter fail hua. Dobara try karein.' });
+    res.status(500).json({ message: 'AI filter failed. Please try again.' });
   }
 });
 
@@ -115,10 +115,10 @@ router.patch('/prompts/:id', adminGuard, async (req, res) => {
     const b = req.body || {};
     const hasStatus = STATUSES.includes(b.status);
     const hasText = typeof b.promptText === 'string';
-    if (!hasStatus && !hasText) return res.status(400).json({ message: 'Kuch badla nahi' });
+    if (!hasStatus && !hasText) return res.status(400).json({ message: 'Nothing changed' });
 
     const doc = await ImportedPrompt.findById(req.params.id);
-    if (!doc) return res.status(404).json({ message: 'Prompt nahi mila' });
+    if (!doc) return res.status(404).json({ message: 'Prompt not found' });
     if (hasText) {
       doc.promptText = b.promptText.slice(0, 20000);
       if (doc.promptId) await Prompt.updateOne({ _id: doc.promptId }, { promptText: doc.promptText });
@@ -159,7 +159,7 @@ router.post('/channels', adminGuard, async (req, res) => {
     });
     res.status(201).json({ item });
   } catch (e) {
-    if (e?.code === 11000) return fail(res, 'Ye channel pehle se list me hai', 409);
+    if (e?.code === 11000) return fail(res, 'This channel is already in the list', 409);
     fail(res, e);
   }
 });
@@ -172,10 +172,10 @@ router.patch('/channels/:id', adminGuard, async (req, res) => {
     if (typeof b.autoFetch === 'boolean') patch.autoFetch = b.autoFetch;
     if (b.maxPosts != null) patch.maxPosts = clamp(b.maxPosts, 100, 1, 500);
     if (typeof b.label === 'string') patch.label = b.label.slice(0, 120);
-    if (!Object.keys(patch).length) return res.status(400).json({ message: 'Kuch badla nahi' });
+    if (!Object.keys(patch).length) return res.status(400).json({ message: 'Nothing changed' });
 
     const item = await ImportChannel.findByIdAndUpdate(req.params.id, patch, { new: true }).lean();
-    if (!item) return res.status(404).json({ message: 'Channel nahi mila' });
+    if (!item) return res.status(404).json({ message: 'Channel not found' });
     res.json({ item });
   } catch (e) { fail(res, e); }
 });
@@ -191,7 +191,7 @@ router.delete('/channels/:id', adminGuard, async (req, res) => {
 router.post('/channels/:id/fetch', adminGuard, async (req, res) => {
   if (!validId(req.params.id)) return res.status(400).json({ message: 'Invalid id' });
   const ch = await ImportChannel.findById(req.params.id).lean();
-  if (!ch) return res.status(404).json({ message: 'Channel nahi mila' });
+  if (!ch) return res.status(404).json({ message: 'Channel not found' });
   try {
     const postedAfter = req.body?.full ? undefined : periodSince(ch.lastFetchedAt);
     const summary = await runChannelImport(ch, { postedAfter });
@@ -215,7 +215,7 @@ router.post('/import-channel', adminGuard, async (req, res) => {
       postedAfter: b.postedAfter || undefined,
     });
     if (!posts.length) {
-      return res.status(404).json({ message: 'Koi post nahi mila (channel private/band ho sakta hai)' });
+      return res.status(404).json({ message: 'No posts found (the channel may be private or closed)' });
     }
     const summary = await importPosts(posts);
     res.json({ ok: true, ...summary });

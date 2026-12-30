@@ -6,17 +6,17 @@ import { rateLimit } from '../middleware/rateLimit.js';
 const router = express.Router();
 
 const IDENTITIES = [
-  { id: 1, name: 'Explorer', symbol: '\ud83e\udded', power: 'Hidden Paths', ability: 'Mystery challenges mein extra hint', description: 'You are curious and love discovering the unknown. Small detours excite you more than the main road.', rarity: 'Rare' },
-  { id: 2, name: 'Dreamer', symbol: '\ud83c\udf19', power: 'Soft Focus', ability: 'Creative prompts soft & poetic tone le sakte hain', description: 'Your mind paints in clouds. Ideas arrive as feelings before they become words.', rarity: 'Rare' },
-  { id: 3, name: 'Inventor', symbol: '\ud83d\udca1', power: 'Prototype Spark', ability: 'Generation tools mein experimental modes unlock', description: 'You tinker until something new clicks. Rules are just starting materials.', rarity: 'Epic' },
-  { id: 4, name: 'Strategist', symbol: '\u265f\ufe0f', power: 'Long Game', ability: 'Challenges plan karke multi-step rewards mile', description: 'You see three moves ahead. Chaos becomes a board you can play.', rarity: 'Epic' },
-  { id: 5, name: 'Artist', symbol: '\ud83c\udfa8', power: 'Color Sense', ability: 'Style picks richer palettes suggest karte hain', description: 'Beauty is your first language. You notice shade where others see grey.', rarity: 'Rare' },
-  { id: 6, name: 'Detective', symbol: '\ud83d\udd0d', power: 'Clue Radar', ability: 'Hidden details in prompts highlight hote hain', description: 'Nothing is random to you. Patterns whisper until the truth steps forward.', rarity: 'Epic' },
+  { id: 1, name: 'Explorer', symbol: '\ud83e\udded', power: 'Hidden Paths', ability: 'Extra hint in mystery challenges', description: 'You are curious and love discovering the unknown. Small detours excite you more than the main road.', rarity: 'Rare' },
+  { id: 2, name: 'Dreamer', symbol: '\ud83c\udf19', power: 'Soft Focus', ability: 'Creative prompts can take a soft, poetic tone', description: 'Your mind paints in clouds. Ideas arrive as feelings before they become words.', rarity: 'Rare' },
+  { id: 3, name: 'Inventor', symbol: '\ud83d\udca1', power: 'Prototype Spark', ability: 'Unlocks experimental modes in generation tools', description: 'You tinker until something new clicks. Rules are just starting materials.', rarity: 'Epic' },
+  { id: 4, name: 'Strategist', symbol: '\u265f\ufe0f', power: 'Long Game', ability: 'Plan challenges to earn multi-step rewards', description: 'You see three moves ahead. Chaos becomes a board you can play.', rarity: 'Epic' },
+  { id: 5, name: 'Artist', symbol: '\ud83c\udfa8', power: 'Color Sense', ability: 'Style picks suggest richer palettes', description: 'Beauty is your first language. You notice shade where others see grey.', rarity: 'Rare' },
+  { id: 6, name: 'Detective', symbol: '\ud83d\udd0d', power: 'Clue Radar', ability: 'Hidden details in prompts get highlighted', description: 'Nothing is random to you. Patterns whisper until the truth steps forward.', rarity: 'Epic' },
   { id: 7, name: 'Rebel', symbol: '\ud83d\udd25', power: 'Break the Frame', ability: 'Unusual prompt twists extra boost', description: 'You refuse the template. The interesting path is the one they told you not to take.', rarity: 'Legendary' },
-  { id: 8, name: 'Thinker', symbol: '\ud83e\udde0', power: 'Deep Dive', ability: 'Long-form ideas structured clarity paate hain', description: 'You live in questions. Answers are only rest stops on a longer road.', rarity: 'Rare' },
-  { id: 9, name: 'Visionary', symbol: '\ud83d\ude80', power: 'Future Lens', ability: 'Tomorrow-themed creations bolder banate hain', description: 'You already live a little ahead of the present. Blueprints feel like memories.', rarity: 'Legendary' },
+  { id: 8, name: 'Thinker', symbol: '\ud83e\udde0', power: 'Deep Dive', ability: 'Long-form ideas gain structured clarity', description: 'You live in questions. Answers are only rest stops on a longer road.', rarity: 'Rare' },
+  { id: 9, name: 'Visionary', symbol: '\ud83d\ude80', power: 'Future Lens', ability: 'Makes tomorrow-themed creations bolder', description: 'You already live a little ahead of the present. Blueprints feel like memories.', rarity: 'Legendary' },
   { id: 10, name: 'Leader', symbol: '\ud83e\udd81', power: 'Rally Cry', ability: 'Community posts stronger reach feel', description: 'People orbit your certainty. You turn ideas into directions others can follow.', rarity: 'Epic' },
-  { id: 11, name: 'Magician', symbol: '\ud83e\ude84', power: 'Reveal', ability: 'Surprise elements prompts mein smooth land', description: 'You make the ordinary feel staged. Timing is your real wand.', rarity: 'Legendary' },
+  { id: 11, name: 'Magician', symbol: '\ud83e\ude84', power: 'Reveal', ability: 'Surprise elements land smoothly in prompts', description: 'You make the ordinary feel staged. Timing is your real wand.', rarity: 'Legendary' },
   { id: 12, name: 'Puzzle Master', symbol: '\ud83e\udde9', power: 'Lockpick Mind', ability: 'Riddle-style challenges easier solve', description: 'Every knot is an invitation. You enjoy the twist more than the solution.', rarity: 'Rare' },
   { id: 13, name: 'Wanderer', symbol: '\ud83c\udf0a', power: 'Open Map', ability: 'Travel & mood tools freer exploration', description: 'Home is a direction, not a place. You collect horizons.', rarity: 'Rare' },
   { id: 14, name: 'Guardian', symbol: '\ud83d\udee1\ufe0f', power: 'Safe Circle', ability: 'Protective, warm tones default', description: 'You hold space for others. Strength looks quiet until it is needed.', rarity: 'Epic' },
@@ -199,8 +199,8 @@ function serialize(p, now = new Date()) {
     weekVisits,
     daysVisitedThisWeek,
     nextLevelUpHint: daysVisitedThisWeek === 7
-      ? 'Is week poora visit ho chuka — Sunday raat 8 baje (IST) level up evaluate hoga.'
-      : 'Monday–Sunday har din visit karo; Sunday raat 8 baje (IST) level up hoga. Day miss = level same; poora week gayab = 1 level down.',
+      ? 'All visits done this week — level up is evaluated Sunday at 8 PM (IST).'
+      : 'Visit every day Monday–Sunday; level up happens Sunday at 8 PM (IST). Miss a day = same level; miss the whole week = 1 level down.',
   };
 }
 

@@ -23,7 +23,7 @@ export default function ThemesScreen() {
       .catch((e) => setError(e.message));
   }, []));
 
-  const choose = (id) => saveGameTheme(id).then(() => { if (id !== selected) reportGroupActivity('theme', GAME_THEMES.find((t) => t.id === id)?.name); setSelected(id); }).catch(() => setError('Theme save nahi hua'));
+  const choose = (id) => saveGameTheme(id).then(() => { if (id !== selected) reportGroupActivity('theme', GAME_THEMES.find((t) => t.id === id)?.name); setSelected(id); }).catch(() => setError('Couldn’t save the theme'));
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={{ padding: 16, paddingTop: insets.top + 12 }}>
@@ -32,7 +32,7 @@ export default function ThemesScreen() {
       </TouchableOpacity>
       <Text style={styles.title}>Themes</Text>
       <Text style={styles.hint}>
-        Apne {SQUADS_PER_THEME} alag group banao aur har group me kam se kam 1 aur member jodkar 1 game khelo. Ek naya theme khulega.
+        Create {SQUADS_PER_THEME} separate groups, add at least 1 other member to each and play 1 game. A new theme will unlock.
       </Text>
       {played !== null && <Text style={styles.hint}>Game khel chuke group: {played}</Text>}
       {!!error && <Text style={styles.error}>{error}</Text>}
@@ -44,7 +44,7 @@ export default function ThemesScreen() {
             <View style={[styles.swatch, { backgroundColor: t.board, borderColor: t.accent }]} />
             <View style={{ flex: 1 }}>
               <Text style={styles.name}>{t.name}</Text>
-              <Text style={styles.meta}>{open ? (selected === t.id ? 'Selected' : 'Open') : `${need} aur group chahiye`}</Text>
+              <Text style={styles.meta}>{open ? (selected === t.id ? 'Selected' : 'Open') : `${need} more groups needed`}</Text>
             </View>
             <Ionicons name={!open ? 'lock-closed' : selected === t.id ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={COLORS.primary} />
           </TouchableOpacity>

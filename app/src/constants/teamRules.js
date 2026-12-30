@@ -15,20 +15,6 @@ const BUSINESS_GAME_RULES = {
     'Referral install with your squad link = +7 freeze sticks for the team.',
     'Streak: play at least 1 Business Game match on consecutive days.',
   ],
-  hg: [
-    'Play as a Squad sirf Business Game ke liye hai.',
-    'Squad create/join karo, phir Play dabao → Business Game.',
-    'Business Game: India/World board, property trading, upgrades, auctions, loans, cards.',
-    'Match me max 4 players (human + AI). Quick / Classic / Empire rounds.',
-    'Squad me koi bhi khele — progress aur rewards poori team share karti hai.',
-    '1 din team play miss → soft warning. 2nd hard day → penalty (progress / strike risk).',
-    'Freeze sticks pehle hard miss cover karte hain.',
-    'Daily bonus (1x/din): team match day → +1 freeze + 1h ad-free.',
-    'Milestones (team matches): 10 → +1h · 25 → +2h · 50 → +6h · 100 → badge + 24h ad-free.',
-    'WhatsApp/Instagram share se miss ke baad recover (1 share = 1 recover day).',
-    'Referral install (squad link) = team ko +7 freeze sticks.',
-    'Streak: har din kam se kam 1 Business Game match.',
-  ],
 };
 
 const TEAM_RULES = {
@@ -41,31 +27,20 @@ const TEAM_RULES = {
     'Multi-squad OK; inactive members can get strikes on hard miss days.',
     'Two people can be together in only one squad.',
     'Fair play: no cheating, respect teammates.',
-    'Freeze / soft miss: group start pe ad dekhna hoga, phir game.',
-  ],
-  hg: [
-    'Team/Group: shared squad card. Unlimited squads banao; har squad me max 4 log.',
-    'Join ke liye admin approval. Request pending jab tak admin accept na kare.',
-    'Admin member ko 3 strikes ke baad hata sakta hai. Members admin ko tabhi jab admin ke 3 strikes ho.',
-    'Admin khud ko remove nahi kar sakta — Leave. Admin transfer kabhi bhi.',
-    'Leave = us squad me 0 se restart. Squad ka progress rehta hai.',
-    'Multi-squad OK; inactive pe hard miss pe strikes.',
-    'Do log sirf ek hi squad me saath reh sakte hain.',
-    'Fair play: cheating nahi, teammates respect.',
-    'Freeze / soft miss: group start pe ad, phir game.',
+    'Freeze / soft miss: watch an ad when starting from the group, then play.',
   ],
 };
 
-export function getBlueTickRules(lang = 'hg') {
+export function getBlueTickRules(lang = 'en') {
   // Legacy name — same as full team rules (challenge removed)
   return getTeamRules(lang);
 }
 
-export function getTeamRules(lang = 'hg') {
-  const l = lang === 'en' ? 'en' : 'hg';
+export function getTeamRules(lang = 'en') {
+  const l = 'en';
   return [...BUSINESS_GAME_RULES[l], ...TEAM_RULES[l]];
 }
 
-export function getGroupCreateRules(lang = 'hg') {
+export function getGroupCreateRules(lang = 'en') {
   return getTeamRules(lang);
 }

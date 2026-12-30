@@ -25,7 +25,7 @@ export default function AdsPanel() {
   useEffect(() => {
     api.get('/ad-config')
       .then(({ data }) => { setForm((f) => ({ ...f, ...data })); setLoaded(true); })
-      .catch((e) => setMessage(e.response?.data?.message || 'Setting load nahi hui'));
+      .catch((e) => setMessage(e.response?.data?.message || 'Couldn’t load the setting'));
   }, []);
 
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
@@ -55,9 +55,9 @@ export default function AdsPanel() {
     setMessage('');
     try {
       await api.put('/admin/ad-config', form);
-      setMessage('Saved. App me 5 minute tak me lag jayega.');
+      setMessage('Saved. It will apply in the app within 5 minutes.');
     } catch (e) {
-      setMessage(e.response?.data?.message || 'Save nahi hua');
+      setMessage(e.response?.data?.message || 'Couldn’t save');
     } finally {
       setSaving(false);
     }
@@ -73,7 +73,7 @@ export default function AdsPanel() {
   return (
     <div className="max-w-lg space-y-4 rounded-xl border border-dark-700 bg-dark-800 p-5">
       <h2 className="text-lg font-semibold text-white">Ad Network</h2>
-      <p className="text-sm text-amber-400">AdMob aur AdTogether sirf naye app build me chalenge; ad na mile to CrossIndie dikhega.</p>
+      <p className="text-sm text-amber-400">AdMob and AdTogether work only in new app builds; CrossIndie shows if no ad is available.</p>
 
       <label className="flex items-center justify-between gap-3 text-gray-300">
         Default network
@@ -83,7 +83,7 @@ export default function AdsPanel() {
       </label>
 
       <div className="space-y-2 border-t border-dark-700 pt-3">
-        <p className="text-sm text-gray-400">Jagah ke hisaab se</p>
+        <p className="text-sm text-gray-400">By placement</p>
         {PLACES.map(([place, label]) => (
           <label key={place} className="flex items-center justify-between gap-3 text-gray-300">
             {label}
@@ -98,34 +98,34 @@ export default function AdsPanel() {
             </select>
           </label>
         ))}
-        <p className="text-xs text-gray-500">Game board ke side wale ads me AdMob nahi chalta (jagah patli hai).</p>
+        <p className="text-xs text-gray-500">AdMob doesn’t work in the game board’s side ads (the space is too narrow).</p>
       </div>
 
       <label className="flex items-center gap-3 border-t border-dark-700 pt-3 text-gray-300">
         <input type="checkbox" checked={form.appOpen} onChange={(e) => set('appOpen', e.target.checked)} />
-        App Open ad (app me wapas aane par)
+        App Open ad (when returning to the app)
       </label>
-      {checks('interstitialPlaces', 'Interstitial: in screens se bahar aate waqt', PLACES.filter(([p]) => !NO_INTERSTITIAL.includes(p)))}
+      {checks('interstitialPlaces', 'Interstitial: when leaving these screens', PLACES.filter(([p]) => !NO_INTERSTITIAL.includes(p)))}
       <label className="flex items-center gap-3 text-gray-300">
         <input type="checkbox" checked={form.rewardedInterstitial} onChange={(e) => set('rewardedInterstitial', e.target.checked)} />
-        Upar chuni screens par Rewarded Interstitial (user haan kare to, 1 ghanta ad-free)
+        Rewarded Interstitial on the screens selected above (1 hour ad-free if the user accepts)
       </label>
       <label className="flex items-center gap-3 text-gray-300">
         <input type="checkbox" checked={form.rewardSsv} onChange={(e) => set('rewardSsv', e.target.checked)} />
-        Reward sirf Google verification se (AdMob me callback URL lagane ke baad hi; test ads par reward nahi milega)
+        Rewards require Google verification (only after adding the callback URL in AdMob; test ads give no reward)
       </label>
       {checks('nativePlaces', 'Native ad: in jagah par banner ki jagah', PLACES.filter(([p]) => p !== 'game'))}
-      <p className="text-xs text-gray-500">Jis jagah "Ad band" hai wahan Native bhi nahi dikhega.</p>
+      <p className="text-xs text-gray-500">Jis jagah "Ad off" is set, Native ads won’t show either.</p>
 
       {used.includes('adtogether') && field('adtogetherAppId', 'AdTogether App ID', 'AdTogether dashboard > App IDs')}
 
       {used.includes('admob') && (
         <div className="space-y-3 border-t border-dark-700 pt-3">
           {field('admobBannerId', 'AdMob Banner ad unit ID', 'ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXXXX')}
-          {field('admobGameBannerId', 'Game ke liye alag ID (optional)', 'khali chhodo to upar wali chalegi')}
+          {field('admobGameBannerId', 'Separate ID for the game (optional)', 'leave empty to use the one above')}
           <label className="flex items-center gap-3 text-gray-300">
             <input type="checkbox" checked={form.admobTest} onChange={(e) => set('admobTest', e.target.checked)} />
-            Test ads (kamai nahi hoti; release ke baad band karein)
+            Test ads (no earnings; turn off after release)
           </label>
         </div>
       )}

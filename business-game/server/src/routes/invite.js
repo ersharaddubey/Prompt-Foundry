@@ -16,7 +16,7 @@ router.get("/:code", (req, res) => {
 <body style="font-family:sans-serif;text-align:center;padding:40px 20px">
 <h2>Room ${code}</h2>
 <p><a href="${open}" style="display:inline-block;padding:14px 24px;background:#111;color:#fff;border-radius:10px;text-decoration:none">Game kholo</a></p>
-<p>App nahi hai to Play Store khulega. Install ke baad ye link dobara kholo.</p>
+<p>If you don’t have the app, the Play Store will open. After installing, open this link again.</p>
 <script>location.href=${JSON.stringify(open)}</script>`);
 });
 

@@ -226,7 +226,7 @@ router.delete('/:id', adminGuard, async (req, res) => {
 // AI category: ek call = chhota batch, UI loop me bulata hai.
 router.post('/ai-categorize', aiLimit, adminGuard, async (req, res) => {
   try {
-    if (!aiEnabled()) return res.status(400).json({ message: 'ANTHROPIC_API_KEY set nahi hai' });
+    if (!aiEnabled()) return res.status(400).json({ message: 'ANTHROPIC_API_KEY is not set' });
     // Pehli call: jo pichli baar Uncategorized reh gaye unhe dobara try karo.
     if (req.body?.retry) await Prompt.updateMany({ category: { $in: [null, '', 'Uncategorized'] } }, { $set: { aiCategorizedAt: null } });
     res.json(await categorizeBatch());

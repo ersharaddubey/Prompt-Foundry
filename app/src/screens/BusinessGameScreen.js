@@ -252,7 +252,7 @@ export default function BusinessGameScreen() {
           <View style={{ width: 36 }} />
         </View>
         <ScrollView contentContainerStyle={styles.rulesScroll} showsVerticalScrollIndicator={false}>
-          <Text style={styles.rulesLead}>Game start se pehle saare team + Business Game rules padho. Squad inhi pe chalta hai.</Text>
+          <Text style={styles.rulesLead}>Read all the team and Business Game rules before starting. Your squad follows them.</Text>
           <View style={styles.langRow}>
             {CHALLENGE_LANGUAGES.map((l) => (
               <TouchableOpacity key={l.code} style={[styles.langChip, lang === l.code && styles.langChipOn]} onPress={() => chooseLang(l.code)}>
@@ -266,7 +266,7 @@ export default function BusinessGameScreen() {
         </ScrollView>
         <TouchableOpacity style={styles.startBtn} onPress={acceptRules} activeOpacity={0.9}>
           <Ionicons name="checkmark-circle" size={20} color={COLORS.onPrimary} />
-          <Text style={styles.startBtnText}>Maine rules padh liye · Start Game</Text>
+          <Text style={styles.startBtnText}>I’ve read the rules · Start Game</Text>
         </TouchableOpacity>
       </View>
     );
@@ -279,7 +279,7 @@ export default function BusinessGameScreen() {
       <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom, justifyContent: 'center', paddingHorizontal: 20, gap: 12 }]}>
         <Text style={styles.rulesTitle}>Freeze / group start · Ad</Text>
         <Text style={styles.rulesLead}>
-          {squadCode ? `Squad ${squadCode}: ` : ''}Freeze rule active. Ad dekhne ke baad Business Game start hoga.
+          {squadCode ? `Squad ${squadCode}: ` : ''}Freeze rule active. Business Game will start after you watch an ad.
         </Text>
         <View style={{ alignItems: 'center', minHeight: 120 }}>
           <AdBanner {...AD} format="card" closeable={false} visible />
@@ -300,7 +300,7 @@ export default function BusinessGameScreen() {
       {focused && <StatusBar hidden />}
       {!user ? (
         <View style={styles.center}>
-          <Text style={styles.errorTitle}>Game khelne ke liye login karein</Text>
+          <Text style={styles.errorTitle}>Log in to play the game</Text>
           <TouchableOpacity style={styles.retryBtn} onPress={() => router.push({ pathname: '/login', params: { back: '1' } })}>
             <Text style={styles.retryText}>Login</Text>
           </TouchableOpacity>
@@ -308,7 +308,7 @@ export default function BusinessGameScreen() {
       ) : error ? (
         <View style={styles.center}>
           <Ionicons name="cloud-offline-outline" size={40} color={COLORS.muted} />
-          <Text style={styles.errorTitle}>Game load nahi hua</Text>
+          <Text style={styles.errorTitle}>The game didn’t load</Text>
           <Text style={styles.errorSub}>{error}</Text>
           <TouchableOpacity style={styles.retryBtn} onPress={reload}>
             <Text style={styles.retryText}>Retry</Text>

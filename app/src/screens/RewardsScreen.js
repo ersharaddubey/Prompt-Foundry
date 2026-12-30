@@ -9,9 +9,9 @@ import { adFreeMsLeft } from '../utils/adFree';
 import { watchForReward } from '../utils/rewardedAds';
 
 const REWARDS = [
-  ['adfree', '1 ghanta ad-free', 'Banner aur full-screen ads band'],
+  ['adfree', '1 hour ad-free', 'Banner and full-screen ads off'],
   ['freeze', '1 Streak Freeze', 'Ek din miss ho to streak bache'],
-  ['bonus', 'Daily bonus + 1 ghanta', 'Blue Tick daily bonus ke baad'],
+  ['bonus', 'Daily bonus + 1 hour', 'After the Blue Tick daily bonus'],
 ];
 
 export default function RewardsScreen() {
@@ -34,8 +34,8 @@ export default function RewardsScreen() {
       const result = await watchForReward(type, user._id);
       if (result) {
         apply(result);
-        setMessage('Reward mil gaya!');
-      } else setMessage('Poora ad dekhne par hi reward milega');
+        setMessage('Reward received!');
+      } else setMessage('Watch the full ad to get the reward');
     } catch (e) { fail(e); }
     setBusy(null);
   };
@@ -46,9 +46,9 @@ export default function RewardsScreen() {
     <ScrollView style={s.screen} contentContainerStyle={{ padding: 16, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 16, gap: 12 }}>
       <TouchableOpacity onPress={() => router.back()}><Text style={s.back}>‹ Back</Text></TouchableOpacity>
       <Text style={s.title}>Rewards</Text>
-      <Text style={s.sub}>{mins ? `Ad-free: ${Math.floor(mins / 60)}h ${mins % 60}m baaki` : 'Ad dekho, reward pao'}</Text>
+      <Text style={s.sub}>{mins ? `Ad-free: ${Math.floor(mins / 60)}h ${mins % 60}m left` : 'Watch an ad, get a reward'}</Text>
       {!!message && <Text style={s.msg}>{message}</Text>}
-      {!user && <Text style={s.sub}>Rewards ke liye login karo.</Text>}
+      {!user && <Text style={s.sub}>Log in to get rewards.</Text>}
       {user && REWARDS.map(([type, name, info]) => {
         const used = data?.used?.[type] || 0;
         const limit = data?.limits?.[type] || 0;
@@ -56,9 +56,9 @@ export default function RewardsScreen() {
         return (
           <View key={type} style={s.card}>
             <Text style={s.name}>{name}</Text>
-            <Text style={s.sub}>{info}{data ? ` · Aaj ${used}/${limit}` : ''}</Text>
+            <Text style={s.sub}>{info}{data ? ` · Today ${used}/${limit}` : ''}</Text>
             <TouchableOpacity style={[s.button, (locked || busy) && { opacity: 0.4 }]} disabled={locked || !!busy} onPress={() => claim(type)}>
-              <Text style={s.buttonText}>{busy === type ? 'Ad load ho raha hai…' : 'Ad dekho'}</Text>
+              <Text style={s.buttonText}>{busy === type ? 'Loading ad…' : 'Watch ad'}</Text>
             </TouchableOpacity>
           </View>
         );

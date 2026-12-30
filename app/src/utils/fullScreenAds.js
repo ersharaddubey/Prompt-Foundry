@@ -67,10 +67,10 @@ async function offerReward(user, updateUser) {
   const { data } = await api.get('/rewards');
   if ((data.used?.interstitial || 0) >= data.limits.interstitial) return false;
   lastShown = Date.now();
-  Alert.alert('1 ghanta ad-free', 'Ek chhota ad dekho aur reward pao.', [
-    { text: 'Nahi', style: 'cancel' },
+  Alert.alert('1 hour ad-free', 'Watch a short ad and get a reward.', [
+    { text: 'No', style: 'cancel' },
     {
-      text: 'Ad dekho',
+      text: 'Watch ad',
       onPress: () => watchForReward('interstitial', user._id, 'rewardedInterstitial')
         .then((d) => d && updateUser({ adFreeUntil: d.adFreeUntil }))
         .catch((e) => Alert.alert('Reward', e.response?.data?.message || e.message)),
