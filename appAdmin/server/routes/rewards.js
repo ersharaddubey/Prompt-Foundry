@@ -1,4 +1,5 @@
 import express from 'express';
+import expressRateLimit from 'express-rate-limit';
 import RewardUse from '../models/RewardUse.js';
 import User from '../models/User.js';
 import DoorTeam from '../models/DoorTeam.js';
@@ -8,6 +9,8 @@ import { rateLimit } from '../middleware/rateLimit.js';
 import { addAdFreeHours } from '../lib/referral.js';
 
 const router = express.Router();
+// IP par mota guard (mobile network me kai user ek IP par hote hain); asli limit niche user ke hisaab se.
+router.use(expressRateLimit({ windowMs: 15 * 60 * 1000, limit: 1000, standardHeaders: true, legacyHeaders: false }));
 const limiter = (name, max) => rateLimit({ name, max, windowMs: 60 * 60 * 1000, key: (req) => String(req.user?._id) });
 const LIMITS = { adfree: 3, freeze: 1, bonus: 1 };
 // IST ka din.
