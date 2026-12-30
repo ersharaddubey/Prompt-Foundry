@@ -12,6 +12,7 @@ export default function ThemesScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [played, setPlayed] = useState(null);
+  const [bonus, setBonus] = useState(0);
   const [selected, setSelected] = useState('classic');
   const [error, setError] = useState('');
 
@@ -19,7 +20,7 @@ export default function ThemesScreen() {
     loadGameTheme().then((t) => setSelected(t?.id || 'classic'));
     setError('');
     loadThemeProgress()
-      .then((d) => setPlayed(d.playedSquads))
+      .then((d) => { setPlayed(d.playedSquads); setBonus(d.bonusThemes || 0); })
       .catch((e) => setError(e.message));
   }, []));
 
@@ -32,13 +33,13 @@ export default function ThemesScreen() {
       </TouchableOpacity>
       <Text style={styles.title}>Themes</Text>
       <Text style={styles.hint}>
-        Create {SQUADS_PER_THEME} separate groups, add at least 1 other member to each and play 1 game. A new theme will unlock.
+        Create {SQUADS_PER_THEME} separate groups, add at least 1 other member to each and play 1 game. A new theme will unlock. You can also redeem 5 reward points (5 ads) for a theme.
       </Text>
-      {played !== null && <Text style={styles.hint}>Game khel chuke group: {played}</Text>}
+      {played !== null && <Text style={styles.hint}>Groups played: {played}</Text>}
       {!!error && <Text style={styles.error}>{error}</Text>}
       {GAME_THEMES.map((t, i) => {
-        const open = isUnlocked(i, played || 0);
-        const need = i * SQUADS_PER_THEME - (played || 0);
+        const open = isUnlocked(i, (played || 0) + bonus * SQUADS_PER_THEME);
+        const need = (i - bonus) * SQUADS_PER_THEME - (played || 0);
         return (
           <TouchableOpacity key={t.id} style={[styles.row, !open && { opacity: 0.5 }]} disabled={!open} onPress={() => choose(t.id)}>
             <View style={[styles.swatch, { backgroundColor: t.board, borderColor: t.accent }]} />

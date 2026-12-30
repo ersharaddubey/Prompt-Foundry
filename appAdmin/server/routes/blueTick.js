@@ -806,12 +806,12 @@ router.post('/reset', protect, rateLimit({ name: 'blue-tick-reset', max: 5, wind
 router.get('/themes', protect, wrap(async (req, res) => {
   const uid = req.user._id;
   const [me, played] = await Promise.all([
-    User.findById(uid).select('+themeSquads').lean(),
+    User.findById(uid).select('+themeSquads bonusThemes').lean(),
     // Squads that played before themeSquads existed.
     DoorTeam.find({ owner: uid, totalCompleted: { $gt: 0 }, 'members.1': { $exists: true } }).select('_id').lean(),
   ]);
   const ids = new Set([...(me?.themeSquads || []), ...played.map((t) => t._id)].map(String));
-  res.json({ playedSquads: ids.size });
+  res.json({ playedSquads: ids.size, bonusThemes: me?.bonusThemes || 0 });
 }));
 
 export default router;

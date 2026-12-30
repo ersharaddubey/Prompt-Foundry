@@ -25,14 +25,24 @@ const grant = async (uid, type) => {
     if (e.code === 11000) return false;
     throw e;
   }
-  if (type === 'freeze') {
-    const team = await DoorTeam.findOneAndUpdate({ 'members.user': uid }, { $inc: { freezeTokens: 1 } });
-    if (!team) await DoorProgress.updateOne({ user: uid }, { $inc: { freezeTokens: 1 } }, { upsert: true });
+  if (type === 'points') {
+    await User.updateOne({ _id: uid }, { $inc: { rewardPoints: 1 } });
+  } else if (type === 'freeze') {
+    await addFreeze(uid);
+    return true;
   } else {
     await addAdFreeHours(uid, 1);
   }
   return true;
 };
+
+const addFreeze = async (uid) => {
+  const team = await DoorTeam.findOneAndUpdate({ 'members.user': uid }, { $inc: { freezeTokens: 1 } });
+  if (!team) await DoorProgress.updateOne({ user: uid }, { $inc: { freezeTokens: 1 } }, { upsert: true });
+};
+
+// Price of each reward in points. 1 watched ad = 1 point.
+const COSTS = { adfree: 1, freeze: 2, theme: 5 };
 
 // Rewarded aur rewarded interstitial ke unit numbers.
 const AD_UNITS = ['2527605618', '4948242051'];
@@ -68,7 +78,7 @@ router.get('/ssv', expressRateLimit({ windowMs: 15 * 60 * 1000, limit: 5000 }), 
 // IP par mota guard (mobile network me kai user ek IP par hote hain); asli limit niche user ke hisaab se.
 router.use(expressRateLimit({ windowMs: 15 * 60 * 1000, limit: 1000, standardHeaders: true, legacyHeaders: false }));
 const limiter = (name, max) => rateLimit({ name, max, windowMs: 60 * 60 * 1000, key: (req) => String(req.user?._id) });
-const LIMITS = { adfree: 3, freeze: 1, bonus: 1, interstitial: 2 };
+const LIMITS = { adfree: 3, freeze: 1, bonus: 1, interstitial: 2, points: 10 };
 // IST ka din.
 const today = () => new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
 
@@ -82,11 +92,12 @@ const bonusTaken = async (uid) => {
 const status = async (uid) => {
   const [rows, user, bonus] = await Promise.all([
     RewardUse.find({ user: uid, day: today() }).lean(),
-    User.findById(uid).select('adFreeUntil').lean(),
+    User.findById(uid).select('adFreeUntil rewardPoints bonusThemes').lean(),
     bonusTaken(uid),
   ]);
   const used = Object.fromEntries(rows.map((r) => [r.type, r.count]));
-  return { limits: LIMITS, used, bonusTaken: bonus, adFreeUntil: user?.adFreeUntil || null };
+  return { limits: LIMITS, used, bonusTaken: bonus, adFreeUntil: user?.adFreeUntil || null,
+    points: user?.rewardPoints || 0, bonusThemes: user?.bonusThemes || 0, costs: COSTS };
 };
 
 router.get('/', protect, limiter('rewards-read', 300), async (req, res) => {
@@ -108,6 +119,25 @@ router.post('/claim', protect, limiter('rewards-claim', 20), async (req, res) =>
       return res.status(403).json({ message: 'Reward Google verification se aayega' });
     }
     if (!(await grant(uid, type))) return res.status(429).json({ message: 'You’ve reached today’s limit' });
+    res.json(await status(uid));
+  } catch (_) {
+    res.status(500).json({ message: 'Something went wrong. Please try again.' });
+  }
+});
+
+router.post('/redeem', protect, limiter('rewards-redeem', 30), async (req, res) => {
+  try {
+    const uid = req.user._id;
+    const item = String(req.body?.item || '');
+    if (!Object.hasOwn(COSTS, item)) return res.status(400).json({ message: 'Unknown reward' });
+    // The balance check and the deduction are one atomic update.
+    const paid = await User.findOneAndUpdate(
+      { _id: uid, rewardPoints: { $gte: COSTS[item] } },
+      { $inc: { rewardPoints: -COSTS[item], ...(item === 'theme' && { bonusThemes: 1 }) } },
+    );
+    if (!paid) return res.status(400).json({ message: 'Not enough points' });
+    if (item === 'adfree') await addAdFreeHours(uid, 1);
+    if (item === 'freeze') await addFreeze(uid);
     res.json(await status(uid));
   } catch (_) {
     res.status(500).json({ message: 'Something went wrong. Please try again.' });
