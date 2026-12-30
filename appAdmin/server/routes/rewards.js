@@ -6,13 +6,69 @@ import DoorTeam from '../models/DoorTeam.js';
 import DoorProgress from '../models/DoorProgress.js';
 import { protect } from '../middleware/auth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
+import AdConfig from '../models/AdConfig.js';
+import RewardTxn from '../models/RewardTxn.js';
+import { verifySsv } from '../lib/admobSsv.js';
 import { addAdFreeHours } from '../lib/referral.js';
 
 const router = express.Router();
+// false = aaj ki limit poori.
+const grant = async (uid, type) => {
+  // Limit poori ho to upsert duplicate key par fail hota hai.
+  try {
+    await RewardUse.findOneAndUpdate(
+      { user: uid, day: today(), type, count: { $lt: LIMITS[type] } },
+      { $inc: { count: 1 } },
+      { upsert: true },
+    );
+  } catch (e) {
+    if (e.code === 11000) return false;
+    throw e;
+  }
+  if (type === 'freeze') {
+    const team = await DoorTeam.findOneAndUpdate({ 'members.user': uid }, { $inc: { freezeTokens: 1 } });
+    if (!team) await DoorProgress.updateOne({ user: uid }, { $inc: { freezeTokens: 1 } }, { upsert: true });
+  } else {
+    await addAdFreeHours(uid, 1);
+  }
+  return true;
+};
+
+// Rewarded aur rewarded interstitial ke unit numbers.
+const AD_UNITS = ['2527605618', '4948242051'];
+router.get('/ssv', expressRateLimit({ windowMs: 15 * 60 * 1000, limit: 5000 }), async (req, res) => {
+  try {
+    const params = await verifySsv(req.originalUrl.split('?')[1] || '');
+    if (!params) return res.status(403).send('bad signature');
+    const uid = params.get('user_id');
+    const type = params.get('custom_data');
+    const txn = params.get('transaction_id');
+    // AdMob console ka "verify URL" bina user ke aata hai.
+    if (!/^[a-f0-9]{24}$/.test(uid || '') || !Object.hasOwn(LIMITS, type) || !txn || !AD_UNITS.includes(params.get('ad_unit'))) return res.send('ignored');
+    const user = await User.findById(uid).select('_id').lean();
+    if (!user || (type === 'bonus' && !(await bonusTaken(user._id)))) return res.send('ignored');
+    try {
+      await RewardTxn.create({ _id: txn });
+    } catch (e) {
+      if (e.code === 11000) return res.send('duplicate');
+      throw e;
+    }
+    try {
+      await grant(user._id, type);
+    } catch (e) {
+      await RewardTxn.deleteOne({ _id: txn });
+      throw e;
+    }
+    res.send('ok');
+  } catch (_) {
+    res.status(500).send('error');
+  }
+});
+
 // IP par mota guard (mobile network me kai user ek IP par hote hain); asli limit niche user ke hisaab se.
 router.use(expressRateLimit({ windowMs: 15 * 60 * 1000, limit: 1000, standardHeaders: true, legacyHeaders: false }));
 const limiter = (name, max) => rateLimit({ name, max, windowMs: 60 * 60 * 1000, key: (req) => String(req.user?._id) });
-const LIMITS = { adfree: 3, freeze: 1, bonus: 1 };
+const LIMITS = { adfree: 3, freeze: 1, bonus: 1, interstitial: 2 };
 // IST ka din.
 const today = () => new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
 
@@ -33,7 +89,7 @@ const status = async (uid) => {
   return { limits: LIMITS, used, bonusTaken: bonus, adFreeUntil: user?.adFreeUntil || null };
 };
 
-router.get('/', protect, limiter('rewards-read', 120), async (req, res) => {
+router.get('/', protect, limiter('rewards-read', 300), async (req, res) => {
   try {
     res.json(await status(req.user._id));
   } catch (_) {
@@ -48,24 +104,10 @@ router.post('/claim', protect, limiter('rewards-claim', 20), async (req, res) =>
     if (!Object.hasOwn(LIMITS, type)) return res.status(400).json({ message: 'Unknown reward' });
     if (type === 'bonus' && !(await bonusTaken(uid))) return res.status(400).json({ message: 'Pehle Blue Tick ka daily bonus claim karo' });
 
-    // Limit poori ho to upsert duplicate key par fail hota hai.
-    try {
-      await RewardUse.findOneAndUpdate(
-        { user: uid, day: today(), type, count: { $lt: LIMITS[type] } },
-        { $inc: { count: 1 } },
-        { upsert: true },
-      );
-    } catch (e) {
-      if (e.code === 11000) return res.status(429).json({ message: 'Aaj ki limit poori ho gayi' });
-      throw e;
+    if ((await AdConfig.findOne({ key: 'banner' }).select('rewardSsv').lean())?.rewardSsv) {
+      return res.status(403).json({ message: 'Reward Google verification se aayega' });
     }
-
-    if (type === 'freeze') {
-      const team = await DoorTeam.findOneAndUpdate({ 'members.user': uid }, { $inc: { freezeTokens: 1 } });
-      if (!team) await DoorProgress.updateOne({ user: uid }, { $inc: { freezeTokens: 1 } }, { upsert: true });
-    } else {
-      await addAdFreeHours(uid, 1);
-    }
+    if (!(await grant(uid, type))) return res.status(429).json({ message: 'Aaj ki limit poori ho gayi' });
     res.json(await status(uid));
   } catch (_) {
     res.status(500).json({ message: 'Something went wrong. Please try again.' });

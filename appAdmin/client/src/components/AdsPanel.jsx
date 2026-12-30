@@ -17,7 +17,7 @@ const input = 'mt-1 w-full rounded-lg border border-dark-700 bg-transparent px-3
 const select = 'rounded-lg border border-dark-700 bg-dark-800 px-3 py-1.5 text-white';
 
 export default function AdsPanel() {
-  const [form, setForm] = useState({ provider: 'crossindie', placements: {}, adtogetherAppId: '', admobBannerId: '', admobGameBannerId: '', admobTest: true, appOpen: false, interstitialPlaces: [], nativePlaces: [] });
+  const [form, setForm] = useState({ provider: 'crossindie', placements: {}, adtogetherAppId: '', admobBannerId: '', admobGameBannerId: '', admobTest: true, appOpen: false, rewardedInterstitial: false, rewardSsv: false, interstitialPlaces: [], nativePlaces: [] });
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -30,7 +30,7 @@ export default function AdsPanel() {
 
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   const used = [form.provider, ...Object.values(form.placements)];
-  if (form.appOpen || form.interstitialPlaces.length || form.nativePlaces.length) used.push('admob');
+  if (form.appOpen || form.rewardedInterstitial || form.interstitialPlaces.length || form.nativePlaces.length) used.push('admob');
 
   const checks = (key, title, places) => (
     <div className="space-y-2 border-t border-dark-700 pt-3">
@@ -106,6 +106,14 @@ export default function AdsPanel() {
         App Open ad (app me wapas aane par)
       </label>
       {checks('interstitialPlaces', 'Interstitial: in screens se bahar aate waqt', PLACES.filter(([p]) => !NO_INTERSTITIAL.includes(p)))}
+      <label className="flex items-center gap-3 text-gray-300">
+        <input type="checkbox" checked={form.rewardedInterstitial} onChange={(e) => set('rewardedInterstitial', e.target.checked)} />
+        Upar chuni screens par Rewarded Interstitial (user haan kare to, 1 ghanta ad-free)
+      </label>
+      <label className="flex items-center gap-3 text-gray-300">
+        <input type="checkbox" checked={form.rewardSsv} onChange={(e) => set('rewardSsv', e.target.checked)} />
+        Reward sirf Google verification se (AdMob me callback URL lagane ke baad hi; test ads par reward nahi milega)
+      </label>
       {checks('nativePlaces', 'Native ad: in jagah par banner ki jagah', PLACES.filter(([p]) => p !== 'game'))}
       <p className="text-xs text-gray-500">Jis jagah "Ad band" hai wahan Native bhi nahi dikhega.</p>
 

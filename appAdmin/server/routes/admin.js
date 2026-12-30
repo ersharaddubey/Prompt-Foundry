@@ -104,6 +104,8 @@ router.put('/ad-config', wrap(async (req, res) => {
   if (used.includes('admob') && !admobTest && !admobBannerId) return res.status(400).json({ message: 'Test mode band hai to AdMob banner ID zaroori hai' });
   const update = { provider, placements, adtogetherAppId, admobBannerId, admobGameBannerId, admobTest,
     appOpen: body.appOpen === true,
+    rewardedInterstitial: body.rewardedInterstitial === true,
+    rewardSsv: body.rewardSsv === true,
     interstitialPlaces: pickPlaces(INTERSTITIAL_PLACES, body.interstitialPlaces),
     nativePlaces: pickPlaces(NATIVE_PLACES, body.nativePlaces),
   };

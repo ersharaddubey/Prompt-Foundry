@@ -16,6 +16,8 @@ router.get('/', async (_req, res) => {
       admobGameBannerId: c?.admobGameBannerId || '',
       admobTest: c?.admobTest !== false,
       appOpen: c?.appOpen === true,
+      rewardedInterstitial: c?.rewardedInterstitial === true,
+      rewardSsv: c?.rewardSsv === true,
       interstitialPlaces: pickPlaces(INTERSTITIAL_PLACES, c?.interstitialPlaces),
       nativePlaces: pickPlaces(NATIVE_PLACES, c?.nativePlaces),
     });
