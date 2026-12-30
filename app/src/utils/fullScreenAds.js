@@ -1,4 +1,4 @@
-// App open aur interstitial. Sirf tab jab admin me Default network = AdMob ho.
+// App open aur interstitial. Kahan chalega, admin panel tay karta hai.
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { usePathname } from 'expo-router';
@@ -9,7 +9,7 @@ import { isAdFree } from './adFree';
 
 const MIN_GAP = 3 * 60 * 1000;      // do full-screen ads ke beech
 const MIN_AWAY = 30 * 1000;         // itni der bahar rahne par hi app open ad
-const EVERY = 4;                    // har 4th prompt detail band karne par interstitial
+const EVERY = 4;                    // chuni hui screens se har 4th baar bahar aane par
 const EXPIRY = 4 * 60 * 60 * 1000;  // purana ad nahi dikhana
 const NO_ADS = ['/business-game', '/squad-call', '/login', '/forgot-password'];
 
@@ -20,14 +20,23 @@ const KINDS = {
 const slots = {};
 let lastShown = 0;
 
-async function allowed() {
+// Route -> admin panel wali jagah.
+const PLACE_OF = {
+  detail: 'detail', favorites: 'favorites', community: 'community', gallery: 'gallery', follow: 'follow',
+  'generation-history': 'history', 'image-editor': 'editor', themes: 'themes', 'hidden-side': 'hidden',
+  stories: 'stories', 'profile-tools': 'profiletools', 'team-hub': 'team', help: 'help', about: 'about',
+};
+const placeOf = (path) => PLACE_OF[path.split('/')[1]];
+const enabled = (config, kind) => (kind === 'appOpen' ? config.appOpen : config.interstitialPlaces?.length > 0);
+
+async function allowed(kind) {
   const config = await loadConfig();
-  if (config.provider !== 'admob' || (await isAdFree())) return null;
+  if (!enabled(config, kind) || (await isAdFree())) return null;
   return (await startAdMob()) ? config : null;
 }
 
 async function preload(kind) {
-  const config = await allowed();
+  const config = await allowed(kind);
   const old = slots[kind];
   if (!config || (old && Date.now() - old.at < EXPIRY)) return;
   const [Ad, testId] = KINDS[kind];
@@ -42,7 +51,7 @@ async function preload(kind) {
 
 async function show(kind) {
   const slot = slots[kind];
-  if (!(await allowed()) || Date.now() - lastShown < MIN_GAP) return;
+  if (!(await allowed(kind)) || Date.now() - lastShown < MIN_GAP) return;
   if (!slot?.ad.loaded || Date.now() - slot.at >= EXPIRY) { await preload(kind); return; }
   lastShown = Date.now();
   await slot.ad.show();
@@ -57,10 +66,13 @@ export function useFullScreenAds() {
     const prev = current.current;
     current.current = path;
     preload('interstitial').catch(() => {});
-    if (prev.startsWith('/detail/') && !path.startsWith('/detail/') && !NO_ADS.includes(path)) {
+    const left = placeOf(prev);
+    if (!left || left === placeOf(path) || NO_ADS.includes(path)) return;
+    loadConfig().then((config) => {
+      if (!config.interstitialPlaces?.includes(left)) return;
       closed.current += 1;
       if (closed.current % EVERY === 0) show('interstitial').catch(() => {});
-    }
+    });
   }, [path]);
 
   useEffect(() => {

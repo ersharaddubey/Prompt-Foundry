@@ -1,6 +1,6 @@
 import express from 'express';
 import AdConfig from '../models/AdConfig.js';
-import { AD_PROVIDERS, cleanPlacements } from '../lib/adPlacements.js';
+import { AD_PROVIDERS, INTERSTITIAL_PLACES, NATIVE_PLACES, cleanPlacements, pickPlaces } from '../lib/adPlacements.js';
 
 const router = express.Router();
 
@@ -15,6 +15,9 @@ router.get('/', async (_req, res) => {
       admobBannerId: c?.admobBannerId || '',
       admobGameBannerId: c?.admobGameBannerId || '',
       admobTest: c?.admobTest !== false,
+      appOpen: c?.appOpen === true,
+      interstitialPlaces: pickPlaces(INTERSTITIAL_PLACES, c?.interstitialPlaces),
+      nativePlaces: pickPlaces(NATIVE_PLACES, c?.nativePlaces),
     });
   } catch (e) {
     res.status(500).json({ message: e.message });
