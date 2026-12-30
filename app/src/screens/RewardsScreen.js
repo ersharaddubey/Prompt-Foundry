@@ -1,5 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  Animated,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -11,11 +20,13 @@ import { adFreeMsLeft } from '../utils/adFree';
 import { watchForReward } from '../utils/rewardedAds';
 
 const GOLD = '#FFD36B';
-// id, title, where it is used, icon, route
+const GOLD_DARK = '#C99A2E';
+
+// id, title, short label, description, icon, route
 const ITEMS = [
-  ['theme', 'New game theme', 'Unlocks the next theme on the Themes page', 'color-palette', '/themes'],
-  ['freeze', 'Streak Freeze', 'Protects your squad streak if you miss a day', 'snow', null],
-  ['adfree', '1 hour ad-free', 'Turns off banner and full-screen ads', 'eye-off', null],
+  ['theme', 'New game theme', 'Theme', 'Unlocks the next theme on the Themes page', 'color-palette', '/themes'],
+  ['freeze', 'Streak Freeze', 'Freeze', 'Protects your squad streak if you miss a day', 'snow', null],
+  ['adfree', '1 hour ad-free', 'Ad-free', 'Turns off banner and full-screen ads', 'eye-off', null],
 ];
 
 export default function RewardsScreen() {
@@ -28,35 +39,54 @@ export default function RewardsScreen() {
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState(null);
   const pop = useRef(new Animated.Value(1)).current;
+  const checkScale = useRef(new Animated.Value(0)).current;
 
-  const apply = (d) => { setData(d); updateUser({ adFreeUntil: d.adFreeUntil }); };
+  const apply = (d) => {
+    setData(d);
+    updateUser({ adFreeUntil: d.adFreeUntil });
+  };
   const fail = (e) => setMessage(e.response?.data?.message || e.message);
-  useEffect(() => { if (user?._id) api.get('/rewards').then((r) => apply(r.data)).catch(fail); }, [user?._id]);
+
+  useEffect(() => {
+    if (user?._id) api.get('/rewards').then((r) => apply(r.data)).catch(fail);
+  }, [user?._id]);
 
   const celebrate = () => {
     pop.setValue(1.5);
     Animated.spring(pop, { toValue: 1, friction: 3, useNativeDriver: true }).start();
   };
 
+  const celebrateDone = () => {
+    checkScale.setValue(0);
+    Animated.spring(checkScale, { toValue: 1, friction: 4, tension: 80, useNativeDriver: true }).start();
+  };
+
   const run = async (key, job) => {
     setBusy(key);
     setMessage('');
-    try { await job(); } catch (e) { fail(e); }
+    try {
+      await job();
+    } catch (e) {
+      fail(e);
+    }
     setBusy(null);
   };
 
-  const watch = (type) => run(type, async () => {
-    const result = await watchForReward(type, user._id);
-    if (!result) return setMessage('Watch the full ad to get the reward');
-    apply(result);
-    celebrate();
-    setMessage(type === 'points' ? '+1 point added to your card' : 'Daily bonus received');
-  });
+  const watch = (type) =>
+    run(type, async () => {
+      const result = await watchForReward(type, user._id);
+      if (!result) return setMessage('Watch the full ad to get the reward');
+      apply(result);
+      celebrate();
+      setMessage(type === 'points' ? '+1 point added' : 'Daily bonus received');
+    });
 
-  const redeem = (item) => run(item[0], async () => {
-    apply((await api.post('/rewards/redeem', { item: item[0] })).data);
-    setDone(item);
-  });
+  const redeem = (item) =>
+    run(item[0], async () => {
+      apply((await api.post('/rewards/redeem', { item: item[0] })).data);
+      setDone(item);
+      celebrateDone();
+    });
 
   const points = data?.points || 0;
   const used = data?.used?.points || 0;
@@ -66,93 +96,282 @@ export default function RewardsScreen() {
   const mins = Math.ceil(adFreeMsLeft(user) / 60000);
   const canWatch = !!data && used < limit && !busy;
   const bonusReady = data?.bonusTaken && !data?.used?.bonus;
-  const close = () => { setOpen(false); setDone(null); setMessage(''); };
+  const close = () => {
+    setOpen(false);
+    setDone(null);
+    setMessage('');
+  };
+
+  const displayName = (user?.username || user?.name || 'Player').toUpperCase();
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ padding: 16, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24, gap: 14 }}>
-      <TouchableOpacity onPress={() => router.back()} accessibilityLabel="Back">
-        <Ionicons name="arrow-back" size={24} color="#fff" />
-      </TouchableOpacity>
-      <Text style={s.title}>My Rewards</Text>
-      {!user && <Text style={s.sub}>Log in to get rewards.</Text>}
+    <ScrollView
+      style={s.screen}
+      contentContainerStyle={{
+        padding: 16,
+        paddingTop: insets.top + 8,
+        paddingBottom: insets.bottom + 28,
+        gap: 18,
+      }}
+      showsVerticalScrollIndicator={false}
+    >
+      {/* Header */}
+      <View style={s.header}>
+        <TouchableOpacity onPress={() => router.back()} accessibilityLabel="Back" style={s.iconBtn}>
+          <Ionicons name="menu" size={22} color="#fff" />
+        </TouchableOpacity>
+        <View style={{ alignItems: 'center' }}>
+          <Text style={s.title}>Reward</Text>
+          <Text style={s.subTitle}>My Points & Redemptions</Text>
+        </View>
+        <TouchableOpacity
+          onPress={() => setOpen(true)}
+          disabled={!data}
+          accessibilityLabel="Redeem"
+          style={s.iconBtn}
+        >
+          <Ionicons name="add" size={24} color="#fff" />
+        </TouchableOpacity>
+      </View>
+
+      {!user && <Text style={[s.sub, s.center]}>Log in to get rewards.</Text>}
+
       {user && (
         <>
-          <LinearGradient colors={['#3B1D6E', '#1E3A8A', '#0F766E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.card}>
-            <View style={s.shine} />
-            <View style={s.row}>
-              <Text style={s.brand}>PROMPT FOUNDRY</Text>
-              <Ionicons name="wifi" size={20} color="#fff" style={{ transform: [{ rotate: '90deg' }] }} />
+          {/* Balance card – wallet style */}
+          <LinearGradient
+            colors={['#1A1F24', '#14181C', '#0E1114']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={s.walletCard}
+          >
+            <View style={s.walletShine} />
+            <View style={s.cardTopRow}>
+              <Text style={s.cardName} numberOfLines={1}>
+                {displayName}
+              </Text>
+              <View style={s.visaLike}>
+                <Text style={s.visaText}>REWARD</Text>
+              </View>
             </View>
-            <LinearGradient colors={['#FFE9A8', '#C99A2E']} style={s.chip} />
-            <Animated.Text style={[s.points, { transform: [{ scale: pop }] }]}>{points} <Text style={s.pts}>POINTS</Text></Animated.Text>
-            <Text style={s.number}>••••  ••••  ••••  {String(user._id).slice(-4).toUpperCase()}</Text>
-            <View style={s.row}>
-              <Text style={s.holder} numberOfLines={1}>{(user.username || user.name || 'Player').toUpperCase()}</Text>
-              <Text style={s.tier}>REWARD CARD</Text>
+
+            <Text style={s.cardNumber}>
+              ••••  ••••  ••••  {String(user._id).slice(-4).toUpperCase()}
+            </Text>
+
+            <View style={s.balanceBlock}>
+              <Text style={s.balanceLabel}>Total Balance</Text>
+              <Animated.Text style={[s.balanceValue, { transform: [{ scale: pop }] }]}>
+                {points}
+                <Text style={s.balanceUnit}> PTS</Text>
+              </Animated.Text>
+            </View>
+
+            <View style={s.cardActions}>
+              <TouchableOpacity
+                disabled={!canWatch}
+                onPress={() => watch('points')}
+                style={[s.addBalanceBtn, !canWatch && s.off]}
+              >
+                <Ionicons name="add" size={16} color="#0E1114" />
+                <Text style={s.addBalanceText}>
+                  {busy === 'points' ? 'Loading…' : 'Add Points'}
+                </Text>
+              </TouchableOpacity>
+              <View style={s.cardIconRow}>
+                <TouchableOpacity
+                  onPress={() => {
+                    if (user?._id) api.get('/rewards').then((r) => apply(r.data)).catch(fail);
+                  }}
+                  style={s.miniIcon}
+                >
+                  <Ionicons name="refresh" size={18} color={GOLD} />
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => setOpen(true)} style={s.miniIcon}>
+                  <Ionicons name="gift-outline" size={18} color={GOLD} />
+                </TouchableOpacity>
+              </View>
             </View>
           </LinearGradient>
 
-          <View style={s.panel}>
-            <Text style={s.name}>{filled < cost ? `${cost - filled} more to unlock a theme` : 'Your theme is ready to redeem!'}</Text>
+          {/* Progress toward theme */}
+          <View style={s.progressPanel}>
+            <Text style={s.progressTitle}>
+              {filled < cost
+                ? `${cost - filled} more points to unlock a theme`
+                : 'Theme ready to redeem'}
+            </Text>
             <View style={s.stamps}>
               {Array.from({ length: cost }, (_, i) => (
                 <View key={i} style={[s.stamp, i < filled && s.stampOn]}>
-                  <Ionicons name={i === cost - 1 ? 'gift' : 'star'} size={20} color={i < filled ? '#3A2600' : '#667085'} />
+                  <Ionicons
+                    name={i === cost - 1 ? 'gift' : 'star'}
+                    size={18}
+                    color={i < filled ? '#3A2600' : '#667085'}
+                  />
                 </View>
               ))}
             </View>
           </View>
 
-          <TouchableOpacity disabled={!canWatch} onPress={() => watch('points')} style={!canWatch && s.off}>
-            <LinearGradient colors={['#FFE08A', '#F59E0B']} style={s.cta}>
-              <Ionicons name="play-circle" size={24} color="#3A2600" />
-              <Text style={s.ctaText}>{busy === 'points' ? 'Loading ad…' : 'Watch video  +1 point'}</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-          <Text style={[s.sub, s.center]}>{data ? `Today ${used}/${limit} videos` : 'Loading…'}{mins ? ` · Ad-free ${mins} min left` : ''}</Text>
-
-          <TouchableOpacity style={s.redeem} onPress={() => setOpen(true)} disabled={!data}>
-            <Ionicons name="gift" size={20} color={GOLD} />
-            <Text style={s.redeemText}>Redeem points</Text>
-          </TouchableOpacity>
-
-          {bonusReady && (
-            <TouchableOpacity style={s.panel} disabled={!!busy} onPress={() => watch('bonus')}>
-              <Text style={s.name}>Daily bonus: +1 hour ad-free</Text>
-              <Text style={s.sub}>{busy === 'bonus' ? 'Loading ad…' : 'Tap to watch an ad'}</Text>
+          {/* Quick Redeem – like Quick Top-Up */}
+          <View style={s.sectionHeader}>
+            <Text style={s.sectionTitle}>Quick Redeem</Text>
+            <TouchableOpacity onPress={() => setOpen(true)}>
+              <Text style={s.seeMore}>See more</Text>
             </TouchableOpacity>
-          )}
+          </View>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={s.redeemRow}
+          >
+            {ITEMS.map((item) => {
+              const [id, , short, , icon] = item;
+              const price = data?.costs?.[id] || 0;
+              const locked = !price || points < price || !!busy;
+              return (
+                <TouchableOpacity
+                  key={id}
+                  style={[s.redeemChip, locked && s.off]}
+                  disabled={locked}
+                  onPress={() => {
+                    setOpen(true);
+                  }}
+                >
+                  <View style={[s.avatarCircle, locked && { borderColor: COLORS.border }]}>
+                    <Ionicons name={icon} size={26} color={locked ? COLORS.muted : GOLD} />
+                  </View>
+                  <Text style={s.redeemChipName}>{short}</Text>
+                  <Text style={s.redeemChipPrice}>{price} pt</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+
+          {/* Videos / Earn list – like Latest Transactions */}
+          <View style={s.sectionHeader}>
+            <Text style={s.sectionTitle}>Earn with Videos</Text>
+            <Text style={s.seeMore}>
+              {data ? `${used}/${limit} today` : '…'}
+            </Text>
+          </View>
+
+          <View style={s.txnList}>
+            <TouchableOpacity
+              style={[s.txnCard, !canWatch && s.off]}
+              disabled={!canWatch}
+              onPress={() => watch('points')}
+            >
+              <View style={[s.txnAvatar, { backgroundColor: '#1C232A' }]}>
+                <Ionicons name="play-circle" size={28} color={GOLD} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={s.txnName}>Watch video</Text>
+                <Text style={s.txnDate}>
+                  {busy === 'points' ? 'Loading ad…' : 'Earn +1 point'}
+                </Text>
+              </View>
+              <Text style={[s.txnAmount, { color: COLORS.success }]}>+1 PTS</Text>
+            </TouchableOpacity>
+
+            {bonusReady && (
+              <TouchableOpacity
+                style={[s.txnCard, !!busy && s.off]}
+                disabled={!!busy}
+                onPress={() => watch('bonus')}
+              >
+                <View style={[s.txnAvatar, { backgroundColor: '#1C232A' }]}>
+                  <Ionicons name="sunny" size={26} color={GOLD} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.txnName}>Daily bonus</Text>
+                  <Text style={s.txnDate}>
+                    {busy === 'bonus' ? 'Loading ad…' : '+1 hour ad-free'}
+                  </Text>
+                </View>
+                <Text style={[s.txnAmount, { color: COLORS.success }]}>+1h</Text>
+              </TouchableOpacity>
+            )}
+
+            {mins > 0 && (
+              <View style={s.txnCard}>
+                <View style={[s.txnAvatar, { backgroundColor: '#1C232A' }]}>
+                  <Ionicons name="eye-off" size={24} color={COLORS.success} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.txnName}>Ad-free active</Text>
+                  <Text style={s.txnDate}>{mins} min remaining</Text>
+                </View>
+                <Text style={[s.txnAmount, { color: COLORS.success }]}>ON</Text>
+              </View>
+            )}
+          </View>
+
           {!!message && <Text style={s.msg}>{message}</Text>}
         </>
       )}
 
+      {/* Redeem sheet + payment-style success */}
       <Modal visible={open} transparent animationType="slide" onRequestClose={close}>
         <Pressable style={s.backdrop} onPress={close} />
-        <View style={[s.sheet, { paddingBottom: insets.bottom + 16 }]}>
-          <Text style={s.name}>{done ? '🎉 Redeemed!' : `Use your points · ${points} available`}</Text>
+        <View style={[s.sheet, { paddingBottom: insets.bottom + 20 }]}>
           {done ? (
+            <View style={s.successWrap}>
+              <Animated.View style={[s.checkCircle, { transform: [{ scale: checkScale }] }]}>
+                <Ionicons name="checkmark" size={42} color="#0E1114" />
+              </Animated.View>
+              <Text style={s.successTitle}>Redeemed successfully</Text>
+              <Text style={s.successItem}>{done[1]}</Text>
+              <Text style={s.sub}>{done[3]}</Text>
+              <Text style={[s.sub, { marginTop: 8 }]}>
+                Remaining balance · {points} PTS
+              </Text>
+              <TouchableOpacity
+                style={s.successCta}
+                onPress={() => {
+                  close();
+                  if (done[5]) router.push(done[5]);
+                }}
+              >
+                <Text style={s.successCtaText}>
+                  {done[5] ? 'Choose my theme' : 'Done'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
             <>
-              <Text style={s.sub}>{done[2]}</Text>
-              <TouchableOpacity style={s.redeem} onPress={() => { close(); if (done[4]) router.push(done[4]); }}>
-                <Text style={s.redeemText}>{done[4] ? 'Choose my theme' : 'Done'}</Text>
-              </TouchableOpacity>
+              <Text style={s.sheetTitle}>Redeem points</Text>
+              <Text style={s.sub}>
+                Available · {points} PTS
+              </Text>
+              {ITEMS.map((item) => {
+                const [id, title, , where, icon] = item;
+                const price = data?.costs?.[id] || 0;
+                const locked = !price || points < price || !!busy;
+                return (
+                  <TouchableOpacity
+                    key={id}
+                    style={[s.option, locked && s.off]}
+                    disabled={locked}
+                    onPress={() => redeem(item)}
+                  >
+                    <View style={s.optionIcon}>
+                      <Ionicons name={icon} size={22} color={GOLD} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.name}>{title}</Text>
+                      <Text style={s.sub}>{where}</Text>
+                    </View>
+                    <Text style={s.price}>
+                      {busy === id ? '…' : `${price} pt`}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+              {!!message && !done && <Text style={s.msg}>{message}</Text>}
             </>
-          ) : ITEMS.map((item) => {
-            const [id, title, where, icon] = item;
-            const price = data?.costs?.[id] || 0;
-            const locked = !price || points < price || !!busy;
-            return (
-              <TouchableOpacity key={id} style={[s.option, locked && s.off]} disabled={locked} onPress={() => redeem(item)}>
-                <Ionicons name={icon} size={24} color={GOLD} />
-                <View style={{ flex: 1 }}>
-                  <Text style={s.name}>{title}</Text>
-                  <Text style={s.sub}>{where}</Text>
-                </View>
-                <Text style={s.price}>{busy === id ? '…' : `${price} pt`}</Text>
-              </TouchableOpacity>
-            );
-          })}
-          {!!message && !done && <Text style={s.msg}>{message}</Text>}
+          )}
         </View>
       </Modal>
     </ScrollView>
@@ -161,32 +380,225 @@ export default function RewardsScreen() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.bg },
-  title: { color: '#fff', fontSize: 26, fontWeight: '800' },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  iconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  title: { color: '#fff', fontSize: 20, fontWeight: '800' },
+  subTitle: { color: COLORS.muted, fontSize: 12, marginTop: 2 },
   sub: { color: COLORS.muted, fontSize: 13 },
   center: { textAlign: 'center' },
-  msg: { color: GOLD, textAlign: 'center', fontWeight: '700' },
-  card: { borderRadius: 20, padding: 20, aspectRatio: 1.586, justifyContent: 'space-between', overflow: 'hidden', elevation: 8 },
-  shine: { position: 'absolute', width: 260, height: 260, borderRadius: 130, right: -80, top: -120, backgroundColor: 'rgba(255,255,255,0.10)' },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  brand: { color: '#fff', fontWeight: '800', letterSpacing: 2 },
-  chip: { width: 42, height: 30, borderRadius: 6 },
-  points: { color: GOLD, fontSize: 34, fontWeight: '900', alignSelf: 'flex-start' },
-  pts: { fontSize: 13, letterSpacing: 2 },
-  number: { color: '#E5E7EB', fontSize: 16, letterSpacing: 2 },
-  holder: { color: '#fff', fontWeight: '700', flex: 1 },
-  tier: { color: GOLD, fontSize: 11, fontWeight: '800' },
-  panel: { backgroundColor: '#171C21', borderRadius: 16, padding: 14, gap: 10 },
-  name: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  msg: { color: GOLD, textAlign: 'center', fontWeight: '700', marginTop: 4 },
+
+  // Wallet-style card
+  walletCard: {
+    borderRadius: 24,
+    padding: 20,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    elevation: 10,
+    shadowColor: '#000',
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+  },
+  walletShine: {
+    position: 'absolute',
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    right: -60,
+    top: -90,
+    backgroundColor: 'rgba(255, 211, 107, 0.08)',
+  },
+  cardTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  cardName: { color: '#fff', fontSize: 16, fontWeight: '700', flex: 1 },
+  visaLike: {
+    backgroundColor: 'rgba(255, 211, 107, 0.15)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 211, 107, 0.35)',
+  },
+  visaText: { color: GOLD, fontSize: 11, fontWeight: '800', letterSpacing: 1 },
+  cardNumber: {
+    color: COLORS.textSecondary,
+    fontSize: 15,
+    letterSpacing: 3,
+    marginBottom: 18,
+  },
+  balanceBlock: { marginBottom: 18 },
+  balanceLabel: { color: COLORS.muted, fontSize: 13, marginBottom: 4 },
+  balanceValue: { color: GOLD, fontSize: 36, fontWeight: '900' },
+  balanceUnit: { fontSize: 14, letterSpacing: 1.5, fontWeight: '700' },
+  cardActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  addBalanceBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: GOLD,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 22,
+  },
+  addBalanceText: { color: '#0E1114', fontSize: 14, fontWeight: '800' },
+  cardIconRow: { flexDirection: 'row', gap: 10 },
+  miniIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255, 211, 107, 0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 211, 107, 0.25)',
+  },
+
+  // Progress
+  progressPanel: {
+    backgroundColor: COLORS.card,
+    borderRadius: 16,
+    padding: 14,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  progressTitle: { color: '#fff', fontSize: 14, fontWeight: '700' },
   stamps: { flexDirection: 'row', justifyContent: 'space-between' },
-  stamp: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: '#344054', alignItems: 'center', justifyContent: 'center' },
-  stampOn: { backgroundColor: GOLD, borderColor: '#F59E0B' },
-  cta: { flexDirection: 'row', gap: 8, borderRadius: 14, paddingVertical: 15, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#3A2600', fontSize: 16, fontWeight: '900' },
+  stamp: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    borderWidth: 2,
+    borderColor: '#344054',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stampOn: { backgroundColor: GOLD, borderColor: GOLD_DARK },
+
+  // Sections
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  sectionTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  seeMore: { color: COLORS.muted, fontSize: 13 },
+
+  // Quick Redeem chips
+  redeemRow: { gap: 14, paddingVertical: 4 },
+  redeemChip: { alignItems: 'center', width: 76 },
+  avatarCircle: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: COLORS.card,
+    borderWidth: 2,
+    borderColor: 'rgba(255, 211, 107, 0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  redeemChipName: { color: '#fff', fontSize: 13, fontWeight: '600' },
+  redeemChipPrice: { color: GOLD, fontSize: 11, fontWeight: '700', marginTop: 2 },
+
+  // Video / txn list
+  txnList: { gap: 10 },
+  txnCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: COLORS.card,
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  txnAvatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  txnName: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  txnDate: { color: COLORS.muted, fontSize: 12, marginTop: 2 },
+  txnAmount: { fontSize: 14, fontWeight: '800' },
+
   off: { opacity: 0.4 },
-  redeem: { flexDirection: 'row', gap: 8, borderWidth: 2, borderColor: GOLD, borderRadius: 14, paddingVertical: 13, alignItems: 'center', justifyContent: 'center' },
-  redeemText: { color: GOLD, fontSize: 16, fontWeight: '800' },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' },
-  sheet: { backgroundColor: '#11161B', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, gap: 12 },
-  option: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#1C232A', borderRadius: 14, padding: 14 },
-  price: { color: GOLD, fontWeight: '900' },
+
+  // Modal
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)' },
+  sheet: {
+    backgroundColor: '#11161B',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    padding: 20,
+    gap: 12,
+  },
+  sheetTitle: { color: '#fff', fontSize: 18, fontWeight: '800' },
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#1C232A',
+    borderRadius: 16,
+    padding: 14,
+  },
+  optionIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255, 211, 107, 0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  name: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  price: { color: GOLD, fontWeight: '900', fontSize: 15 },
+
+  // Payment success
+  successWrap: { alignItems: 'center', paddingVertical: 12, gap: 8 },
+  checkCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: GOLD,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  successTitle: { color: '#fff', fontSize: 20, fontWeight: '800' },
+  successItem: { color: GOLD, fontSize: 16, fontWeight: '700' },
+  successCta: {
+    marginTop: 16,
+    backgroundColor: GOLD,
+    paddingHorizontal: 28,
+    paddingVertical: 14,
+    borderRadius: 14,
+    width: '100%',
+    alignItems: 'center',
+  },
+  successCtaText: { color: '#0E1114', fontSize: 16, fontWeight: '900' },
 });
