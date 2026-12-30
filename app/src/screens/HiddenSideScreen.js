@@ -1,3 +1,4 @@
+import { themed } from '../utils/themed';
 import React, { useCallback, useState } from 'react';
 import {
   View,
@@ -183,7 +184,7 @@ export default function HiddenSideScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(themed({
   container: { flex: 1, backgroundColor: COLORS.bg },
   topBar: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
@@ -245,4 +246,4 @@ const styles = StyleSheet.create({
   ruleLine: { color: COLORS.muted, fontSize: 12, lineHeight: 18, marginBottom: 4 },
   emptyTitle: { color: COLORS.text, fontSize: 18, fontWeight: '700', textAlign: 'center' },
   emptySub: { color: COLORS.muted, fontSize: 14, textAlign: 'center', marginTop: 8, marginBottom: 20 },
-});
+}));

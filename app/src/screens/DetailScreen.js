@@ -1,3 +1,4 @@
+import { themed } from '../utils/themed';
 import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Dimensions } from 'react-native';
 import { Image } from 'expo-image';
@@ -219,7 +220,7 @@ export default function DetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(themed({
   container: { flex: 1, backgroundColor: 'transparent' },
   center: {
     flex: 1,
@@ -357,4 +358,4 @@ const styles = StyleSheet.create({
   },
   relatedImg: { width: '100%', height: 140 },
   relatedTitle: { color: COLORS.text, fontSize: 11, padding: 8 },
-});
+}));

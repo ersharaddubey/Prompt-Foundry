@@ -1,3 +1,4 @@
+import { themed } from '../utils/themed';
 import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Linking, Alert, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -58,7 +59,7 @@ export default function HelpScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const s = StyleSheet.create(themed({
   top: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   title: { fontSize: 18, fontWeight: '700', color: COLORS.text },
   intro: { color: COLORS.textSecondary, lineHeight: 21, marginBottom: 14 },
@@ -67,4 +68,4 @@ const s = StyleSheet.create({
   faq: { backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, padding: 14, marginBottom: 8 },
   name: { color: COLORS.text, fontWeight: '600' },
   body: { color: COLORS.muted, fontSize: 13, lineHeight: 19, marginTop: 4 },
-});
+}));

@@ -11,6 +11,7 @@ import { AuthProvider, useAuth } from '../src/context/AuthContext';
 import { hydrateCache } from '../src/utils/cache';
 import { prefetchAll } from '../src/utils/prefetch';
 import { useReconnect } from '../src/utils/network';
+import ThemeBackdrop from '../src/components/ThemeBackdrop';
 import { COLORS } from '../src/constants/config';
 import { useFullScreenAds } from '../src/utils/fullScreenAds';
 import { registerForPush, routeForNotification } from '../src/utils/pushNotifications';
@@ -87,6 +88,7 @@ function RootLayout() {
           <StatusBar style="light" />
           <FullScreenAds />
           <Stack
+            screenLayout={({ children }) => <ThemeBackdrop>{children}</ThemeBackdrop>}
             screenOptions={{
               headerShown: false,
               contentStyle: { backgroundColor: COLORS.bg },

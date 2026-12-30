@@ -1,3 +1,4 @@
+import { themed } from '../utils/themed';
 import React, { useState, useCallback } from 'react';
 import { View, Text, FlatList, StyleSheet, ActivityIndicator, TouchableOpacity, RefreshControl, Dimensions } from 'react-native';
 import { Image } from 'expo-image';
@@ -134,7 +135,7 @@ export default function FavoritesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(themed({
   container: { flex: 1, backgroundColor: 'transparent' },
   topBar: {
     flexDirection: 'row',
@@ -176,4 +177,4 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   btnText: { color: COLORS.onPrimary, fontWeight: '700' },
-});
+}));

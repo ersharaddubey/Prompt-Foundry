@@ -1,3 +1,4 @@
+import { themed } from '../utils/themed';
 import AdBanner from '../components/AdBanner';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, FlatList, ScrollView, TouchableOpacity, StyleSheet, TextInput, Alert, ActivityIndicator } from 'react-native';
@@ -451,7 +452,7 @@ export default function CommunityScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(themed({
   container: { flex: 1, backgroundColor: 'transparent' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   headerIcons: { flexDirection: 'row', alignItems: 'center' },
@@ -486,4 +487,4 @@ const styles = StyleSheet.create({
   retry: { color: COLORS.primary, fontWeight: '800', fontSize: 13 },
   toast: { position: 'absolute', alignSelf: 'center', backgroundColor: COLORS.cardStrong, borderWidth: 1, borderColor: COLORS.border, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10 },
   toastText: { color: COLORS.text, fontSize: 12.5, fontWeight: '700' },
-});
+}));

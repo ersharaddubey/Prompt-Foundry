@@ -1,3 +1,4 @@
+import { themed } from '../utils/themed';
 import { COLORS } from '../constants/config';
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, Pressable, StyleSheet, Modal, Animated, Alert, Linking, FlatList, ActivityIndicator } from 'react-native';
@@ -223,7 +224,7 @@ export default function StoryViewer({ viewer, setViewer, myId, onClose, onSlideD
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(themed({
   viewer: { flex: 1, backgroundColor: COLORS.cardStrong, justifyContent: 'center' },
   viewerImage: { width: '100%', height: '100%' },
   tapZones: { ...StyleSheet.absoluteFill, flexDirection: 'row' },
@@ -254,4 +255,4 @@ const styles = StyleSheet.create({
   followBtn: { backgroundColor: COLORS.primary, paddingVertical: 7, paddingHorizontal: 16, borderRadius: 18 },
   followBtnText: { color: COLORS.onPrimary, fontWeight: '800', fontSize: 13 },
   followingText: { color: COLORS.muted, fontWeight: '700', fontSize: 13 },
-});
+}));

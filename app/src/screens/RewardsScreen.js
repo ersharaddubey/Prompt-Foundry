@@ -1,9 +1,11 @@
+import { themed } from '../utils/themed';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import Shine from '../components/Shine';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/config';
@@ -141,6 +143,7 @@ export default function RewardsScreen() {
               />
               <View style={s.cardGlow} />
               <View style={s.cardArc} />
+              <Shine />
 
               <View style={s.row}>
                 <Text style={s.brand}>PROMPT FOUNDRY</Text>
@@ -311,7 +314,7 @@ export default function RewardsScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const s = StyleSheet.create(themed({
   screen: { flex: 1, backgroundColor: COLORS.bg },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
   backBtn: {
@@ -577,4 +580,4 @@ const s = StyleSheet.create({
   },
   price: { color: GOLD, fontWeight: '900', fontSize: 15 },
   priceUnit: { color: GOLD_DEEP, fontSize: 10, fontWeight: '700' },
-});
+}));

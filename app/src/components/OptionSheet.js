@@ -1,3 +1,4 @@
+import { themed } from '../utils/themed';
 import React from 'react';
 import { Modal, View, Text, TouchableOpacity, ScrollView, StyleSheet, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,11 +28,11 @@ export default function OptionSheet({ visible, title, options, onClose }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(themed({
   backdrop: { flex: 1, backgroundColor: '#0006' },
   sheet: { backgroundColor: COLORS.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 16, paddingHorizontal: 16 },
   title: { color: COLORS.text, fontSize: 16, fontWeight: '800', marginBottom: 8 },
   row: { minHeight: 48, justifyContent: 'center', borderTopWidth: 1, borderTopColor: COLORS.border },
   rowText: { color: COLORS.text, fontSize: 15 },
   cancel: { color: COLORS.muted, fontSize: 15, fontWeight: '700', textAlign: 'center' },
-});
+}));

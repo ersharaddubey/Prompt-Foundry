@@ -1,3 +1,4 @@
+import { themed } from '../../utils/themed';
 import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
@@ -63,7 +64,7 @@ export function CreatorCardRow({ creators, activeId, onPress, onFollow }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(themed({
   ringRow: { paddingHorizontal: 10, paddingVertical: 10, gap: 4 },
   ringItem: { width: 74, alignItems: 'center' },
   ring: { width: 66, height: 66, borderRadius: 33, alignItems: 'center', justifyContent: 'center' },
@@ -81,4 +82,4 @@ const styles = StyleSheet.create({
   followOffText: { color: COLORS.onPrimary, fontWeight: '800', fontSize: 12 },
   followOn: { backgroundColor: 'transparent', borderColor: COLORS.border },
   followOnText: { color: COLORS.textSecondary, fontWeight: '700', fontSize: 12 },
-});
+}));

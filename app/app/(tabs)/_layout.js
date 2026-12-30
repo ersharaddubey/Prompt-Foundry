@@ -5,6 +5,7 @@ import { BlurView } from 'expo-blur';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import ThemeBackdrop from '../../src/components/ThemeBackdrop';
 import { COLORS } from '../../src/constants/config';
 import api from '../../src/api/client';
 import { useAuth } from '../../src/context/AuthContext';
@@ -40,6 +41,7 @@ export default function TabsLayout() {
 
   return (
     <Tabs
+      screenLayout={({ children }) => <ThemeBackdrop>{children}</ThemeBackdrop>}
       screenOptions={({ route }) => ({
         headerShown: false,
         sceneStyle: { backgroundColor: COLORS.bg },

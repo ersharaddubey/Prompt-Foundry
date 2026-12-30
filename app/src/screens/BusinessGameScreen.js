@@ -1,3 +1,4 @@
+import { themed } from '../utils/themed';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
@@ -412,7 +413,7 @@ export default function BusinessGameScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(themed({
   screen: {
     flex: 1,
     backgroundColor: COLORS.bg,
@@ -621,4 +622,4 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     fontSize: 15,
   },
-});
+}));

@@ -1,3 +1,4 @@
+import { themed } from '../utils/themed';
 import React, { useCallback, useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl, Alert } from 'react-native';
 import { Image } from 'expo-image';
@@ -96,7 +97,7 @@ export default function GalleryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(themed({
   container: { flex: 1, backgroundColor: 'transparent' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: COLORS.border },
@@ -112,4 +113,4 @@ const styles = StyleSheet.create({
   prompt: { color: COLORS.text, fontSize: 11, lineHeight: 16, padding: 9, minHeight: 48 },
   cardFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 10, paddingBottom: 10 },
   ratio: { color: COLORS.muted, fontSize: 10 },
-});
+}));

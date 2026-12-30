@@ -1,3 +1,4 @@
+import { themed } from '../utils/themed';
 import React, { useCallback, useState } from 'react';
 import {
   View,
@@ -517,7 +518,7 @@ export default function TeamHubScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(themed({
   screen: { flex: 1, backgroundColor: COLORS.bg },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 12 },
   iconBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
@@ -647,4 +648,4 @@ const styles = StyleSheet.create({
   businessIconCircle: { width: 44, height: 44, borderRadius: 14, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
   businessTitle: { color: COLORS.text, fontWeight: '800', fontSize: 16 },
   businessSub: { color: COLORS.muted, fontSize: 12, marginTop: 2, lineHeight: 16 },
-});
+}));

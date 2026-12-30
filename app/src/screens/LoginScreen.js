@@ -1,3 +1,4 @@
+import { themed } from '../utils/themed';
 import * as Sentry from '@sentry/react-native';
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, Linking } from 'react-native';
@@ -199,7 +200,7 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(themed({
   keyboard: { flex: 1 },
   container: { flexGrow: 1, backgroundColor: 'transparent', paddingHorizontal: 20 },
   back: { marginBottom: 4, alignSelf: 'flex-start' },
@@ -228,4 +229,4 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.6 },
   forgot: { alignSelf: 'flex-end', marginBottom: 12, marginTop: -2 },
   forgotText: { color: COLORS.text, fontSize: 13, fontWeight: '600' },
-});
+}));

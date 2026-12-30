@@ -1,3 +1,4 @@
+import { themed } from '../utils/themed';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, PermissionsAndroid, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -117,7 +118,7 @@ export default function SquadCallScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(themed({
   screen: { flex: 1, backgroundColor: COLORS.bg },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
   title: { flex: 1, color: COLORS.text, fontSize: 20, fontWeight: '700' },
@@ -129,4 +130,4 @@ const styles = StyleSheet.create({
   controls: { flexDirection: 'row', justifyContent: 'center', gap: 24, padding: 20 },
   button: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.primary },
   leave: { backgroundColor: COLORS.danger },
-});
+}));

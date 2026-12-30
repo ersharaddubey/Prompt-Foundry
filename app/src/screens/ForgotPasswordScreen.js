@@ -1,3 +1,4 @@
+import { themed } from '../utils/themed';
 import React, { useEffect, useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet, Alert,
@@ -205,7 +206,7 @@ export default function ForgotPasswordScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(themed({
   keyboard: { flex: 1 },
   container: { flexGrow: 1, backgroundColor: 'transparent', paddingHorizontal: 20 },
   back: { marginBottom: 4, alignSelf: 'flex-start' },
@@ -229,4 +230,4 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.6 },
   resend: { alignSelf: 'center', paddingVertical: 14 },
   resendText: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
-});
+}));

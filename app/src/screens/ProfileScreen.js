@@ -1,3 +1,4 @@
+import { themed } from '../utils/themed';
 import React, { useState, useEffect } from 'react';
 import { View, TouchableOpacity, StyleSheet, Alert, ScrollView, Platform, Modal, ActivityIndicator, Linking } from 'react-native';
 import { Text, TextInput } from 'react-native';
@@ -570,7 +571,7 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(themed({
   container: { flex: 1, backgroundColor: 'transparent' },
   topBar: { paddingHorizontal: 20, paddingVertical: 12 },
   topTitle: { color: COLORS.text, fontSize: 22, fontWeight: '800' },
@@ -747,4 +748,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   saveBtnText: { color: COLORS.onPrimary, fontWeight: '700', fontSize: 16 },
-});
+}));

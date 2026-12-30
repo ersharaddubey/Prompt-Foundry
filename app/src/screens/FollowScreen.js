@@ -1,3 +1,4 @@
+import { themed } from '../utils/themed';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, FlatList, RefreshControl, Alert, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -276,7 +277,7 @@ export default function FollowScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const s = StyleSheet.create(themed({
   top: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   title: { fontSize: 18, fontWeight: '700', color: COLORS.text },
   tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 12 },
@@ -294,4 +295,4 @@ const s = StyleSheet.create({
   plain: { backgroundColor: COLORS.cardStrong },
   btnText: { color: COLORS.onPrimary, fontWeight: '600', fontSize: 13 },
   more: { padding: 6 },
-});
+}));

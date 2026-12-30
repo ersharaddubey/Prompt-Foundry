@@ -1,3 +1,4 @@
+import { themed } from '../utils/themed';
 import React, { useState, useCallback } from 'react';
 import { View, Text, FlatList, StyleSheet, ActivityIndicator, TouchableOpacity, RefreshControl } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
@@ -114,7 +115,7 @@ export default function NotificationsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(themed({
   container: { flex: 1, backgroundColor: COLORS.bg },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
   header: { color: COLORS.text, fontSize: 22, fontWeight: '800' },
@@ -129,4 +130,4 @@ const styles = StyleSheet.create({
   emptyTitle: { color: COLORS.muted, fontSize: 16, fontWeight: '600', marginTop: 14 },
   btn: { marginTop: 18, backgroundColor: COLORS.primary, paddingHorizontal: 28, paddingVertical: 12, borderRadius: 12 },
   btnText: { color: COLORS.onPrimary, fontWeight: '700' },
-});
+}));

@@ -1,3 +1,4 @@
+import { themed } from '../../utils/themed';
 import React, { memo, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, TouchableWithoutFeedback, Animated, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
@@ -140,7 +141,7 @@ function PostCard({ item, rank, rankIcon, badge, onLike, onSave, onComment, onRe
 
 export default memo(PostCard);
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(themed({
   post: { borderBottomWidth: 1, borderBottomColor: COLORS.border, paddingBottom: 14, marginBottom: 6 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10 },
   creatorRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -172,4 +173,4 @@ const styles = StyleSheet.create({
   promptText: { color: COLORS.textSecondary, fontSize: 12.5, lineHeight: 18 },
   more: { color: COLORS.primary, fontSize: 11.5, fontWeight: '700', marginTop: 5 },
   viewComments: { color: COLORS.muted, fontSize: 12.5, marginTop: 9 },
-});
+}));

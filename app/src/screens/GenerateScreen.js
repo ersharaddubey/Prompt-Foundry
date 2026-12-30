@@ -1,3 +1,4 @@
+import { themed } from '../utils/themed';
 import * as Sentry from '@sentry/react-native';
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Alert, Platform, Modal } from 'react-native';
@@ -466,7 +467,7 @@ export default function GenerateScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(themed({
   container: { flex: 1, backgroundColor: COLORS.bg },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
   title: { fontSize: 22, fontWeight: '800', color: COLORS.text },
@@ -526,4 +527,4 @@ const styles = StyleSheet.create({
   shareBtnText: { color: COLORS.onPrimary, fontWeight: '800' },
   resultImg: { width: '100%', height: 360, borderRadius: 14, backgroundColor: COLORS.card },
   gallerySaveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 14, marginTop: 12 },
-});
+}));
