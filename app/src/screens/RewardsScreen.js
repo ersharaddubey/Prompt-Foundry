@@ -103,6 +103,7 @@ export default function RewardsScreen() {
   };
 
   const displayName = (user?.username || user?.name || 'Player').toUpperCase();
+  const last4 = user?._id ? String(user._id).slice(-4).toUpperCase() : '0000';
 
   return (
     <ScrollView
@@ -138,36 +139,53 @@ export default function RewardsScreen() {
 
       {user && (
         <>
-          {/* Balance card – wallet style */}
+          {/* ICICI / VISA style reward card */}
           <LinearGradient
-            colors={['#1A1F24', '#14181C', '#0E1114']}
+            colors={['#1C232A', '#14181C', '#0E1114']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
-            style={s.walletCard}
+            style={s.visaCard}
           >
-            <View style={s.walletShine} />
-            <View style={s.cardTopRow}>
-              <Text style={s.cardName} numberOfLines={1}>
-                {displayName}
-              </Text>
-              <View style={s.visaLike}>
-                <Text style={s.visaText}>REWARD</Text>
+            <View style={s.cardShine} />
+
+            {/* Top: bank name + chip + contactless */}
+            <View style={s.visaTop}>
+              <Text style={s.bankName}>PROMPT FOUNDRY</Text>
+              <View style={s.topIcons}>
+                <LinearGradient colors={['#FFE9A8', '#C99A2E', '#A67C1A']} style={s.chip}>
+                  <View style={s.chipInner} />
+                </LinearGradient>
+                <Ionicons name="wifi" size={22} color="rgba(255,255,255,0.85)" style={{ transform: [{ rotate: '90deg' }] }} />
               </View>
             </View>
 
-            <Text style={s.cardNumber}>
-              ••••  ••••  ••••  {String(user._id).slice(-4).toUpperCase()}
-            </Text>
+            {/* Card number */}
+            <Text style={s.cardNumber}>••••  ••••  ••••  {last4}</Text>
 
-            <View style={s.balanceBlock}>
-              <Text style={s.balanceLabel}>Total Balance</Text>
-              <Animated.Text style={[s.balanceValue, { transform: [{ scale: pop }] }]}>
-                {points}
-                <Text style={s.balanceUnit}> PTS</Text>
-              </Animated.Text>
+            {/* Valid + name row */}
+            <View style={s.validRow}>
+              <View>
+                <Text style={s.validLabel}>VALID THRU</Text>
+                <Text style={s.validValue}>12/29</Text>
+              </View>
+              <View style={{ flex: 1, paddingLeft: 20 }}>
+                <Text style={s.validLabel}>CARD HOLDER</Text>
+                <Text style={s.holderName} numberOfLines={1}>{displayName}</Text>
+              </View>
+              <View style={s.visaBadge}>
+                <Text style={s.visaBadgeText}>VISA</Text>
+              </View>
             </View>
 
-            <View style={s.cardActions}>
+            {/* Balance strip */}
+            <View style={s.balanceStrip}>
+              <View>
+                <Text style={s.balanceLabel}>Total Balance</Text>
+                <Animated.Text style={[s.balanceValue, { transform: [{ scale: pop }] }]}>
+                  {points}
+                  <Text style={s.balanceUnit}> PTS</Text>
+                </Animated.Text>
+              </View>
               <TouchableOpacity
                 disabled={!canWatch}
                 onPress={() => watch('points')}
@@ -178,19 +196,6 @@ export default function RewardsScreen() {
                   {busy === 'points' ? 'Loading…' : 'Add Points'}
                 </Text>
               </TouchableOpacity>
-              <View style={s.cardIconRow}>
-                <TouchableOpacity
-                  onPress={() => {
-                    if (user?._id) api.get('/rewards').then((r) => apply(r.data)).catch(fail);
-                  }}
-                  style={s.miniIcon}
-                >
-                  <Ionicons name="refresh" size={18} color={GOLD} />
-                </TouchableOpacity>
-                <TouchableOpacity onPress={() => setOpen(true)} style={s.miniIcon}>
-                  <Ionicons name="gift-outline" size={18} color={GOLD} />
-                </TouchableOpacity>
-              </View>
             </View>
           </LinearGradient>
 
@@ -214,7 +219,7 @@ export default function RewardsScreen() {
             </View>
           </View>
 
-          {/* Quick Redeem – like Quick Top-Up */}
+          {/* Quick Redeem */}
           <View style={s.sectionHeader}>
             <Text style={s.sectionTitle}>Quick Redeem</Text>
             <TouchableOpacity onPress={() => setOpen(true)}>
@@ -235,9 +240,7 @@ export default function RewardsScreen() {
                   key={id}
                   style={[s.redeemChip, locked && s.off]}
                   disabled={locked}
-                  onPress={() => {
-                    setOpen(true);
-                  }}
+                  onPress={() => setOpen(true)}
                 >
                   <View style={[s.avatarCircle, locked && { borderColor: COLORS.border }]}>
                     <Ionicons name={icon} size={26} color={locked ? COLORS.muted : GOLD} />
@@ -249,7 +252,7 @@ export default function RewardsScreen() {
             })}
           </ScrollView>
 
-          {/* Videos / Earn list – like Latest Transactions */}
+          {/* Earn with Videos */}
           <View style={s.sectionHeader}>
             <Text style={s.sectionTitle}>Earn with Videos</Text>
             <Text style={s.seeMore}>
@@ -342,9 +345,7 @@ export default function RewardsScreen() {
           ) : (
             <>
               <Text style={s.sheetTitle}>Redeem points</Text>
-              <Text style={s.sub}>
-                Available · {points} PTS
-              </Text>
+              <Text style={s.sub}>Available · {points} PTS</Text>
               {ITEMS.map((item) => {
                 const [id, title, , where, icon] = item;
                 const price = data?.costs?.[id] || 0;
@@ -400,80 +401,115 @@ const s = StyleSheet.create({
   center: { textAlign: 'center' },
   msg: { color: GOLD, textAlign: 'center', fontWeight: '700', marginTop: 4 },
 
-  // Wallet-style card
-  walletCard: {
-    borderRadius: 24,
+  // ICICI / VISA style card
+  visaCard: {
+    borderRadius: 18,
     padding: 20,
+    paddingBottom: 16,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: COLORS.border,
-    elevation: 10,
+    borderColor: 'rgba(255, 211, 107, 0.22)',
+    elevation: 12,
     shadowColor: '#000',
-    shadowOpacity: 0.35,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.4,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 8 },
+    aspectRatio: 1.586,
+    justifyContent: 'space-between',
   },
-  walletShine: {
+  cardShine: {
     position: 'absolute',
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    right: -60,
-    top: -90,
-    backgroundColor: 'rgba(255, 211, 107, 0.08)',
+    width: 280,
+    height: 280,
+    borderRadius: 140,
+    right: -90,
+    top: -100,
+    backgroundColor: 'rgba(255, 211, 107, 0.07)',
   },
-  cardTopRow: {
+  visaTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
   },
-  cardName: { color: '#fff', fontSize: 16, fontWeight: '700', flex: 1 },
-  visaLike: {
-    backgroundColor: 'rgba(255, 211, 107, 0.15)',
+  bankName: {
+    color: '#fff',
+    fontSize: 15,
+    fontWeight: '800',
+    letterSpacing: 1.5,
+  },
+  topIcons: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  chip: {
+    width: 44,
+    height: 32,
+    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chipInner: {
+    width: 28,
+    height: 20,
+    borderRadius: 3,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.25)',
+  },
+  cardNumber: {
+    color: '#E8ECF0',
+    fontSize: 18,
+    letterSpacing: 3.5,
+    fontWeight: '600',
+    marginTop: 8,
+  },
+  validRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    marginTop: 4,
+  },
+  validLabel: {
+    color: 'rgba(255,255,255,0.55)',
+    fontSize: 9,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    marginBottom: 2,
+  },
+  validValue: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  holderName: { color: '#fff', fontSize: 13, fontWeight: '700', letterSpacing: 0.5 },
+  visaBadge: {
+    backgroundColor: 'rgba(255,255,255,0.12)',
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 6,
+    borderRadius: 4,
     borderWidth: 1,
-    borderColor: 'rgba(255, 211, 107, 0.35)',
+    borderColor: 'rgba(255,255,255,0.25)',
   },
-  visaText: { color: GOLD, fontSize: 11, fontWeight: '800', letterSpacing: 1 },
-  cardNumber: {
-    color: COLORS.textSecondary,
-    fontSize: 15,
-    letterSpacing: 3,
-    marginBottom: 18,
+  visaBadgeText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: 1,
   },
-  balanceBlock: { marginBottom: 18 },
-  balanceLabel: { color: COLORS.muted, fontSize: 13, marginBottom: 4 },
-  balanceValue: { color: GOLD, fontSize: 36, fontWeight: '900' },
-  balanceUnit: { fontSize: 14, letterSpacing: 1.5, fontWeight: '700' },
-  cardActions: {
+  balanceStrip: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    marginTop: 10,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.08)',
   },
+  balanceLabel: { color: COLORS.muted, fontSize: 11, marginBottom: 2 },
+  balanceValue: { color: GOLD, fontSize: 26, fontWeight: '900' },
+  balanceUnit: { fontSize: 12, letterSpacing: 1, fontWeight: '700' },
   addBalanceBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
     backgroundColor: GOLD,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 22,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 20,
   },
-  addBalanceText: { color: '#0E1114', fontSize: 14, fontWeight: '800' },
-  cardIconRow: { flexDirection: 'row', gap: 10 },
-  miniIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255, 211, 107, 0.12)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 211, 107, 0.25)',
-  },
+  addBalanceText: { color: '#0E1114', fontSize: 13, fontWeight: '800' },
 
   // Progress
   progressPanel: {
