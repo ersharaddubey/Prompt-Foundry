@@ -78,13 +78,13 @@ export default function AdBanner({ placement, admob = true, wrapStyle, ...props 
 
   if (native && !noNative && admobReady !== false) {
     if (props.visible === false || !admobReady) return null;
-    const unitId = __DEV__ || config.admobTest ? TestIds.NATIVE : AD_UNITS.native;
+    const unitId = __DEV__ ? TestIds.NATIVE : AD_UNITS.native;
     return wrap(<NativeAdCard unitId={unitId} onNoAd={() => setNoNative(true)} />);
   }
 
   if (provider === 'admob' && admob && failed !== 'admob' && admobReady !== false) {
     const own = (placement === 'game' && config.admobGameBannerId) || config.admobBannerId || AD_UNITS.banner;
-    const unitId = __DEV__ || config.admobTest ? TestIds.BANNER : own;
+    const unitId = __DEV__ ? TestIds.BANNER : own;
     if (unitId) {
       if (props.visible === false || !admobReady) return null;
       return wrap(

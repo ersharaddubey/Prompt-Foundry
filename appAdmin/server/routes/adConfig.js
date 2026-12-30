@@ -14,7 +14,8 @@ router.get('/', async (_req, res) => {
       adtogetherAppId: c?.adtogetherAppId || AdConfig.schema.path('adtogetherAppId').defaultValue,
       admobBannerId: c?.admobBannerId || '',
       admobGameBannerId: c?.admobGameBannerId || '',
-      admobTest: c?.admobTest !== false,
+      // Purane app builds ye flag padhte hain: false = live ads.
+      admobTest: false,
       appOpen: c?.appOpen === true,
       rewardedInterstitial: c?.rewardedInterstitial === true,
       rewardSsv: c?.rewardSsv === true,

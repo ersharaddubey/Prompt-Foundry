@@ -95,14 +95,12 @@ router.put('/ad-config', wrap(async (req, res) => {
   const adtogetherAppId = String(body.adtogetherAppId || '').trim().slice(0, 200);
   const admobBannerId = String(body.admobBannerId || '').trim();
   const admobGameBannerId = String(body.admobGameBannerId || '').trim();
-  const admobTest = body.admobTest !== false;
   const used = [provider, ...Object.values(placements)];
   if (used.includes('adtogether') && !adtogetherAppId) return res.status(400).json({ message: 'AdTogether App ID is required' });
   if ([admobBannerId, admobGameBannerId].some((id) => id && !ADMOB_UNIT_ID.test(id))) {
     return res.status(400).json({ message: 'AdMob banner ID ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXXXX is the expected format (not the App ID with ~)' });
   }
-  if (used.includes('admob') && !admobTest && !admobBannerId) return res.status(400).json({ message: 'AdMob banner ID is required when test mode is off' });
-  const update = { provider, placements, adtogetherAppId, admobBannerId, admobGameBannerId, admobTest,
+  const update = { provider, placements, adtogetherAppId, admobBannerId, admobGameBannerId,
     appOpen: body.appOpen === true,
     rewardedInterstitial: body.rewardedInterstitial === true,
     rewardSsv: body.rewardSsv === true,

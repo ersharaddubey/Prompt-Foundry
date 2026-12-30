@@ -43,7 +43,7 @@ async function preload(kind) {
   const old = slots[kind];
   if (!config || (old && Date.now() - old.at < EXPIRY)) return;
   const [Ad, testId] = KINDS[kind];
-  const ad = Ad.createForAdRequest(__DEV__ || config.admobTest ? testId : AD_UNITS[kind]);
+  const ad = Ad.createForAdRequest(__DEV__ ? testId : AD_UNITS[kind]);
   const slot = { ad, at: Date.now() };
   slots[kind] = slot;
   const drop = () => { if (slots[kind] === slot) delete slots[kind]; };
