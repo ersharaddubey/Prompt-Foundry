@@ -9,6 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import api from '../api/client';
 import { COLORS } from '../constants/config';
 import GlassCard from '../components/GlassCard';
+import AdSlot from '../components/AdSlot';
 
 const RESEND_SECONDS = 60;
 
@@ -198,6 +199,7 @@ export default function ForgotPasswordScreen() {
             )}
           </View>
         </GlassCard>
+        <AdSlot placement="forgot" />
       </ScrollView>
     </KeyboardAvoidingView>
   );

@@ -454,7 +454,7 @@ export default function ProfileScreen() {
       <TouchableOpacity onPress={() => Linking.openURL(`${SHORT_BASE}/privacy.html`)} style={{ padding: 14, alignItems: 'center' }}>
           <Text style={{ color: '#98A1AB', textDecorationLine: 'underline' }}>Privacy Policy</Text>
         </TouchableOpacity>
-        <AdSlot />
+        <AdSlot placement="profile" />
       </ScrollView>
 
       <Modal visible={avatarOpen} animationType="slide" transparent onRequestClose={() => setAvatarOpen(false)}>

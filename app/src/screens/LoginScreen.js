@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { COLORS, SHORT_BASE } from '../constants/config';
 import GlassCard from '../components/GlassCard';
+import AdSlot from '../components/AdSlot';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -192,6 +193,7 @@ export default function LoginScreen() {
       <TouchableOpacity onPress={() => Linking.openURL(`${SHORT_BASE}/privacy.html`)} style={{ padding: 14, alignItems: 'center' }}>
           <Text style={{ color: '#98A1AB', textDecorationLine: 'underline' }}>Privacy Policy</Text>
         </TouchableOpacity>
+        <AdSlot placement="login" />
       </ScrollView>
     </KeyboardAvoidingView>
   );

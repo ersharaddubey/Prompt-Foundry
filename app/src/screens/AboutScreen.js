@@ -41,7 +41,7 @@ export default function AboutScreen() {
           </View>
         ))}
         <Text style={s.version}>Version {Constants.expoConfig?.version}</Text>
-        <AdSlot />
+        <AdSlot placement="about" />
       </ScrollView>
     </View>
   );

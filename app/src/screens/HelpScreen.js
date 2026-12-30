@@ -52,7 +52,7 @@ export default function HelpScreen() {
             <Text style={s.body}>{a}</Text>
           </View>
         ))}
-        <AdSlot />
+        <AdSlot placement="help" />
       </ScrollView>
     </View>
   );

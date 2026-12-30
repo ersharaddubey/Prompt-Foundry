@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StreamCall, StreamVideo, StreamVideoClient, callManager, useCallStateHooks } from '@stream-io/video-react-native-sdk';
 import api from '../api/client';
 import { COLORS } from '../constants/config';
+import AdSlot from '../components/AdSlot';
 
 async function askForMic() {
   if (Platform.OS !== 'android') return true;
@@ -100,6 +101,7 @@ export default function SquadCallScreen() {
         </TouchableOpacity>
         <Text style={styles.title} numberOfLines={1}>{session?.title || 'Squad call'}</Text>
       </View>
+      <AdSlot placement="call" format="mobile" />
       {session ? (
         <StreamVideo client={session.client}>
           <StreamCall call={session.call}>

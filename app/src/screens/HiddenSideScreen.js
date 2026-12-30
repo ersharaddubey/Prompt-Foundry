@@ -176,7 +176,7 @@ export default function HiddenSideScreen() {
             <Text style={styles.ruleLine}>• Away the whole week (Mon–Sun) → level −1 (minimum 1)</Text>
             <Text style={styles.ruleLine}>• Your identity is fixed; the level makes the card feel more powerful</Text>
           </View>
-          <AdSlot />
+          <AdSlot placement="hidden" />
         </ScrollView>
       )}
     </View>

@@ -70,7 +70,7 @@ export default function ProfileToolsScreen() {
 
       {section === 'recent' ? (
         <FlatList
-          ListFooterComponent={<AdSlot />}
+          ListFooterComponent={<AdSlot placement="profiletools" />}
           data={recent}
           keyExtractor={(item) => String(item._id)}
           contentContainerStyle={{ padding: 16, paddingBottom: 40, flexGrow: 1 }}

@@ -8,6 +8,8 @@ import { useAuth } from '../context/AuthContext';
 import { adFreeMsLeft } from '../utils/adFree';
 
 const FALLBACK = { provider: 'crossindie' };
+// In pages par ad tabhi jab admin khud network chune.
+const OFF_BY_DEFAULT = ['login', 'forgot', 'call'];
 let cache = null;
 let cachedAt = 0;
 let admobStart = null;
@@ -44,14 +46,16 @@ function loadConfig() {
 }
 
 // placement: admin panel wali jagah. admob={false}: jahan AdMob ka size fit nahi hota.
-export default function AdBanner({ placement = 'other', admob = true, ...props }) {
+// wrapStyle sirf tab lagta hai jab ad dikhana ho, taaki band page par khali jagah na bache.
+export default function AdBanner({ placement, admob = true, wrapStyle, ...props }) {
   const { user } = useAuth();
   const [, tick] = useState(0);
-  const [config, setConfig] = useState(FALLBACK);
+  const [config, setConfig] = useState(null);
   const [admobReady, setAdmobReady] = useState(null);
   const [failed, setFailed] = useState(null);
   const left = adFreeMsLeft(user);
-  const provider = config.placements?.[placement] || config.provider;
+  const provider = config ? config.placements?.[placement] || (OFF_BY_DEFAULT.includes(placement) ? 'off' : config.provider) : 'off';
+  const wrap = (ad) => (wrapStyle ? <View style={wrapStyle}>{ad}</View> : ad);
 
   useEffect(() => { if (!left) return undefined; const t = setTimeout(() => tick((n) => n + 1), Math.min(left, 3600000) + 500); return () => clearTimeout(t); });
   useEffect(() => { let alive = true; loadConfig().then((c) => alive && setConfig(c)); return () => { alive = false; }; }, [props.visible]);
@@ -65,21 +69,21 @@ export default function AdBanner({ placement = 'other', admob = true, ...props }
   // AdTogether SDK is callback ko dependency maanta hai, isliye stable rakhna zaroori hai.
   const onNoAd = useCallback(() => setFailed(provider), [provider]);
 
-  if (left) return null;
+  if (left || provider === 'off') return null;
 
   if (provider === 'admob' && admob && failed !== 'admob' && admobReady !== false) {
     const own = (placement === 'game' && config.admobGameBannerId) || config.admobBannerId;
     const unitId = __DEV__ || config.admobTest ? TestIds.BANNER : own;
     if (unitId) {
       if (props.visible === false || !admobReady) return null;
-      return (
+      return wrap(
         <View style={{ alignItems: 'center' }}>
           <BannerAd
             unitId={unitId}
             size={props.format === 'mobile' ? BannerAdSize.BANNER : BannerAdSize.MEDIUM_RECTANGLE}
             onAdFailedToLoad={onNoAd}
           />
-        </View>
+        </View>,
       );
     }
   }
@@ -87,11 +91,11 @@ export default function AdBanner({ placement = 'other', admob = true, ...props }
   // Patla 'mobile' slot (320x50) AdTogether ke card me fit nahi hota, wahan CrossIndie hi.
   if (provider === 'adtogether' && config.adtogetherAppId && props.format !== 'mobile' && failed !== 'adtogether') {
     if (props.visible === false) return null;
-    return (
+    return wrap(
       <View style={{ width: '100%', maxWidth: 320, alignSelf: 'center' }}>
         <AdTogetherBanner theme="dark" showCloseButton={props.closeable !== false} onAdFailedToLoad={onNoAd} />
-      </View>
+      </View>,
     );
   }
-  return <CrossIndieBanner {...props} />;
+  return wrap(<CrossIndieBanner {...props} />);
 }

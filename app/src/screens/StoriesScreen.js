@@ -307,7 +307,7 @@ export default function StoriesScreen() {
                 : <Text style={styles.primaryText}>{picked.length > 1 ? `Share Story (${picked.length} photos)` : 'Share Story'}</Text>}
             </TouchableOpacity>
           </View>
-          <AdSlot />
+          <AdSlot placement="stories" />
         </ScrollView>
       )}
 

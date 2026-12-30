@@ -71,7 +71,7 @@ export default function GalleryScreen() {
       </View>
       {loading ? <ActivityIndicator color={COLORS.primary} style={{ marginTop: 36 }} /> : (
         <FlatList
-          ListFooterComponent={<AdSlot />}
+          ListFooterComponent={<AdSlot placement="gallery" />}
           data={items}
           keyExtractor={(item) => String(item._id)}
           numColumns={2}

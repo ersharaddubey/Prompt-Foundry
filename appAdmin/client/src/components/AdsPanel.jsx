@@ -5,8 +5,13 @@ const NETWORKS = [['crossindie', 'CrossIndie'], ['adtogether', 'AdTogether'], ['
 const PLACES = [
   ['game', 'Business Game'], ['home', 'Home'], ['favorites', 'Favorites'], ['community', 'Community'],
   ['generate', 'Generate'], ['history', 'Generation History'], ['editor', 'Image Editor'],
-  ['team', 'Team Hub'], ['other', 'Baaki screens'],
+  ['team', 'Team Hub'], ['detail', 'Prompt Detail'], ['profile', 'Profile'], ['profiletools', 'Profile Tools'],
+  ['stories', 'Stories'], ['gallery', 'Gallery'], ['follow', 'Followers / Following'], ['notifications', 'Notifications'],
+  ['themes', 'Themes'], ['hidden', 'Hidden Side'], ['help', 'Help'], ['about', 'About'],
+  ['login', 'Login'], ['forgot', 'Forgot Password'], ['call', 'Squad Call'],
 ];
+// In pages par default me ad band hai.
+const OFF_BY_DEFAULT = ['login', 'forgot', 'call'];
 const input = 'mt-1 w-full rounded-lg border border-dark-700 bg-transparent px-3 py-2 text-white';
 const select = 'rounded-lg border border-dark-700 bg-dark-800 px-3 py-1.5 text-white';
 
@@ -67,7 +72,8 @@ export default function AdsPanel() {
               onChange={(e) => set('placements', { ...form.placements, [place]: e.target.value })}
               className={select}
             >
-              <option value="">Default</option>
+              <option value="">{OFF_BY_DEFAULT.includes(place) ? 'Default (band)' : 'Default'}</option>
+              <option value="off">Ad band</option>
               {NETWORKS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select>
           </label>
