@@ -4,6 +4,7 @@ import { AdTogether, AdTogetherBanner } from '@adtogether/react-native-sdk';
 import { CrossIndieBanner } from '@crossindie/react-native';
 import mobileAds, { AdsConsent, BannerAd, BannerAdSize, TestIds } from 'react-native-google-mobile-ads';
 import api from '../api/client';
+import { AD_UNITS } from '../constants/adUnits';
 import { useAuth } from '../context/AuthContext';
 import { adFreeMsLeft } from '../utils/adFree';
 
@@ -15,7 +16,7 @@ let cachedAt = 0;
 let admobStart = null;
 
 // Pehle consent (jahan law maangta hai), phir SDK start. true = ad maang sakte hain.
-function startAdMob() {
+export function startAdMob() {
   if (!admobStart) {
     admobStart = (async () => {
       // Consent form fail ho to bhi pichhli baar ka consent chalega.
@@ -30,7 +31,7 @@ function startAdMob() {
 }
 
 // Admin ki setting, 5 minute cache. Error aaye to CrossIndie.
-function loadConfig() {
+export function loadConfig() {
   if (!cache || Date.now() - cachedAt > 300000) {
     cachedAt = Date.now();
     cache = api.get('/ad-config').then((r) => {
@@ -72,7 +73,7 @@ export default function AdBanner({ placement, admob = true, wrapStyle, ...props 
   if (left || provider === 'off') return null;
 
   if (provider === 'admob' && admob && failed !== 'admob' && admobReady !== false) {
-    const own = (placement === 'game' && config.admobGameBannerId) || config.admobBannerId;
+    const own = (placement === 'game' && config.admobGameBannerId) || config.admobBannerId || AD_UNITS.banner;
     const unitId = __DEV__ || config.admobTest ? TestIds.BANNER : own;
     if (unitId) {
       if (props.visible === false || !admobReady) return null;
