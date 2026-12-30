@@ -1,3 +1,4 @@
+import { themed } from '../utils/themed';
 import AdBanner from '../components/AdBanner';
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Alert } from 'react-native';
@@ -103,7 +104,7 @@ export default function ImageEditorScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(themed({
   container: { flex: 1, backgroundColor: 'transparent' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   iconBtn: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
@@ -122,4 +123,4 @@ const styles = StyleSheet.create({
   result: { marginTop: 18 },
   openGallery: { alignItems: 'center', backgroundColor: COLORS.primary, borderRadius: 12, padding: 13 },
   note: { color: COLORS.muted, fontSize: 10, lineHeight: 15, marginTop: 16, textAlign: 'center' },
-});
+}));

@@ -1,3 +1,4 @@
+import { themed } from '../../utils/themed';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, FlatList, TouchableOpacity, Modal, Keyboard, Platform, ActivityIndicator, Alert, StyleSheet, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -153,7 +154,7 @@ export default function CommentsSheet({ post, user, onClose, onLogin, onCountCha
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(themed({
   overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.55)' },
   sheet: { backgroundColor: COLORS.bg2, borderTopLeftRadius: 22, borderTopRightRadius: 22, borderWidth: 1, borderBottomWidth: 0, borderColor: COLORS.border, overflow: 'hidden' },
   grabber: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: COLORS.border, marginTop: 8 },
@@ -169,4 +170,4 @@ const styles = StyleSheet.create({
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 1, borderTopColor: COLORS.border, backgroundColor: COLORS.bg2 },
   input: { flex: 1, maxHeight: 90, color: COLORS.text, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 18, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 8, fontSize: 13 },
   post: { color: COLORS.primary, fontWeight: '800', fontSize: 14 },
-});
+}));

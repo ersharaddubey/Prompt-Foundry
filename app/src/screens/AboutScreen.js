@@ -1,3 +1,4 @@
+import { themed } from '../utils/themed';
 import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -47,11 +48,11 @@ export default function AboutScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const s = StyleSheet.create(themed({
   top: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   title: { fontSize: 18, fontWeight: '700', color: COLORS.text },
   card: { backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, padding: 14, marginBottom: 10 },
   head: { color: COLORS.text, fontSize: 15, fontWeight: '700', marginBottom: 6 },
   body: { color: COLORS.textSecondary, fontSize: 14, lineHeight: 21 },
   version: { color: COLORS.muted, textAlign: 'center', marginTop: 8 },
-});
+}));

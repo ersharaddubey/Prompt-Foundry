@@ -1,3 +1,4 @@
+import { themed } from '../utils/themed';
 import React, { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { NativeAd, NativeAdView, NativeAsset, NativeAssetType, NativeMediaView } from 'react-native-google-mobile-ads';
@@ -41,7 +42,7 @@ export default function NativeAdCard({ unitId, onNoAd }) {
   );
 }
 
-const s = StyleSheet.create({
+const s = StyleSheet.create(themed({
   card: { width: '100%', maxWidth: 320, alignSelf: 'center', padding: 12, borderRadius: 14, backgroundColor: '#171C21', gap: 8 },
   badge: { alignSelf: 'flex-start', color: '#0E1114', backgroundColor: '#C9CED4', fontSize: 11, fontWeight: '700', paddingHorizontal: 6, borderRadius: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -50,4 +51,4 @@ const s = StyleSheet.create({
   media: { width: '100%', height: 160 },
   body: { color: '#C9CED4', fontSize: 13 },
   button: { color: '#0E1114', backgroundColor: '#C9CED4', textAlign: 'center', fontWeight: '700', paddingVertical: 9, borderRadius: 8 },
-});
+}));

@@ -1,3 +1,4 @@
+import { themed } from '../utils/themed';
 import AdBanner from '../components/AdBanner';
 import React, { useCallback, useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, Alert } from 'react-native';
@@ -72,7 +73,7 @@ export default function GenerationHistoryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(themed({
   container: { flex: 1, backgroundColor: 'transparent' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   iconBtn: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
@@ -88,4 +89,4 @@ const styles = StyleSheet.create({
   meta: { color: COLORS.muted, fontSize: 9, paddingHorizontal: 9, paddingTop: 5 },
   actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 9 },
   actionText: { color: COLORS.primary, fontWeight: '700', fontSize: 11 },
-});
+}));

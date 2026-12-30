@@ -1,3 +1,4 @@
+import { themed } from '../utils/themed';
 import React, { useCallback, useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Switch } from 'react-native';
 import { Image } from 'expo-image';
@@ -115,7 +116,7 @@ export default function ProfileToolsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(themed({
   container: { flex: 1, backgroundColor: 'transparent' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   iconBtn: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
@@ -137,4 +138,4 @@ const styles = StyleSheet.create({
   addBtn: { width: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.primary },
   preferenceRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, padding: 14, marginBottom: 12 },
   note: { color: COLORS.muted, fontSize: 11, lineHeight: 17, marginTop: 10 },
-});
+}));

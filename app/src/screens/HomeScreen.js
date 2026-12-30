@@ -1,3 +1,4 @@
+import { themed } from '../utils/themed';
 import React, { useState, useEffect, useCallback, useMemo, useRef, memo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, TextInput, ActivityIndicator, AppState, Dimensions, RefreshControl, FlatList, ScrollView, Platform } from 'react-native';
 import { Image } from 'expo-image';
@@ -439,7 +440,7 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(themed({
   container: {
     flex: 1,
     backgroundColor: 'transparent',
@@ -603,4 +604,4 @@ const styles = StyleSheet.create({
     color: COLORS.onPrimary,
     fontWeight: '600',
   },
-});
+}));

@@ -1,3 +1,4 @@
+import { themed } from '../utils/themed';
 import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, TextInput, Modal, ScrollView } from 'react-native';
 import { Image } from 'expo-image';
@@ -326,7 +327,7 @@ export default function StoriesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(themed({
   container: { flex: 1, backgroundColor: COLORS.cardStrong },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   icon: { width: 38, height: 38, justifyContent: 'center' },
@@ -410,4 +411,4 @@ const styles = StyleSheet.create({
   viewerCaption: { color: COLORS.text, fontSize: 15, fontWeight: '600' },
   deleteStory: { position: 'absolute', right: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: COLORS.primary, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 24 },
   deleteText: { color: COLORS.onPrimary, fontWeight: '700' },
-});
+}));
