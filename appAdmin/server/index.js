@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import rewardRoutes from './routes/rewards.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import express from 'express';
@@ -119,6 +120,7 @@ app.use('/api/prompts', promptRoutes);
 app.use('/api/user', userRoutes);
 app.use('/api/generate', generateRoutes);
 app.use('/api/promo', promoRoutes);
+app.use('/api/rewards', rewardRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/styles', stylesRoutes);
 app.use('/api/ad-config', adConfigRoutes);
