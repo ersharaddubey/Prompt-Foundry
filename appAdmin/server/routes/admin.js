@@ -9,7 +9,7 @@ import CommunityPost from '../models/CommunityPost.js';
 import Category from '../models/Category.js';
 import Setting from '../models/Setting.js';
 import AdConfig from '../models/AdConfig.js';
-import { AD_PROVIDERS, ADMOB_UNIT_ID, cleanPlacements } from '../lib/adPlacements.js';
+import { AD_PROVIDERS, ADMOB_UNIT_ID, INTERSTITIAL_PLACES, NATIVE_PLACES, cleanPlacements, pickPlaces } from '../lib/adPlacements.js';
 import { adminGuard, isAdminUser } from '../middleware/adminOnly.js';
 import { deleteAccountData } from '../lib/deleteAccount.js';
 import { removeFile } from '../lib/media.js';
@@ -102,7 +102,11 @@ router.put('/ad-config', wrap(async (req, res) => {
     return res.status(400).json({ message: 'AdMob banner ID ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXXXX jaisa hota hai (App ID ~ wala yahan nahi)' });
   }
   if (used.includes('admob') && !admobTest && !admobBannerId) return res.status(400).json({ message: 'Test mode band hai to AdMob banner ID zaroori hai' });
-  const update = { provider, placements, adtogetherAppId, admobBannerId, admobGameBannerId, admobTest };
+  const update = { provider, placements, adtogetherAppId, admobBannerId, admobGameBannerId, admobTest,
+    appOpen: body.appOpen === true,
+    interstitialPlaces: pickPlaces(INTERSTITIAL_PLACES, body.interstitialPlaces),
+    nativePlaces: pickPlaces(NATIVE_PLACES, body.nativePlaces),
+  };
   await AdConfig.updateOne({ key: 'banner' }, update, { upsert: true });
   res.json(update);
 }));

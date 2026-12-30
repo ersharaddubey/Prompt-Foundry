@@ -7,6 +7,7 @@ import api from '../api/client';
 import { AD_UNITS } from '../constants/adUnits';
 import { useAuth } from '../context/AuthContext';
 import { adFreeMsLeft } from '../utils/adFree';
+import NativeAdCard from './NativeAdCard';
 
 const FALLBACK = { provider: 'crossindie' };
 // In pages par ad tabhi jab admin khud network chune.
@@ -58,19 +59,28 @@ export default function AdBanner({ placement, admob = true, wrapStyle, ...props 
   const provider = config ? config.placements?.[placement] || (OFF_BY_DEFAULT.includes(placement) ? 'off' : config.provider) : 'off';
   const wrap = (ad) => (wrapStyle ? <View style={wrapStyle}>{ad}</View> : ad);
 
+  const native = admob && !!config?.nativePlaces?.includes(placement);
+  const [noNative, setNoNative] = useState(false);
+
   useEffect(() => { if (!left) return undefined; const t = setTimeout(() => tick((n) => n + 1), Math.min(left, 3600000) + 500); return () => clearTimeout(t); });
   useEffect(() => { let alive = true; loadConfig().then((c) => alive && setConfig(c)); return () => { alive = false; }; }, [props.visible]);
   useEffect(() => {
-    if (provider !== 'admob' || !admob || left) return undefined;
+    if (provider === 'off' || (provider !== 'admob' && !native) || !admob || left) return undefined;
     let alive = true;
     startAdMob().then((ok) => alive && setAdmobReady(ok));
     return () => { alive = false; };
-  }, [provider, admob, !!left]);
+  }, [provider, admob, native, !!left]);
 
   // AdTogether SDK is callback ko dependency maanta hai, isliye stable rakhna zaroori hai.
   const onNoAd = useCallback(() => setFailed(provider), [provider]);
 
   if (left || provider === 'off') return null;
+
+  if (native && !noNative && admobReady !== false) {
+    if (props.visible === false || !admobReady) return null;
+    const unitId = __DEV__ || config.admobTest ? TestIds.NATIVE : AD_UNITS.native;
+    return wrap(<NativeAdCard unitId={unitId} onNoAd={() => setNoNative(true)} />);
+  }
 
   if (provider === 'admob' && admob && failed !== 'admob' && admobReady !== false) {
     const own = (placement === 'game' && config.admobGameBannerId) || config.admobBannerId || AD_UNITS.banner;

@@ -12,11 +12,12 @@ const PLACES = [
 ];
 // In pages par default me ad band hai.
 const OFF_BY_DEFAULT = ['login', 'forgot', 'call'];
+const NO_INTERSTITIAL = ['home', 'generate', 'notifications', 'profile', 'game', 'call', 'login', 'forgot'];
 const input = 'mt-1 w-full rounded-lg border border-dark-700 bg-transparent px-3 py-2 text-white';
 const select = 'rounded-lg border border-dark-700 bg-dark-800 px-3 py-1.5 text-white';
 
 export default function AdsPanel() {
-  const [form, setForm] = useState({ provider: 'crossindie', placements: {}, adtogetherAppId: '', admobBannerId: '', admobGameBannerId: '', admobTest: true });
+  const [form, setForm] = useState({ provider: 'crossindie', placements: {}, adtogetherAppId: '', admobBannerId: '', admobGameBannerId: '', admobTest: true, appOpen: false, interstitialPlaces: [], nativePlaces: [] });
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -29,6 +30,25 @@ export default function AdsPanel() {
 
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   const used = [form.provider, ...Object.values(form.placements)];
+  if (form.appOpen || form.interstitialPlaces.length || form.nativePlaces.length) used.push('admob');
+
+  const checks = (key, title, places) => (
+    <div className="space-y-2 border-t border-dark-700 pt-3">
+      <p className="text-sm text-gray-400">{title}</p>
+      <div className="grid grid-cols-2 gap-2">
+        {places.map(([place, label]) => (
+          <label key={place} className="flex items-center gap-2 text-gray-300">
+            <input
+              type="checkbox"
+              checked={form[key].includes(place)}
+              onChange={(e) => set(key, e.target.checked ? [...form[key], place] : form[key].filter((p) => p !== place))}
+            />
+            {label}
+          </label>
+        ))}
+      </div>
+    </div>
+  );
 
   const save = async () => {
     setSaving(true);
@@ -80,6 +100,14 @@ export default function AdsPanel() {
         ))}
         <p className="text-xs text-gray-500">Game board ke side wale ads me AdMob nahi chalta (jagah patli hai).</p>
       </div>
+
+      <label className="flex items-center gap-3 border-t border-dark-700 pt-3 text-gray-300">
+        <input type="checkbox" checked={form.appOpen} onChange={(e) => set('appOpen', e.target.checked)} />
+        App Open ad (app me wapas aane par)
+      </label>
+      {checks('interstitialPlaces', 'Interstitial: in screens se bahar aate waqt', PLACES.filter(([p]) => !NO_INTERSTITIAL.includes(p)))}
+      {checks('nativePlaces', 'Native ad: in jagah par banner ki jagah', PLACES.filter(([p]) => p !== 'game'))}
+      <p className="text-xs text-gray-500">Jis jagah "Ad band" hai wahan Native bhi nahi dikhega.</p>
 
       {used.includes('adtogether') && field('adtogetherAppId', 'AdTogether App ID', 'AdTogether dashboard > App IDs')}
 
