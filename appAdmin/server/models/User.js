@@ -42,7 +42,9 @@ const userSchema = new mongoose.Schema(
     activeDays: { type: Number, default: 0 },
     adFreeUntil: { type: Date, default: null },
     // Own squads that have played at least 1 match (unlocks game themes).
-    themeSquads: { type: [mongoose.Schema.Types.ObjectId], default: [], select: false },
+  rewardPoints: { type: Number, default: 0 },
+  bonusThemes: { type: Number, default: 0 },
+  themeSquads: { type: [mongoose.Schema.Types.ObjectId], default: [], select: false },
     favorites: [
       {
         type: mongoose.Schema.Types.ObjectId,
