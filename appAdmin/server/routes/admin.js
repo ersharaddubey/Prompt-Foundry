@@ -88,11 +88,11 @@ router.get('/ai-reports', async (_req, res) => {
 });
 
 router.put('/ad-config', wrap(async (req, res) => {
-  const provider = req.body.provider === 'appylar' ? 'appylar' : 'crossindie';
-  const appylarKey = String(req.body.appylarKey || '').trim().slice(0, 200);
-  if (provider === 'appylar' && !appylarKey) return res.status(400).json({ message: 'Appylar app key zaroori hai' });
-  await AdConfig.updateOne({ key: 'banner' }, { provider, appylarKey }, { upsert: true });
-  res.json({ provider, appylarKey });
+  const provider = req.body.provider === 'adtogether' ? 'adtogether' : 'crossindie';
+  const adtogetherAppId = String(req.body.adtogetherAppId || '').trim().slice(0, 200);
+  if (provider === 'adtogether' && !adtogetherAppId) return res.status(400).json({ message: 'AdTogether App ID zaroori hai' });
+  await AdConfig.updateOne({ key: 'banner' }, { provider, adtogetherAppId }, { upsert: true });
+  res.json({ provider, adtogetherAppId });
 }));
 
 export default router;
