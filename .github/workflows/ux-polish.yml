@@ -14,7 +14,7 @@ jobs:
         run: |
           git config user.name "ui-merge-bot"
           git config user.email "ui-merge@users.noreply.github.com"
-          git add business-game/client/src/App.jsx business-game/client/src/ui-extras.css
+          git add business-game/client/src/App.jsx business-game/client/src/style.css
           git diff --cached --quiet && echo nochange && exit 0
           git commit -m "ux-polish: auto toast, purchase notice fix, rent on dice, turn pulse"
           git push origin "HEAD:refs/heads/bot/${GITHUB_WORKFLOW// /-}-${GITHUB_RUN_ID}"

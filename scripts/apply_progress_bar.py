@@ -25,7 +25,7 @@ else:
 app.write_text(s)
 print("App", len(s))
 
-css_path = Path("business-game/client/src/ui-extras.css")
+css_path = Path("business-game/client/src/style.css")
 block = '''
 
 /* Match progress bar (center board) */
