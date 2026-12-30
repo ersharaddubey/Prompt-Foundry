@@ -1,11 +1,14 @@
 // App open aur interstitial. Kahan chalega, admin panel tay karta hai.
 import { useEffect, useRef } from 'react';
-import { AppState } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import { usePathname } from 'expo-router';
 import { AdEventType, AppOpenAd, InterstitialAd, TestIds } from 'react-native-google-mobile-ads';
 import { loadConfig, startAdMob } from '../components/AdBanner';
 import { AD_UNITS } from '../constants/adUnits';
 import { isAdFree } from './adFree';
+import api from '../api/client';
+import { useAuth } from '../context/AuthContext';
+import { watchForReward } from './rewardedAds';
 
 const MIN_GAP = 3 * 60 * 1000;      // do full-screen ads ke beech
 const MIN_AWAY = 30 * 1000;         // itni der bahar rahne par hi app open ad
@@ -57,7 +60,27 @@ async function show(kind) {
   await slot.ad.show();
 }
 
+// Interstitial ki jagah: pehle poochho, mana karne ka option zaroori hai. false = offer nahi kiya.
+async function offerReward(user, updateUser) {
+  const config = await allowed('interstitial');
+  if (!config?.rewardedInterstitial || !user?._id || Date.now() - lastShown < MIN_GAP) return false;
+  const { data } = await api.get('/rewards');
+  if ((data.used?.interstitial || 0) >= data.limits.interstitial) return false;
+  lastShown = Date.now();
+  Alert.alert('1 ghanta ad-free', 'Ek chhota ad dekho aur reward pao.', [
+    { text: 'Nahi', style: 'cancel' },
+    {
+      text: 'Ad dekho',
+      onPress: () => watchForReward('interstitial', user._id, 'rewardedInterstitial')
+        .then((d) => d && updateUser({ adFreeUntil: d.adFreeUntil }))
+        .catch((e) => Alert.alert('Reward', e.response?.data?.message || e.message)),
+    },
+  ]);
+  return true;
+}
+
 export function useFullScreenAds() {
+  const { user, updateUser } = useAuth();
   const path = usePathname();
   const current = useRef(path);
   const closed = useRef(0);
@@ -71,7 +94,8 @@ export function useFullScreenAds() {
     loadConfig().then((config) => {
       if (!config.interstitialPlaces?.includes(left)) return;
       closed.current += 1;
-      if (closed.current % EVERY === 0) show('interstitial').catch(() => {});
+      if (closed.current % EVERY !== 0) return;
+      offerReward(user, updateUser).catch(() => false).then((offered) => offered || show('interstitial').catch(() => {}));
     });
   }, [path]);
 

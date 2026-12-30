@@ -2,34 +2,17 @@ import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AdEventType, RewardedAd, RewardedAdEventType, TestIds } from 'react-native-google-mobile-ads';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { loadConfig, startAdMob } from '../components/AdBanner';
-import { AD_UNITS } from '../constants/adUnits';
 import { COLORS } from '../constants/config';
 import { adFreeMsLeft } from '../utils/adFree';
+import { watchForReward } from '../utils/rewardedAds';
 
 const REWARDS = [
   ['adfree', '1 ghanta ad-free', 'Banner aur full-screen ads band'],
   ['freeze', '1 Streak Freeze', 'Ek din miss ho to streak bache'],
   ['bonus', 'Daily bonus + 1 ghanta', 'Blue Tick daily bonus ke baad'],
 ];
-
-// true = user ne ad poora dekha.
-async function watchAd() {
-  const config = await loadConfig();
-  if (!(await startAdMob())) throw new Error('Ad abhi available nahi hai');
-  const ad = RewardedAd.createForAdRequest(__DEV__ || config.admobTest !== false ? TestIds.REWARDED : AD_UNITS.rewarded);
-  return new Promise((resolve, reject) => {
-    let earned = false;
-    ad.addAdEventListener(RewardedAdEventType.LOADED, () => ad.show().catch(reject));
-    ad.addAdEventListener(RewardedAdEventType.EARNED_REWARD, () => { earned = true; });
-    ad.addAdEventListener(AdEventType.CLOSED, () => resolve(earned));
-    ad.addAdEventListener(AdEventType.ERROR, () => reject(new Error('Ad load nahi hua, thodi der baad try karo')));
-    ad.load();
-  });
-}
 
 export default function RewardsScreen() {
   const router = useRouter();
@@ -48,8 +31,9 @@ export default function RewardsScreen() {
     setBusy(type);
     setMessage('');
     try {
-      if (await watchAd()) {
-        apply((await api.post('/rewards/claim', { type })).data);
+      const result = await watchForReward(type, user._id);
+      if (result) {
+        apply(result);
         setMessage('Reward mil gaya!');
       } else setMessage('Poora ad dekhne par hi reward milega');
     } catch (e) { fail(e); }
