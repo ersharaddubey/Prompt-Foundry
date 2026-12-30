@@ -12,6 +12,7 @@ import { hydrateCache } from '../src/utils/cache';
 import { prefetchAll } from '../src/utils/prefetch';
 import { useReconnect } from '../src/utils/network';
 import { COLORS } from '../src/constants/config';
+import { useFullScreenAds } from '../src/utils/fullScreenAds';
 import { registerForPush, routeForNotification } from '../src/utils/pushNotifications';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -70,6 +71,12 @@ function AppGate({ children }) {
   return ready ? children : null;
 }
 
+// Login/cache ready hone ke baad hi full-screen ads.
+function FullScreenAds() {
+  useFullScreenAds();
+  return null;
+}
+
 function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -78,6 +85,7 @@ function RootLayout() {
           <AppGate>
           <View style={{ flex: 1, backgroundColor: COLORS.bg }}>
           <StatusBar style="light" />
+          <FullScreenAds />
           <Stack
             screenOptions={{
               headerShown: false,
