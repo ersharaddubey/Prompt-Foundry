@@ -9,7 +9,7 @@ export async function watchForReward(type, userId, format = 'rewarded') {
   if (!(await startAdMob())) throw new Error('No ad is available right now');
   const [Ad, testId] = format === 'rewarded' ? [RewardedAd, TestIds.REWARDED] : [RewardedInterstitialAd, TestIds.REWARDED_INTERSTITIAL];
   const before = (await api.get('/rewards')).data.used?.[type] || 0;
-  const ad = Ad.createForAdRequest(__DEV__ || config.admobTest !== false ? testId : AD_UNITS[format], {
+  const ad = Ad.createForAdRequest(__DEV__ ? testId : AD_UNITS[format], {
     serverSideVerificationOptions: { userId: String(userId), customData: type },
   });
   const earned = await new Promise((resolve, reject) => {

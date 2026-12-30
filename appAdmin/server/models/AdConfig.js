@@ -9,7 +9,6 @@ export default mongoose.model('AdConfig', new mongoose.Schema({
   adtogetherAppId: { type: String, default: 'at_4d3270d4c968442cbdae1bf3c0c9172e' },
   admobBannerId: { type: String, default: '' },
   admobGameBannerId: { type: String, default: '' },
-  admobTest: { type: Boolean, default: true },
   rewardedInterstitial: { type: Boolean, default: false },
   rewardSsv: { type: Boolean, default: false },
   appOpen: { type: Boolean, default: false },

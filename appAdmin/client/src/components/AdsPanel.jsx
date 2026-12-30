@@ -17,7 +17,7 @@ const input = 'mt-1 w-full rounded-lg border border-dark-700 bg-transparent px-3
 const select = 'rounded-lg border border-dark-700 bg-dark-800 px-3 py-1.5 text-white';
 
 export default function AdsPanel() {
-  const [form, setForm] = useState({ provider: 'crossindie', placements: {}, adtogetherAppId: '', admobBannerId: '', admobGameBannerId: '', admobTest: true, appOpen: false, rewardedInterstitial: false, rewardSsv: false, interstitialPlaces: [], nativePlaces: [] });
+  const [form, setForm] = useState({ provider: 'crossindie', placements: {}, adtogetherAppId: '', admobBannerId: '', admobGameBannerId: '', appOpen: false, rewardedInterstitial: false, rewardSsv: false, interstitialPlaces: [], nativePlaces: [] });
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -112,7 +112,7 @@ export default function AdsPanel() {
       </label>
       <label className="flex items-center gap-3 text-gray-300">
         <input type="checkbox" checked={form.rewardSsv} onChange={(e) => set('rewardSsv', e.target.checked)} />
-        Rewards require Google verification (only after adding the callback URL in AdMob; test ads give no reward)
+        Rewards require Google verification (only after adding the callback URL in AdMob)
       </label>
       {checks('nativePlaces', 'Native ad: in jagah par banner ki jagah', PLACES.filter(([p]) => p !== 'game'))}
       <p className="text-xs text-gray-500">Jis jagah "Ad off" is set, Native ads won’t show either.</p>
@@ -123,10 +123,6 @@ export default function AdsPanel() {
         <div className="space-y-3 border-t border-dark-700 pt-3">
           {field('admobBannerId', 'AdMob Banner ad unit ID', 'ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXXXX')}
           {field('admobGameBannerId', 'Separate ID for the game (optional)', 'leave empty to use the one above')}
-          <label className="flex items-center gap-3 text-gray-300">
-            <input type="checkbox" checked={form.admobTest} onChange={(e) => set('admobTest', e.target.checked)} />
-            Test ads (no earnings; turn off after release)
-          </label>
         </div>
       )}
 
