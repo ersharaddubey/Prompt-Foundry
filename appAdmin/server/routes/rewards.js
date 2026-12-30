@@ -4,9 +4,11 @@ import User from '../models/User.js';
 import DoorTeam from '../models/DoorTeam.js';
 import DoorProgress from '../models/DoorProgress.js';
 import { protect } from '../middleware/auth.js';
+import { rateLimit } from '../middleware/rateLimit.js';
 import { addAdFreeHours } from '../lib/referral.js';
 
 const router = express.Router();
+const limiter = (name, max) => rateLimit({ name, max, windowMs: 60 * 60 * 1000, key: (req) => String(req.user?._id) });
 const LIMITS = { adfree: 3, freeze: 1, bonus: 1 };
 // IST ka din.
 const today = () => new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
@@ -28,7 +30,7 @@ const status = async (uid) => {
   return { limits: LIMITS, used, bonusTaken: bonus, adFreeUntil: user?.adFreeUntil || null };
 };
 
-router.get('/', protect, async (req, res) => {
+router.get('/', protect, limiter('rewards-read', 120), async (req, res) => {
   try {
     res.json(await status(req.user._id));
   } catch (_) {
@@ -36,7 +38,7 @@ router.get('/', protect, async (req, res) => {
   }
 });
 
-router.post('/claim', protect, async (req, res) => {
+router.post('/claim', protect, limiter('rewards-claim', 20), async (req, res) => {
   try {
     const uid = req.user._id;
     const type = String(req.body?.type || '');
