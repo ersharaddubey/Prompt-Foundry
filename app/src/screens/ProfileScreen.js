@@ -388,12 +388,18 @@ export default function ProfileScreen() {
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/rewards')}>
+          <Ionicons name="gift-outline" size={22} color={COLORS.primary} />
+          <Text style={styles.menuText}>Rewards</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </TouchableOpacity>
+
         <TouchableOpacity
           style={styles.menuItem}
           onPress={() => setCreditsOpen(true)}
         >
           <Ionicons name="diamond-outline" size={22} color={COLORS.primary} />
-          <Text style={styles.menuText}>Credits & Usage</Text>
+          <Text style={styles.menuText}>Refer & Ad-free</Text>
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </TouchableOpacity>
 
@@ -482,7 +488,7 @@ export default function ProfileScreen() {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalCard, { maxHeight: '85%', paddingBottom: Math.max(insets.bottom, 16) }]}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Credits & Usage</Text>
+              <Text style={styles.modalTitle}>Refer & Ad-free</Text>
               <TouchableOpacity onPress={() => setCreditsOpen(false)}>
                 <Ionicons name="close" size={24} color={COLORS.muted} />
               </TouchableOpacity>
@@ -499,7 +505,7 @@ export default function ProfileScreen() {
                 'Send your link to a friend.',
                 'Your friend taps the link and downloads the app.',
                 'They create the first account on that install with a new email.',
-                'You get 24 credits = 24 ad-free hours, starting right away.',
+                'You get 24 ad-free hours, starting right away.',
                 'If you have time left, the new 24 hours are added to it.',
                 'Logging out and creating another account does not earn a reward.',
                 'Referrals currently work on Android only.',
