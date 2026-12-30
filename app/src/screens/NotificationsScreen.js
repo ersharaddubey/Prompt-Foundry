@@ -80,7 +80,7 @@ export default function NotificationsScreen() {
         <ActivityIndicator color={COLORS.primary} style={{ marginTop: 40 }} />
       ) : (
         <FlatList
-          ListFooterComponent={<AdSlot />}
+          ListFooterComponent={<AdSlot placement="notifications" />}
           data={items}
           keyExtractor={(n) => String(n._id)}
           contentContainerStyle={{ paddingBottom: bottomPad, flexGrow: 1 }}

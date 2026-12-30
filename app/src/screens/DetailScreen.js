@@ -213,7 +213,7 @@ export default function DetailScreen() {
             </>
           )}
         </View>
-        <AdSlot />
+        <AdSlot placement="detail" />
       </ScrollView>
     </View>
   );

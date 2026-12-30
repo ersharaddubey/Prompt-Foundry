@@ -417,6 +417,7 @@ export default function HomeScreen() {
               <ActivityIndicator color={COLORS.primary} style={{ marginVertical: 16 }} />
             ) : null}
             <AdBanner
+              placement="home"
               appId="c7097c9d-160e-4926-9988-25e9e9338733"
               apiBase="https://api.crossindie.com"
               category="mobile_app"

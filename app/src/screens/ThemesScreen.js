@@ -50,7 +50,7 @@ export default function ThemesScreen() {
           </TouchableOpacity>
         );
       })}
-      <AdSlot />
+      <AdSlot placement="themes" />
     </ScrollView>
   );
 }

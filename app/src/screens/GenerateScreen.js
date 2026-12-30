@@ -459,7 +459,7 @@ export default function GenerateScreen() {
         </Modal>
 
         <View style={{ alignItems: 'center', marginTop: 20, marginBottom: 12 }}>
-          <AdBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" visible />
+          <AdBanner placement="generate" appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" visible />
         </View>
       </ScrollView>
     </View>

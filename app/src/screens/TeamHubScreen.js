@@ -269,7 +269,7 @@ export default function TeamHubScreen() {
                 <Text style={styles.brandAbove}>{SQUAD_BRAND}</Text>
                 <Text style={styles.brandSub}>League table · max 4 members</Text>
                 <View style={styles.tableAd}>
-                  <AdBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" closeable={false} visible refreshSeconds={45} />
+                  <AdBanner placement="team" appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" closeable={false} visible refreshSeconds={45} />
                 </View>
                 <View style={styles.heroTop}>
                   <View style={styles.heroBadge}>
@@ -503,7 +503,7 @@ export default function TeamHubScreen() {
               : 'Group start se pehle ek ad.'}
           </Text>
           <View style={styles.adGateBanner}>
-            <AdBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" closeable={false} visible />
+            <AdBanner placement="team" appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" closeable={false} visible />
           </View>
           <TouchableOpacity style={styles.primaryBtn} onPress={finishStartAd} activeOpacity={0.9}>
             <Text style={styles.primaryText}>Ad dekha · Start Business Game</Text>

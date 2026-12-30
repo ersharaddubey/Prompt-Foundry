@@ -309,7 +309,7 @@ export default function CommunityScreen() {
   const header = (
     <View>
       <View style={{ alignItems: 'center', paddingVertical: 6 }}>
-        <AdBanner appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" visible />
+        <AdBanner placement="community" appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" visible />
       </View>
 
       {mode === 'feed' && !!creatorFilter && (

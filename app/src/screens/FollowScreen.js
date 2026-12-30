@@ -270,7 +270,7 @@ export default function FollowScreen() {
         onEndReached={() => { if (tab === 'find' && query.length < 3 && all.page && all.hasMore) loadUsers(all.page + 1); }}
         ListHeaderComponent={header}
         ListEmptyComponent={<Text style={s.empty}>{shownEmpty}</Text>}
-        ListFooterComponent={<>{footer}<AdSlot /></>}
+        ListFooterComponent={<>{footer}<AdSlot placement="follow" /></>}
       />
     </View>
   );
