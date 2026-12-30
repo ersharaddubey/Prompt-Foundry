@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -21,6 +21,21 @@ const ITEMS = [
   ['adfree', '1 hour ad-free', 'Turns off banner and full-screen ads', 'eye-off', null],
 ];
 
+// Display-only card number, always the same for one account. Not a payment card.
+function cardDigits(id) {
+  let seed = 7;
+  let digits = '9';
+  const source = String(id || '0');
+  for (let i = 0; digits.length < 16; i++) {
+    seed = (seed * 31 + source.charCodeAt(i % source.length) + i) % 1000003;
+    digits += seed % 10;
+  }
+  // Mix in the whole id so two accounts rarely share the last digits
+  let tail = 0;
+  for (const c of source) tail = (tail * 33 + c.charCodeAt(0)) % 10000;
+  return digits.slice(0, 12) + String(tail).padStart(4, '0');
+}
+
 export default function RewardsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -30,6 +45,7 @@ export default function RewardsScreen() {
   const [message, setMessage] = useState('');
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState(null);
+  const [showNumber, setShowNumber] = useState(false);
   const pop = useRef(new Animated.Value(1)).current;
 
   const apply = (d) => { setData(d); updateUser({ adFreeUntil: d.adFreeUntil }); };
@@ -70,7 +86,13 @@ export default function RewardsScreen() {
   const canWatch = !!data && used < limit && !busy;
   const bonusReady = data?.bonusTaken && !data?.used?.bonus;
   const close = () => { setOpen(false); setDone(null); setMessage(''); };
-  const last4 = String(user?._id || '0000').slice(-4).toUpperCase();
+  const digits = cardDigits(user?._id);
+  const number = (showNumber ? digits : '•'.repeat(12) + digits.slice(-4)).match(/.{4}/g).join('  ');
+  // A MongoDB id starts with its creation time in seconds
+  const created = new Date(parseInt(String(user?._id || '').slice(0, 8), 16) * 1000);
+  const since = Number.isNaN(created.getTime())
+    ? '--/--'
+    : `${String(created.getMonth() + 1).padStart(2, '0')}/${String(created.getFullYear()).slice(-2)}`;
   const holder = (user?.username || user?.name || 'Player').toUpperCase();
 
   return (
@@ -141,12 +163,27 @@ export default function RewardsScreen() {
                 </View>
               </View>
 
-              <Text style={s.number}>••••  ••••  ••••  {last4}</Text>
+              <View style={s.row}>
+                <Text style={s.number} numberOfLines={1} adjustsFontSizeToFit>{number}</Text>
+                <Pressable
+                  onPress={() => setShowNumber((v) => !v)}
+                  hitSlop={10}
+                  style={s.contactless}
+                  accessibilityRole="button"
+                  accessibilityLabel={showNumber ? 'Hide card number' : 'Show card number'}
+                >
+                  <Ionicons name={showNumber ? 'eye-off-outline' : 'eye-outline'} size={18} color={GOLD_SOFT} />
+                </Pressable>
+              </View>
 
               <View style={s.row}>
                 <View style={{ flex: 1 }}>
                   <Text style={s.fieldLabel}>CARD HOLDER</Text>
                   <Text style={s.holder} numberOfLines={1}>{holder}</Text>
+                </View>
+                <View>
+                  <Text style={s.fieldLabel}>MEMBER SINCE</Text>
+                  <Text style={s.holder}>{since}</Text>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
                   <Text style={s.fieldLabel}>TIER</Text>
@@ -383,7 +420,17 @@ const s = StyleSheet.create({
   chipLabel: { color: 'rgba(245,230,200,0.55)', fontSize: 10, fontWeight: '700', letterSpacing: 1.5 },
   points: { color: GOLD_SOFT, fontSize: 36, fontWeight: '900', letterSpacing: -1 },
   pts: { fontSize: 12, letterSpacing: 2, fontWeight: '700', color: GOLD },
-  number: { color: 'rgba(255,255,255,0.88)', fontSize: 17, letterSpacing: 3, fontWeight: '600', marginVertical: 4 },
+  number: {
+    flex: 1,
+    color: '#F4F1E8',
+    fontSize: 19,
+    letterSpacing: 1.5,
+    fontWeight: '700',
+    fontFamily: Platform.select({ ios: 'Courier', default: 'monospace' }),
+    textShadowColor: 'rgba(0,0,0,0.7)',
+    textShadowOffset: { width: 1, height: 1.5 },
+    textShadowRadius: 1,
+  },
   fieldLabel: { color: 'rgba(245,230,200,0.45)', fontSize: 9, fontWeight: '700', letterSpacing: 1.2, marginBottom: 2 },
   holder: { color: '#fff', fontWeight: '700', fontSize: 14, letterSpacing: 0.8 },
   tier: { color: GOLD, fontSize: 13, fontWeight: '800', letterSpacing: 1.5 },
