@@ -6,11 +6,7 @@ import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { adFreeMsLeft } from '../utils/adFree';
 
-// Naye Appylar SDK (com.appylar:appylar-sdk) ka native banner abhi juda nahi hai.
-// Judne par yahan component dena hai; tab tak CrossIndie hi chalega.
-const AppylarBanner = null;
-
-const FALLBACK = { provider: 'crossindie', appylarKey: '' };
+const FALLBACK = { provider: 'crossindie' };
 let cache = null;
 let cachedAt = 0;
 
@@ -50,9 +46,6 @@ export default function AdBanner(props) {
   }, [props.visible]);
 
   if (left) return null;
-  if (config.provider === 'appylar' && config.appylarKey && AppylarBanner) {
-    return <AppylarBanner appKey={config.appylarKey} visible={props.visible} />;
-  }
   // Patla 'mobile' slot (320x50) AdTogether ke card me fit nahi hota, wahan CrossIndie hi.
   if (config.provider === 'adtogether' && config.adtogetherAppId && props.format !== 'mobile' && !noAd) {
     if (props.visible === false) return null;
