@@ -1,9 +1,4 @@
 {
-  "react-native-google-mobile-ads": {
-    "android_app_id": "ca-app-pub-5742548275511042~5823852794",
-    "ios_app_id": "ca-app-pub-3940256099942544~1458002511",
-    "delay_app_measurement_init": true
-  },
   "expo": {
     "name": "Prompt Foundry",
     "slug": "prompt-foundry",
@@ -72,7 +67,15 @@
       "expo-web-browser",
       "expo-screen-orientation",
       "@stream-io/video-react-native-sdk",
-      "@config-plugins/react-native-webrtc"
+      "@config-plugins/react-native-webrtc",
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-5742548275511042~5823852794",
+          "iosAppId": "ca-app-pub-3940256099942544~1458002511",
+          "delayAppMeasurementInit": true
+        }
+      ]
     ],
     "extra": {
       "router": {
