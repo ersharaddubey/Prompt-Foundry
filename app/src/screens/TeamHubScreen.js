@@ -140,7 +140,7 @@ export default function TeamHubScreen() {
   const joinFromList = (g) => {
     if (!rulesRead) {
       setShowNew(true);
-      Alert.alert('Squad rules', 'Pehle rules padho, phir Join dabao.');
+      Alert.alert('Squad rules', 'Read the rules first, then tap Join.');
       return;
     }
     run(() => requestJoinTeamById(g.id), 'Join request sent');
@@ -211,7 +211,7 @@ export default function TeamHubScreen() {
         <Text style={styles.sectionTitle}>Squads you can join</Text>
         <Text style={styles.sectionCount}>{openSquads.length}</Text>
       </View>
-      {openSquads.length === 0 && <Text style={styles.hint}>Abhi join karne ke liye koi squad nahi hai.</Text>}
+      {openSquads.length === 0 && <Text style={styles.hint}>There are no squads to join right now.</Text>}
       {openSquads.map((g) => (
         <View key={g.id} style={styles.squadRow}>
           <View style={styles.squadBadge}>
@@ -309,10 +309,10 @@ export default function TeamHubScreen() {
                   </View>
                 )}
                 {softWarning ? (
-                  <Text style={styles.warnHint}>⚠️ Miss soft warning — agli hard miss pe freeze / penalty. Group start pe ad dekhna hoga.</Text>
+                  <Text style={styles.warnHint}>⚠️ Soft miss warning — the next hard miss means a freeze or penalty. You’ll need to watch an ad when starting from the group.</Text>
                 ) : null}
                 {freezes > 0 ? (
-                  <Text style={styles.hint}>🛡️ {freezes} freeze ready — Play pe pehle ad, phir Business Game.</Text>
+                  <Text style={styles.hint}>🛡️ {freezes} freeze ready — tap Play to watch an ad, then Business Game.</Text>
                 ) : (
                   <Text style={styles.hint}>Shared progress · rewards go to everyone · leave = you restart at 0</Text>
                 )}
@@ -359,9 +359,9 @@ export default function TeamHubScreen() {
                     {rulesCard}
                     <TouchableOpacity style={styles.primaryBtn} onPress={acceptRules} activeOpacity={0.9}>
                       <Ionicons name="checkmark-circle-outline" size={18} color={COLORS.onPrimary} />
-                      <Text style={styles.primaryText}>Maine rules padh liye · I&apos;ve read the rules</Text>
+                      <Text style={styles.primaryText}>I&apos;ve read the rules</Text>
                     </TouchableOpacity>
-                    <Text style={styles.hint}>Rules padhne ke baad Create Squad aur Join Squad ka option khulega.</Text>
+                    <Text style={styles.hint}>Create Squad and Join Squad unlock after you read the rules.</Text>
                   </>
                 ) : (
                   <>
@@ -376,7 +376,7 @@ export default function TeamHubScreen() {
                           <Ionicons name="add" size={28} color={COLORS.onPrimary} />
                         </View>
                         <Text style={styles.createTitle}>Create Squad</Text>
-                        <Text style={styles.createSub}>Group create = Business Game team rules apply. Naam khud rakho ya random Gen-Z naam lo.</Text>
+                        <Text style={styles.createSub}>Group create = Business Game team rules apply. Choose your own name or take a random Gen-Z one.</Text>
                         <TextInput style={styles.input} value={squadName} onChangeText={setSquadName} placeholder="Squad name" placeholderTextColor={COLORS.muted} />
                         <TouchableOpacity style={styles.refreshNameBtn} onPress={() => setSquadName(randomSquadName())}>
                           <Ionicons name="shuffle" size={16} color={COLORS.primary} />
@@ -391,7 +391,7 @@ export default function TeamHubScreen() {
                           <Ionicons name="enter-outline" size={26} color={COLORS.primary} />
                         </View>
                         <Text style={styles.createTitle}>Join Squad</Text>
-                        <Text style={styles.createSub}>Friend ka code enter karo.</Text>
+                        <Text style={styles.createSub}>Enter your friend’s code.</Text>
                         <TextInput style={styles.input} value={code} onChangeText={setCode} autoCapitalize="characters" placeholder="CODE" placeholderTextColor={COLORS.muted} />
                         <TouchableOpacity style={styles.primaryBtn} disabled={busy || !code.trim()} onPress={() => run(() => requestJoinTeam(code.trim()), 'Join request sent')}>
                           <Text style={styles.primaryText}>Request join</Text>
@@ -499,8 +499,8 @@ export default function TeamHubScreen() {
           <Text style={styles.adGateTitle}>Group start · Ad required</Text>
           <Text style={styles.adGateSub}>
             {freezes > 0 || softWarning
-              ? 'Freeze / miss rule active. Ad dekhne ke baad Business Game start hoga.'
-              : 'Group start se pehle ek ad.'}
+              ? 'Freeze / miss rule active. Business Game will start after you watch an ad.'
+              : 'One ad before starting from the group.'}
           </Text>
           <View style={styles.adGateBanner}>
             <AdBanner placement="team" appId="c7097c9d-160e-4926-9988-25e9e9338733" apiBase="https://api.crossindie.com" category="mobile_app" format="card" closeable={false} visible />

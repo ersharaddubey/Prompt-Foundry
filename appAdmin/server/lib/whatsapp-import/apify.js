@@ -10,7 +10,7 @@ export function normalizeChannelUrl(input) {
 
 export async function fetchChannelPosts({ channelUrl, maxPosts = 200, postedAfter }) {
   const token = process.env.APIFY_TOKEN;
-  if (!token) throw new Error('APIFY_TOKEN set nahi hai');
+  if (!token) throw new Error('APIFY_TOKEN is not set');
 
   const res = await fetch(
     `https://api.apify.com/v2/acts/${ACTOR}/run-sync-get-dataset-items?format=json&clean=true`,

@@ -11,7 +11,7 @@ export function getImageKit() {
   if (imagekit) return imagekit;
   const { IMAGEKIT_PUBLIC_KEY: publicKey, IMAGEKIT_PRIVATE_KEY: privateKey, IMAGEKIT_URL_ENDPOINT: urlEndpoint } = process.env;
   if (!publicKey || !privateKey || !urlEndpoint) {
-    throw new Error('ImageKit set nahi hai (IMAGEKIT_PUBLIC_KEY / IMAGEKIT_PRIVATE_KEY / IMAGEKIT_URL_ENDPOINT)');
+    throw new Error('ImageKit is not set up (IMAGEKIT_PUBLIC_KEY / IMAGEKIT_PRIVATE_KEY / IMAGEKIT_URL_ENDPOINT)');
   }
   imagekit = new ImageKit({ publicKey, privateKey, urlEndpoint });
   return imagekit;
@@ -36,7 +36,7 @@ async function copyImage(rec) {
   const res = await fetch(rec._media.url);
   if (!res.ok) throw new Error(`image download ${res.status}`);
   const buf = Buffer.from(await res.arrayBuffer());
-  if (buf.length > MAX_IMAGE_BYTES) throw new Error('image 10MB se badi hai');
+  if (buf.length > MAX_IMAGE_BYTES) throw new Error('image is larger than 10MB');
   const mime = (res.headers.get('content-type') || rec._media.mimeType || 'image/jpeg').split(';')[0];
   const ext = EXT[mime] || 'jpg';
   const folder = `/whatsapp-prompts/${rec.sourceChannelId.replace(/[^A-Za-z0-9]/g, '_')}`;

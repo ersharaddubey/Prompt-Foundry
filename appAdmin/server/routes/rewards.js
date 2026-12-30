@@ -102,12 +102,12 @@ router.post('/claim', protect, limiter('rewards-claim', 20), async (req, res) =>
     const uid = req.user._id;
     const type = String(req.body?.type || '');
     if (!Object.hasOwn(LIMITS, type)) return res.status(400).json({ message: 'Unknown reward' });
-    if (type === 'bonus' && !(await bonusTaken(uid))) return res.status(400).json({ message: 'Pehle Blue Tick ka daily bonus claim karo' });
+    if (type === 'bonus' && !(await bonusTaken(uid))) return res.status(400).json({ message: 'Claim the Blue Tick daily bonus first' });
 
     if ((await AdConfig.findOne({ key: 'banner' }).select('rewardSsv').lean())?.rewardSsv) {
       return res.status(403).json({ message: 'Reward Google verification se aayega' });
     }
-    if (!(await grant(uid, type))) return res.status(429).json({ message: 'Aaj ki limit poori ho gayi' });
+    if (!(await grant(uid, type))) return res.status(429).json({ message: 'You’ve reached today’s limit' });
     res.json(await status(uid));
   } catch (_) {
     res.status(500).json({ message: 'Something went wrong. Please try again.' });
