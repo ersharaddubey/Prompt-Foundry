@@ -55,7 +55,7 @@ app.write_text(s)
 print("App", len(s))
 assert "start-progress" in s
 
-css_path = Path("business-game/client/src/ui-extras.css")
+css_path = Path("business-game/client/src/style.css")
 block = """
 
 /* Server / matchmaking start progress */

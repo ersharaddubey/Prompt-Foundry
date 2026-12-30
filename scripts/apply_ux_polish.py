@@ -70,8 +70,8 @@ else:
 app.write_text(s)
 print("App OK", len(s))
 
-# 5) CSS polish in ui-extras.css
-css_path = Path("business-game/client/src/ui-extras.css")
+# 5) CSS polish in style.css
+css_path = Path("business-game/client/src/style.css")
 extra = '''
 
 /* UX polish: turn attention, debt urgency, toast */
@@ -107,9 +107,9 @@ if css_path.exists():
     cur = css_path.read_text()
     if "ux-turn-pulse" not in cur:
         css_path.write_text(cur.rstrip() + "\n" + extra)
-        print("ui-extras css ok")
+        print("style css ok")
     else:
-        print("ui-extras already polished")
+        print("style already polished")
 else:
     css_path.write_text(extra.lstrip())
-    print("ui-extras created")
+    print("style created")
