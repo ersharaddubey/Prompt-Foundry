@@ -9,6 +9,7 @@ import CommunityPost from '../models/CommunityPost.js';
 import Category from '../models/Category.js';
 import Setting from '../models/Setting.js';
 import AdConfig from '../models/AdConfig.js';
+import { AD_PROVIDERS, ADMOB_UNIT_ID, cleanPlacements } from '../lib/adPlacements.js';
 import { adminGuard, isAdminUser } from '../middleware/adminOnly.js';
 import { deleteAccountData } from '../lib/deleteAccount.js';
 import { removeFile } from '../lib/media.js';
@@ -88,11 +89,22 @@ router.get('/ai-reports', async (_req, res) => {
 });
 
 router.put('/ad-config', wrap(async (req, res) => {
-  const provider = req.body.provider === 'adtogether' ? 'adtogether' : 'crossindie';
-  const adtogetherAppId = String(req.body.adtogetherAppId || '').trim().slice(0, 200);
-  if (provider === 'adtogether' && !adtogetherAppId) return res.status(400).json({ message: 'AdTogether App ID zaroori hai' });
-  await AdConfig.updateOne({ key: 'banner' }, { provider, adtogetherAppId }, { upsert: true });
-  res.json({ provider, adtogetherAppId });
+  const body = req.body || {};
+  const provider = AD_PROVIDERS.includes(body.provider) ? body.provider : 'crossindie';
+  const placements = cleanPlacements(body.placements);
+  const adtogetherAppId = String(body.adtogetherAppId || '').trim().slice(0, 200);
+  const admobBannerId = String(body.admobBannerId || '').trim();
+  const admobGameBannerId = String(body.admobGameBannerId || '').trim();
+  const admobTest = body.admobTest !== false;
+  const used = [provider, ...Object.values(placements)];
+  if (used.includes('adtogether') && !adtogetherAppId) return res.status(400).json({ message: 'AdTogether App ID zaroori hai' });
+  if ([admobBannerId, admobGameBannerId].some((id) => id && !ADMOB_UNIT_ID.test(id))) {
+    return res.status(400).json({ message: 'AdMob banner ID ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXXXX jaisa hota hai (App ID ~ wala yahan nahi)' });
+  }
+  if (used.includes('admob') && !admobTest && !admobBannerId) return res.status(400).json({ message: 'Test mode band hai to AdMob banner ID zaroori hai' });
+  const update = { provider, placements, adtogetherAppId, admobBannerId, admobGameBannerId, admobTest };
+  await AdConfig.updateOne({ key: 'banner' }, update, { upsert: true });
+  res.json(update);
 }));
 
 export default router;

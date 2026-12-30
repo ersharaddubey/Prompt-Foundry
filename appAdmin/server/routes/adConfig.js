@@ -1,13 +1,21 @@
 import express from 'express';
 import AdConfig from '../models/AdConfig.js';
+import { AD_PROVIDERS, cleanPlacements } from '../lib/adPlacements.js';
 
 const router = express.Router();
 
-// Public: app isse padhta hai. App ID app ke andar jaati hi hai, isliye secret nahi hai.
+// Public: app isse padhta hai. Ye ID app ke andar jaati hi hain, isliye secret nahi hain.
 router.get('/', async (_req, res) => {
   try {
     const c = await AdConfig.findOne({ key: 'banner' }).lean();
-    res.json({ provider: c?.provider === 'adtogether' ? 'adtogether' : 'crossindie', adtogetherAppId: c?.adtogetherAppId || AdConfig.schema.path('adtogetherAppId').defaultValue });
+    res.json({
+      provider: AD_PROVIDERS.includes(c?.provider) ? c.provider : 'crossindie',
+      placements: cleanPlacements(c?.placements),
+      adtogetherAppId: c?.adtogetherAppId || AdConfig.schema.path('adtogetherAppId').defaultValue,
+      admobBannerId: c?.admobBannerId || '',
+      admobGameBannerId: c?.admobGameBannerId || '',
+      admobTest: c?.admobTest !== false,
+    });
   } catch (e) {
     res.status(500).json({ message: e.message });
   }

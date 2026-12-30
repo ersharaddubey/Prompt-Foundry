@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { AdTogether, AdTogetherBanner } from '@adtogether/react-native-sdk';
 import { CrossIndieBanner } from '@crossindie/react-native';
+import mobileAds, { AdsConsent, BannerAd, BannerAdSize, TestIds } from 'react-native-google-mobile-ads';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { adFreeMsLeft } from '../utils/adFree';
@@ -9,6 +10,22 @@ import { adFreeMsLeft } from '../utils/adFree';
 const FALLBACK = { provider: 'crossindie' };
 let cache = null;
 let cachedAt = 0;
+let admobStart = null;
+
+// Pehle consent (jahan law maangta hai), phir SDK start. true = ad maang sakte hain.
+function startAdMob() {
+  if (!admobStart) {
+    admobStart = (async () => {
+      // Consent form fail ho to bhi pichhli baar ka consent chalega.
+      await AdsConsent.gatherConsent().catch(() => {});
+      const { canRequestAds } = await AdsConsent.getConsentInfo();
+      if (!canRequestAds) return false;
+      await mobileAds().initialize();
+      return true;
+    })().catch(() => { admobStart = null; return false; });
+  }
+  return admobStart;
+}
 
 // Admin ki setting, 5 minute cache. Error aaye to CrossIndie.
 function loadConfig() {
@@ -16,7 +33,8 @@ function loadConfig() {
     cachedAt = Date.now();
     cache = api.get('/ad-config').then((r) => {
       const c = r.data;
-      if (c.provider === 'adtogether' && c.adtogetherAppId) {
+      const used = [c.provider, ...Object.values(c.placements || {})];
+      if (used.includes('adtogether') && c.adtogetherAppId) {
         AdTogether.initialize({ appId: c.adtogetherAppId, bundleId: 'com.promptfoundry.app', allowSelfAds: false });
       }
       return c;
@@ -25,29 +43,49 @@ function loadConfig() {
   return cache;
 }
 
-export default function AdBanner(props) {
+// placement: admin panel wali jagah. admob={false}: jahan AdMob ka size fit nahi hota.
+export default function AdBanner({ placement = 'other', admob = true, ...props }) {
   const { user } = useAuth();
   const [, tick] = useState(0);
   const [config, setConfig] = useState(FALLBACK);
-  const [noAd, setNoAd] = useState(false);
-  // SDK is callback ko dependency maanta hai, isliye stable rakhna zaroori hai.
-  const onNoAd = useCallback(() => setNoAd(true), []);
+  const [admobReady, setAdmobReady] = useState(null);
+  const [failed, setFailed] = useState(null);
   const left = adFreeMsLeft(user);
-  // Bring the banner back when the ad-free time runs out.
+  const provider = config.placements?.[placement] || config.provider;
+
+  useEffect(() => { if (!left) return undefined; const t = setTimeout(() => tick((n) => n + 1), Math.min(left, 3600000) + 500); return () => clearTimeout(t); });
+  useEffect(() => { let alive = true; loadConfig().then((c) => alive && setConfig(c)); return () => { alive = false; }; }, [props.visible]);
   useEffect(() => {
-    if (!left) return undefined;
-    const t = setTimeout(() => tick((n) => n + 1), Math.min(left, 3600000) + 500);
-    return () => clearTimeout(t);
-  });
-  useEffect(() => {
+    if (provider !== 'admob' || !admob || left) return undefined;
     let alive = true;
-    loadConfig().then((c) => alive && setConfig(c));
+    startAdMob().then((ok) => alive && setAdmobReady(ok));
     return () => { alive = false; };
-  }, [props.visible]);
+  }, [provider, admob, !!left]);
+
+  // AdTogether SDK is callback ko dependency maanta hai, isliye stable rakhna zaroori hai.
+  const onNoAd = useCallback(() => setFailed(provider), [provider]);
 
   if (left) return null;
+
+  if (provider === 'admob' && admob && failed !== 'admob' && admobReady !== false) {
+    const own = (placement === 'game' && config.admobGameBannerId) || config.admobBannerId;
+    const unitId = __DEV__ || config.admobTest ? TestIds.BANNER : own;
+    if (unitId) {
+      if (props.visible === false || !admobReady) return null;
+      return (
+        <View style={{ alignItems: 'center' }}>
+          <BannerAd
+            unitId={unitId}
+            size={props.format === 'mobile' ? BannerAdSize.BANNER : BannerAdSize.MEDIUM_RECTANGLE}
+            onAdFailedToLoad={onNoAd}
+          />
+        </View>
+      );
+    }
+  }
+
   // Patla 'mobile' slot (320x50) AdTogether ke card me fit nahi hota, wahan CrossIndie hi.
-  if (config.provider === 'adtogether' && config.adtogetherAppId && props.format !== 'mobile' && !noAd) {
+  if (provider === 'adtogether' && config.adtogetherAppId && props.format !== 'mobile' && failed !== 'adtogether') {
     if (props.visible === false) return null;
     return (
       <View style={{ width: '100%', maxWidth: 320, alignSelf: 'center' }}>

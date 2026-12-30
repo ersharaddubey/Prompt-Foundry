@@ -31,7 +31,7 @@ import { recordMatchPlayed, claimDailyBonus, reportGroupActivity } from '../util
 import { getCached, setCached } from '../utils/cache';
 import { ScrollView } from 'react-native';
 
-const AD = { appId: 'c7097c9d-160e-4926-9988-25e9e9338733', apiBase: 'https://api.crossindie.com', category: 'mobile_app' };
+const AD = { appId: 'c7097c9d-160e-4926-9988-25e9e9338733', apiBase: 'https://api.crossindie.com', category: 'mobile_app', placement: 'game' };
 
 // The free server sleeps when idle, so the first requests can fail while it wakes up.
 async function fetchRetry(url, opts) {
@@ -391,7 +391,7 @@ export default function BusinessGameScreen() {
               </View>
               {['left', 'right'].map((side) => (
                 <View key={side} style={[styles.zoneAd, { [side]: 0 }, zone.menu && styles.hidden]}>
-                  <AdBanner {...AD} format="card" closeable={false} refreshSeconds={60} visible={focused && zone.open && !zone.menu} />
+                  <AdBanner {...AD} admob={false} format="card" closeable={false} refreshSeconds={60} visible={focused && zone.open && !zone.menu} />
                 </View>
               ))}
             </View>
