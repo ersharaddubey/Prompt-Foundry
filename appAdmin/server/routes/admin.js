@@ -1,5 +1,6 @@
 import AiReport from '../models/AiReport.js';
 import express from 'express';
+import expressRateLimit from 'express-rate-limit';
 import { gameRequest } from '../lib/gameSync.js';
 import User from '../models/User.js';
 import Story from '../models/Story.js';
@@ -90,7 +91,7 @@ router.get('/ai-reports', async (_req, res) => {
   }
 });
 
-router.put('/ad-config', wrap(async (req, res) => {
+router.put('/ad-config', expressRateLimit({ windowMs: 15 * 60 * 1000, limit: 100 }), wrap(async (req, res) => {
   const body = req.body || {};
   const provider = AD_PROVIDERS.includes(body.provider) ? body.provider : 'crossindie';
   const placements = cleanPlacements(body.placements);
