@@ -8,16 +8,26 @@ import { protect } from '../middleware/auth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 import AdConfig from '../models/AdConfig.js';
 import RewardTxn from '../models/RewardTxn.js';
+import { rewardSettings } from '../lib/rewardSettings.js';
 import { verifySsv } from '../lib/admobSsv.js';
 import { addAdFreeHours } from '../lib/referral.js';
 
 const router = express.Router();
+const loadRewards = async () => {
+  const s = rewardSettings(await AdConfig.findOne({ key: 'banner' }).lean());
+  return {
+    limits: { ...LIMITS, points: s.rewardLimitPoints, interstitial: s.rewardLimitInterstitial },
+    costs: { adfree: s.costAdfree, freeze: s.costFreeze, theme: s.costTheme },
+  };
+};
 // false = aaj ki limit poori.
 const grant = async (uid, type) => {
+  const max = (await loadRewards()).limits[type];
+  if (!(max > 0)) return false;
   // Limit poori ho to upsert duplicate key par fail hota hai.
   try {
     await RewardUse.findOneAndUpdate(
-      { user: uid, day: today(), type, count: { $lt: LIMITS[type] } },
+      { user: uid, day: today(), type, count: { $lt: max } },
       { $inc: { count: 1 } },
       { upsert: true },
     );
@@ -41,8 +51,7 @@ const addFreeze = async (uid) => {
   if (!team) await DoorProgress.updateOne({ user: uid }, { $inc: { freezeTokens: 1 } }, { upsert: true });
 };
 
-// Price of each reward in points. 1 watched ad = 1 point.
-const COSTS = { adfree: 1, freeze: 2, theme: 5 };
+// 1 watched ad = 1 point. Limits and prices come from the admin panel.
 
 // Rewarded aur rewarded interstitial ke unit numbers.
 const AD_UNITS = ['2527605618', '4948242051'];
@@ -96,8 +105,9 @@ const status = async (uid) => {
     bonusTaken(uid),
   ]);
   const used = Object.fromEntries(rows.map((r) => [r.type, r.count]));
-  return { limits: LIMITS, used, bonusTaken: bonus, adFreeUntil: user?.adFreeUntil || null,
-    points: user?.rewardPoints || 0, bonusThemes: user?.bonusThemes || 0, costs: COSTS };
+  const { limits, costs } = await loadRewards();
+  return { limits, used, bonusTaken: bonus, adFreeUntil: user?.adFreeUntil || null,
+    points: user?.rewardPoints || 0, bonusThemes: user?.bonusThemes || 0, costs };
 };
 
 router.get('/', protect, limiter('rewards-read', 300), async (req, res) => {
@@ -129,11 +139,12 @@ router.post('/redeem', protect, limiter('rewards-redeem', 30), async (req, res) 
   try {
     const uid = req.user._id;
     const item = String(req.body?.item || '');
-    if (!Object.hasOwn(COSTS, item)) return res.status(400).json({ message: 'Unknown reward' });
+    const { costs } = await loadRewards();
+    if (!Object.hasOwn(costs, item) || !(costs[item] > 0)) return res.status(400).json({ message: 'Unknown reward' });
     // The balance check and the deduction are one atomic update.
     const paid = await User.findOneAndUpdate(
-      { _id: uid, rewardPoints: { $gte: COSTS[item] } },
-      { $inc: { rewardPoints: -COSTS[item], ...(item === 'theme' && { bonusThemes: 1 }) } },
+      { _id: uid, rewardPoints: { $gte: costs[item] } },
+      { $inc: { rewardPoints: -costs[item], ...(item === 'theme' && { bonusThemes: 1 }) } },
     );
     if (!paid) return res.status(400).json({ message: 'Not enough points' });
     if (item === 'adfree') await addAdFreeHours(uid, 1);

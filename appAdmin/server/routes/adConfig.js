@@ -2,6 +2,8 @@ import express from 'express';
 import AdConfig from '../models/AdConfig.js';
 import { AD_PROVIDERS, INTERSTITIAL_PLACES, NATIVE_PLACES, cleanPlacements, pickPlaces } from '../lib/adPlacements.js';
 
+import { rewardSettings } from '../lib/rewardSettings.js';
+
 const router = express.Router();
 
 // Public: app isse padhta hai. Ye ID app ke andar jaati hi hain, isliye secret nahi hain.
@@ -16,6 +18,7 @@ router.get('/', async (_req, res) => {
       admobGameBannerId: c?.admobGameBannerId || '',
       // Purane app builds ye flag padhte hain: false = live ads.
       admobTest: false,
+      ...rewardSettings(c),
       appOpen: c?.appOpen === true,
       rewardedInterstitial: c?.rewardedInterstitial === true,
       rewardSsv: c?.rewardSsv === true,

@@ -19,7 +19,7 @@ const card = 'space-y-3 rounded-xl border border-dark-700 bg-dark-800 p-5';
 const heading = 'font-semibold text-white';
 
 export default function AdsPanel() {
-  const [form, setForm] = useState({ provider: 'crossindie', placements: {}, adtogetherAppId: '', admobBannerId: '', admobGameBannerId: '', appOpen: false, rewardedInterstitial: false, rewardSsv: false, interstitialPlaces: [], nativePlaces: [] });
+  const [form, setForm] = useState({ provider: 'crossindie', placements: {}, adtogetherAppId: '', admobBannerId: '', admobGameBannerId: '', appOpen: false, rewardedInterstitial: false, rewardSsv: false, rewardLimitPoints: 10, rewardLimitInterstitial: 2, costAdfree: 1, costFreeze: 2, costTheme: 5, interstitialPlaces: [], nativePlaces: [] });
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -174,6 +174,29 @@ export default function AdsPanel() {
           {toggle('rewardedInterstitial', 'Rewarded Interstitial', 'On the interstitial screens; 1 hour ad-free if accepted')}
           {toggle('rewardSsv', 'Verify rewards with Google', 'Only after adding the callback URL in AdMob')}
         </div>
+      </section>
+
+      <section className={card}>
+        <h3 className={heading}>Rewards</h3>
+        <label className="flex cursor-pointer items-center gap-3 text-gray-200">
+          <input type="checkbox" className={box} checked={form.rewardLimitPoints > 0} onChange={(e) => set('rewardLimitPoints', e.target.checked ? 10 : 0)} />
+          Rewarded ads on (users watch an ad to earn a point)
+        </label>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {[
+            ['rewardLimitPoints', 'Rewarded ads per day'],
+            ['rewardLimitInterstitial', 'Ad-free offers per day'],
+            ['costAdfree', 'Points: 1 hour ad-free'],
+            ['costFreeze', 'Points: streak freeze'],
+            ['costTheme', 'Points: theme'],
+          ].map(([key, label]) => (
+            <label key={key} className="block text-sm text-gray-400">
+              {label}
+              <input type="number" min="0" max="1000" step="1" value={form[key]} onChange={(e) => set(key, e.target.value === '' ? '' : Number(e.target.value))} className={input} />
+            </label>
+          ))}
+        </div>
+        <p className="text-xs text-gray-500">0 turns that item off.</p>
       </section>
 
       {(used.includes('adtogether') || used.includes('admob')) && (

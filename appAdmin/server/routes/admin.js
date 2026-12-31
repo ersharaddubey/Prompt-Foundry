@@ -15,6 +15,8 @@ import { deleteAccountData } from '../lib/deleteAccount.js';
 import { removeFile } from '../lib/media.js';
 import { escapeRegex } from '../lib/regex.js';
 
+import { rewardSettings } from '../lib/rewardSettings.js';
+
 const router = express.Router();
 router.use(adminGuard);
 const wrap = (fn) => (req, res) => fn(req, res).catch((e) => { console.error('Admin route failed:', e); res.status(500).json({ message: 'Something went wrong' }); });
@@ -100,7 +102,9 @@ router.put('/ad-config', wrap(async (req, res) => {
   if ([admobBannerId, admobGameBannerId].some((id) => id && !ADMOB_UNIT_ID.test(id))) {
     return res.status(400).json({ message: 'AdMob banner ID ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXXXX is the expected format (not the App ID with ~)' });
   }
-  const update = { provider, placements, adtogetherAppId, admobBannerId, admobGameBannerId,
+  // A missing field keeps the saved value.
+  const saved = await AdConfig.findOne({ key: 'banner' }).lean();
+  const update = { ...rewardSettings({ ...saved, ...body }), provider, placements, adtogetherAppId, admobBannerId, admobGameBannerId,
     appOpen: body.appOpen === true,
     rewardedInterstitial: body.rewardedInterstitial === true,
     rewardSsv: body.rewardSsv === true,
