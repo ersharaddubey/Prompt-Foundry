@@ -9,7 +9,7 @@
     "android": {
       "package": "com.promptfoundry.app",
       "googleServicesFile": "./google-services.json",
-      "versionCode": 65,
+      "versionCode": 66,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0E1114"
@@ -90,5 +90,9 @@
     "icon": "./assets/icon.png",
     "backgroundColor": "#0E1114",
     "owner": "rhodeotech"
+  },
+  "react-native-google-mobile-ads": {
+    "android_app_id": "ca-app-pub-5742548275511042~5823852794",
+    "delay_app_measurement_init": true
   }
 }
