@@ -94,6 +94,7 @@ router.get('/ai-reports', async (_req, res) => {
 router.put('/ad-config', expressRateLimit({ windowMs: 15 * 60 * 1000, limit: 100 }), wrap(async (req, res) => {
   const body = req.body || {};
   const provider = AD_PROVIDERS.includes(body.provider) ? body.provider : 'crossindie';
+  const rewardProvider = AD_PROVIDERS.includes(body.rewardProvider) ? body.rewardProvider : 'admob';
   const placements = cleanPlacements(body.placements);
   const adtogetherAppId = String(body.adtogetherAppId || '').trim().slice(0, 200);
   const admobBannerId = String(body.admobBannerId || '').trim();
@@ -105,7 +106,7 @@ router.put('/ad-config', expressRateLimit({ windowMs: 15 * 60 * 1000, limit: 100
   }
   // A missing field keeps the saved value.
   const saved = await AdConfig.findOne({ key: 'banner' }).lean();
-  const update = { ...rewardSettings({ ...saved, ...body }), provider, placements, adtogetherAppId, admobBannerId, admobGameBannerId,
+  const update = { ...rewardSettings({ ...saved, ...body }), provider, rewardProvider, placements, adtogetherAppId, admobBannerId, admobGameBannerId,
     appOpen: body.appOpen === true,
     rewardedInterstitial: body.rewardedInterstitial === true,
     rewardSsv: body.rewardSsv === true,
