@@ -6,6 +6,10 @@ import { AD_UNITS } from '../constants/adUnits';
 // Ad dikhao aur reward lo. null = ad poora nahi dekha.
 export async function watchForReward(type, userId, format = 'rewarded') {
   const config = await loadConfig();
+  const provider = config.rewardProvider || 'admob';
+  if (provider !== 'admob') {
+    throw new Error('The selected reward network does not support verified rewarded video yet. Choose Google AdMob or complete that network integration.');
+  }
   if (!(await startAdMob())) throw new Error('No ad is available right now');
   const [Ad, testId] = format === 'rewarded' ? [RewardedAd, TestIds.REWARDED] : [RewardedInterstitialAd, TestIds.REWARDED_INTERSTITIAL];
   const before = (await api.get('/rewards')).data.used?.[type] || 0;
