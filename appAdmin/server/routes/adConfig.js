@@ -12,6 +12,7 @@ router.get('/', async (_req, res) => {
     const c = await AdConfig.findOne({ key: 'banner' }).lean();
     res.json({
       provider: AD_PROVIDERS.includes(c?.provider) ? c.provider : 'crossindie',
+      rewardProvider: AD_PROVIDERS.includes(c?.rewardProvider) ? c.rewardProvider : 'admob',
       placements: cleanPlacements(c?.placements),
       adtogetherAppId: c?.adtogetherAppId || AdConfig.schema.path('adtogetherAppId').defaultValue,
       admobBannerId: c?.admobBannerId || '',
