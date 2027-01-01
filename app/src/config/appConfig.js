@@ -30,17 +30,18 @@ export async function loadAppConfig() {
   return current;
 }
 
+const mergeObject = (base, incoming) => {
+  if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) return incoming === undefined ? base : incoming;
+  const result = { ...(base && typeof base === 'object' && !Array.isArray(base) ? base : {}) };
+  for (const [key, value] of Object.entries(incoming)) {
+    result[key] = value && typeof value === 'object' && !Array.isArray(value)
+      ? mergeObject(result[key], value)
+      : value;
+  }
+  return result;
+};
+
 export function mergeConfig(base, incoming) {
   if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) return base;
-  return {
-    ...base, ...incoming,
-    theme: { ...base.theme, ...(incoming.theme || {}) },
-    copy: { ...base.copy, ...(incoming.copy || {}) },
-    banners: { ...base.banners, ...(incoming.banners || {}) },
-    screens: { ...base.screens, ...(incoming.screens || {}) },
-    navigation: { ...base.navigation, ...(incoming.navigation || {}) },
-    features: { ...base.features, ...(incoming.features || {}) },
-    businessGame: { ...base.businessGame, ...(incoming.businessGame || {}) },
-    maintenance: { ...base.maintenance, ...(incoming.maintenance || {}) }
-  };
+  return mergeObject(base, incoming);
 }
