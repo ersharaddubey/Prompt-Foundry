@@ -54,8 +54,8 @@ export default function TabsLayout() {
           <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />
         ),
         tabBarStyle: {
-          backgroundColor: COLORS.card,
-          borderTopColor: COLORS.border,
+          backgroundColor: appConfig.theme?.cardSurface || COLORS.card,
+          borderTopColor: appConfig.theme?.border || COLORS.border,
           borderTopWidth: 1,
           height: 56 + bottom,
           paddingBottom: bottom,
