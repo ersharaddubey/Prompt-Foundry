@@ -93,7 +93,7 @@ export default function AdsPanel() {
     setMessage('');
     try {
       await api.put('/admin/ad-config', form);
-      setMessage('Saved. It will apply in the app within 5 minutes.');
+      setMessage('Saved successfully. Open the app or return to it; ad settings refresh within 60 seconds.');
     } catch (e) {
       setMessage(e.response?.data?.message || 'Couldn’t save');
     } finally {
