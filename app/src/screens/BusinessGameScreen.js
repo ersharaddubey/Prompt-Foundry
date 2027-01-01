@@ -245,6 +245,15 @@ export default function BusinessGameScreen() {
     webRef.current?.injectJavaScript("document.querySelector('.header-menu-btn')?.click(); true;");
   };
 
+  if (appConfig.features?.businessGame === false || appConfig.businessGame?.enabled === false) {
+    return (
+      <View style={[styles.screen, { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }]}>
+        <Text style={{ color: COLORS.text, fontSize: 18, fontWeight: '700', textAlign: 'center' }}>{appConfig.businessGame?.copy?.disabledTitle || 'Business Game is temporarily unavailable'}</Text>
+        <Text style={{ color: COLORS.muted, marginTop: 8, textAlign: 'center' }}>{appConfig.businessGame?.copy?.disabledMessage || 'Please check back later.'}</Text>
+      </View>
+    );
+  }
+
   if (!rulesAccepted) {
     return (
       <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
