@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
 import api from '../api/client';
 import defaultConfig from './defaultConfig.json';
 
@@ -11,14 +11,14 @@ export function getAppConfig() {
 
 export async function loadAppConfig() {
   try {
-    const cached = await AsyncStorage.getItem(CACHE_KEY);
+    const cached = await SecureStore.getItemAsync(CACHE_KEY);
     if (cached) current = mergeConfig(defaultConfig, JSON.parse(cached));
   } catch (_) {}
   try {
     const { data } = await api.get('/app-config');
     if (data?.config && Number(data.config.version || 0) >= Number(current.version || 0)) {
       current = mergeConfig(defaultConfig, data.config);
-      await AsyncStorage.setItem(CACHE_KEY, JSON.stringify(current));
+      await SecureStore.setItemAsync(CACHE_KEY, JSON.stringify(current));
     }
   } catch (_) {
     // Offline startup always keeps the bundled, validated default config.
