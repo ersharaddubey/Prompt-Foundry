@@ -31,6 +31,7 @@ import { loadGameTheme, themeCss } from '../constants/gameThemes';
 import { recordMatchPlayed, claimDailyBonus, reportGroupActivity } from '../utils/doorProgress';
 import { getCached, setCached } from '../utils/cache';
 import { ScrollView } from 'react-native';
+import { getAppConfig, subscribeAppConfig } from '../config/appConfig';
 
 const AD = { appId: 'c7097c9d-160e-4926-9988-25e9e9338733', apiBase: 'https://api.crossindie.com', category: 'mobile_app', placement: 'game' };
 
@@ -99,6 +100,8 @@ export default function BusinessGameScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [webKey, setWebKey] = useState(0);
+  const [appConfig, setAppConfig] = useState(getAppConfig());
+  useEffect(() => subscribeAppConfig(setAppConfig), []);
 
   const { user } = useAuth();
   const [focused, setFocused] = useState(true);
