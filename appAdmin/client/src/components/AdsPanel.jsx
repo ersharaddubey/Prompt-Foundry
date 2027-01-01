@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react';
 import api from '../api/axios';
 
 const NETWORKS = [['crossindie', 'CrossIndie'], ['adtogether', 'AdTogether'], ['admob', 'Google AdMob']];
+const REWARDED_NETWORKS = [
+  { id: 'admob', label: 'Google AdMob', note: 'Rewarded Video + Rewarded Interstitial supported.' },
+  { id: 'adtogether', label: 'AdTogether', note: 'Current SDK provides banner and interstitial only; rewarded-video support is pending.' },
+  { id: 'crossindie', label: 'CrossIndie', note: 'Banner-only network. Its SDK prohibits rewarding banner impressions or clicks.' },
+];
 const PLACES = [
   ['game', 'Business Game'], ['home', 'Home'], ['favorites', 'Favorites'], ['community', 'Community'],
   ['generate', 'Generate'], ['history', 'Generation History'], ['editor', 'Image Editor'],
@@ -19,7 +24,7 @@ const card = 'space-y-3 rounded-xl border border-dark-700 bg-dark-800 p-5';
 const heading = 'font-semibold text-white';
 
 export default function AdsPanel() {
-  const [form, setForm] = useState({ provider: 'crossindie', placements: {}, adtogetherAppId: '', admobBannerId: '', admobGameBannerId: '', appOpen: false, rewardedInterstitial: false, rewardSsv: false, rewardLimitPoints: 10, rewardLimitInterstitial: 2, costAdfree: 1, costFreeze: 2, costTheme: 5, interstitialPlaces: [], nativePlaces: [] });
+  const [form, setForm] = useState({ provider: 'crossindie', rewardProvider: 'admob', placements: {}, adtogetherAppId: '', admobBannerId: '', admobGameBannerId: '', appOpen: false, rewardedInterstitial: false, rewardSsv: false, rewardLimitPoints: 10, rewardLimitInterstitial: 2, costAdfree: 1, costFreeze: 2, costTheme: 5, interstitialPlaces: [], nativePlaces: [] });
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -165,6 +170,28 @@ export default function AdsPanel() {
           </table>
         </div>
         <p className="text-xs text-gray-500">Login, Forgot Password and Squad Call are off on Default. AdMob doesn’t work in the game board’s side ads.</p>
+      </section>
+
+      <section className={card}>
+        <h3 className={heading}>Rewarded ad network</h3>
+        <p className="text-sm text-gray-400">Choose the reward network separately from banner ads. Rewards are granted only after a verified rewarded-video completion.</p>
+        <div className="grid gap-3 md:grid-cols-3">
+          {REWARDED_NETWORKS.map(({ id, label, note }) => (
+            <label key={id} className={`flex cursor-pointer flex-col gap-2 rounded-lg border p-4 ${(form.rewardProvider || 'admob') === id ? 'border-violet-500 bg-violet-600/20' : 'border-dark-700'}`}>
+              <span className="flex items-center gap-2 text-sm font-medium text-white">
+                <input type="radio" name="rewardProvider" value={id} checked={(form.rewardProvider || 'admob') === id} onChange={() => set('rewardProvider', id)} className="accent-violet-600" />
+                {label}
+              </span>
+              <span className="text-xs leading-5 text-gray-400">{note}</span>
+              {id === 'admob' ? <span className="text-xs font-medium text-green-400">Rewarded format available</span> : <span className="text-xs font-medium text-amber-400">Rewarded integration required</span>}
+            </label>
+          ))}
+        </div>
+        {form.rewardProvider !== 'admob' && (
+          <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-300">
+            Preference will be saved, but the current selected SDK does not expose a verified rewarded-video format. Reward claims remain blocked until that integration is added. Banner/interstitial views will never earn points.
+          </p>
+        )}
       </section>
 
       <section className={card}>
