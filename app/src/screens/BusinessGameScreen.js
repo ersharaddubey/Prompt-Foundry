@@ -31,6 +31,7 @@ import { loadGameTheme, themeCss } from '../constants/gameThemes';
 import { recordMatchPlayed, claimDailyBonus, reportGroupActivity } from '../utils/doorProgress';
 import { getCached, setCached } from '../utils/cache';
 import { ScrollView } from 'react-native';
+import { getAppConfig, subscribeAppConfig } from '../config/appConfig';
 
 const AD = { appId: 'c7097c9d-160e-4926-9988-25e9e9338733', apiBase: 'https://api.crossindie.com', category: 'mobile_app', placement: 'game' };
 
@@ -99,6 +100,8 @@ export default function BusinessGameScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [webKey, setWebKey] = useState(0);
+  const [appConfig, setAppConfig] = useState(getAppConfig());
+  useEffect(() => subscribeAppConfig(setAppConfig), []);
 
   const { user } = useAuth();
   const [focused, setFocused] = useState(true);
@@ -241,6 +244,15 @@ export default function BusinessGameScreen() {
   const openMenu = () => {
     webRef.current?.injectJavaScript("document.querySelector('.header-menu-btn')?.click(); true;");
   };
+
+  if (appConfig.features?.businessGame === false || appConfig.businessGame?.enabled === false) {
+    return (
+      <View style={[styles.screen, { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }]}>
+        <Text style={{ color: COLORS.text, fontSize: 18, fontWeight: '700', textAlign: 'center' }}>{appConfig.businessGame?.copy?.disabledTitle || 'Business Game is temporarily unavailable'}</Text>
+        <Text style={{ color: COLORS.muted, marginTop: 8, textAlign: 'center' }}>{appConfig.businessGame?.copy?.disabledMessage || 'Please check back later.'}</Text>
+      </View>
+    );
+  }
 
   if (!rulesAccepted) {
     return (

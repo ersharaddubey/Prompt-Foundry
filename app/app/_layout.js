@@ -15,6 +15,7 @@ import ThemeBackdrop from '../src/components/ThemeBackdrop';
 import { COLORS } from '../src/constants/config';
 import { useFullScreenAds } from '../src/utils/fullScreenAds';
 import { registerForPush, routeForNotification } from '../src/utils/pushNotifications';
+import { getAppConfig, loadAppConfig, subscribeAppConfig } from '../src/config/appConfig';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -33,6 +34,7 @@ function AppGate({ children }) {
   const ready = !loading && cacheReady;
 
   React.useEffect(() => {
+    loadAppConfig();
     hydrateCache().finally(() => setCacheReady(true));
   }, []);
 
@@ -79,19 +81,22 @@ function FullScreenAds() {
 }
 
 function RootLayout() {
+  const [appConfig, setAppConfig] = React.useState(getAppConfig());
+  React.useEffect(() => subscribeAppConfig(setAppConfig), []);
+  const appBackground = appConfig.theme?.background || COLORS.bg;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <AuthProvider>
           <AppGate>
-          <View style={{ flex: 1, backgroundColor: COLORS.bg }}>
+          <View style={{ flex: 1, backgroundColor: appBackground }}>
           <StatusBar style="light" />
           <FullScreenAds />
           <Stack
             screenLayout={({ children }) => <ThemeBackdrop>{children}</ThemeBackdrop>}
             screenOptions={{
               headerShown: false,
-              contentStyle: { backgroundColor: COLORS.bg },
+              contentStyle: { backgroundColor: appBackground },
             }}
           >
             <Stack.Screen name="(tabs)" />

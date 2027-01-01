@@ -29,6 +29,7 @@ import waImportRoutes, { cronRouter as waImportCronRoutes } from './routes/waImp
 import { seedCronRouter } from './routes/seedCommunity.js';
 import stylesRoutes from './routes/styles.js';
 import adConfigRoutes from './routes/adConfig.js';
+import appConfigRoutes from './routes/appConfig.js';
 import { floodGuard } from './middleware/flood.js';
 import { isAdminUser } from './middleware/adminOnly.js';
 import { clearCache } from './lib/cache.js';
@@ -124,6 +125,7 @@ app.use('/api/rewards', rewardRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/styles', stylesRoutes);
 app.use('/api/ad-config', adConfigRoutes);
+app.use('/api/app-config', appConfigRoutes);
 app.use('/api/banners', bannerRoutes);
 app.use('/api/community', communityFeedRoutes);
 app.use('/api/blue-tick', blueTickRoutes);

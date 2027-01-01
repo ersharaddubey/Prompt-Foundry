@@ -23,6 +23,7 @@ import ReportsPanel from '../components/ReportsPanel';
 import WaImportPanel from '../components/waimport/WaImportPanel';
 import AnalyticsPanel from '../components/AnalyticsPanel';
 import CommunityModerationPanel from '../components/CommunityModerationPanel';
+import AppConfigPanel from '../components/AppConfigPanel';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/axios';
 
@@ -424,6 +425,7 @@ export default function Admin() {
         {tab === 'analytics' && <AnalyticsPanel />}
         {tab === 'community' && <CommunityModerationPanel />}
         {tab === 'styles' && <StylesPanel />}
+        {tab === 'app-config' && <AppConfigPanel />}
 
         {/* ========== PROMPTS TAB ========== */}
         {tab === 'prompts' && (
