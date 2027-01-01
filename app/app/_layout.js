@@ -34,7 +34,8 @@ function AppGate({ children }) {
   const ready = !loading && cacheReady;
 
   React.useEffect(() => {
-    Promise.allSettled([hydrateCache(), loadAppConfig()]).finally(() => setCacheReady(true));
+    loadAppConfig();
+    hydrateCache().finally(() => setCacheReady(true));
   }, []);
 
   React.useEffect(() => {
