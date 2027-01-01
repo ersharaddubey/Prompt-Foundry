@@ -27,9 +27,19 @@ const DEFAULT = {
   businessGame: { enabled: true, rules: {}, copy: {} }, maintenance: { enabled: false, message: '' }
 };
 const clone = (v) => JSON.parse(JSON.stringify(v));
+const mergeObject = (base, incoming) => {
+  if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) return incoming === undefined ? base : incoming;
+  const result = { ...(base && typeof base === 'object' && !Array.isArray(base) ? base : {}) };
+  for (const [key, value] of Object.entries(incoming)) {
+    result[key] = value && typeof value === 'object' && !Array.isArray(value)
+      ? mergeObject(result[key], value)
+      : value;
+  }
+  return result;
+};
 const sanitize = (input) => {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Config must be a JSON object');
-  const config = { ...clone(DEFAULT), ...input };
+  const config = mergeObject(clone(DEFAULT), input);
   for (const key of ['theme', 'copy', 'banners', 'screens', 'navigation', 'features', 'businessGame', 'maintenance']) {
     if (!config[key] || typeof config[key] !== 'object' || Array.isArray(config[key])) throw new Error(key + ' must be an object');
   }
