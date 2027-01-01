@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { AppState, View } from 'react-native';
 import { AdTogether, AdTogetherBanner } from '@adtogether/react-native-sdk';
 import { CrossIndieBanner } from '@crossindie/react-native';
 import mobileAds, { AdsConsent, BannerAd, BannerAdSize, TestIds } from 'react-native-google-mobile-ads';
@@ -31,18 +31,20 @@ export function startAdMob() {
   return admobStart;
 }
 
-// Admin ki setting, 5 minute cache. Error aaye to CrossIndie.
-export function loadConfig() {
-  if (!cache || Date.now() - cachedAt > 300000) {
-    cachedAt = Date.now();
-    cache = api.get('/ad-config').then((r) => {
+// Admin settings refresh at least once per minute and whenever the app returns to foreground.
+export function loadConfig({ force = false } = {}) {
+  const fresh = cache && Date.now() - cachedAt < 60000;
+  if (force || !fresh) {
+    const previous = cache;
+    cache = api.get('/ad-config', { headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' } }).then((r) => {
       const c = r.data;
       const used = [c.provider, ...Object.values(c.placements || {})];
       if (used.includes('adtogether') && c.adtogetherAppId) {
         AdTogether.initialize({ appId: c.adtogetherAppId, bundleId: 'com.promptfoundry.app', allowSelfAds: false });
       }
+      cachedAt = Date.now();
       return c;
-    }).catch(() => FALLBACK);
+    }).catch(() => previous || FALLBACK);
   }
   return cache;
 }
@@ -63,7 +65,18 @@ export default function AdBanner({ placement, admob = true, wrapStyle, ...props 
   const [noNative, setNoNative] = useState(false);
 
   useEffect(() => { if (!left) return undefined; const t = setTimeout(() => tick((n) => n + 1), Math.min(left, 3600000) + 500); return () => clearTimeout(t); });
-  useEffect(() => { let alive = true; loadConfig().then((c) => alive && setConfig(c)); return () => { alive = false; }; }, [props.visible]);
+  useEffect(() => {
+    let alive = true;
+    const refresh = (force = false) => loadConfig({ force }).then((c) => { if (alive) setConfig(c); });
+    refresh();
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active') refresh();
+    }, 60000);
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refresh(true);
+    });
+    return () => { alive = false; clearInterval(timer); subscription.remove(); };
+  }, [props.visible]);
   useEffect(() => {
     if (provider === 'off' || (provider !== 'admob' && !native) || !admob || left) return undefined;
     let alive = true;
