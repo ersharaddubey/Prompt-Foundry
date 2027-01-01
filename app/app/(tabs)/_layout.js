@@ -26,7 +26,7 @@ export default function TabsLayout() {
   const [appConfig, setAppConfig] = useState(getAppConfig());
   useEffect(() => subscribeAppConfig(setAppConfig), []);
   const tabConfig = [...(appConfig.navigation?.tabs || [])].sort((a, b) => (a.order || 0) - (b.order || 0));
-  const visibleTabs = new Set(tabConfig.filter((item) => item.visible !== false && appConfig.features?.[item.id === 'index' ? 'explore' : item.id] !== false).map((item) => item.id));
+  const visibleTabs = new Set(tabConfig.filter((item) => item.visible !== false && appConfig.features?.[{ index: 'explore', generate: 'generation' }[item.id] || item.id] !== false).map((item) => item.id));
 
   const refreshUnread = useCallback(async () => {
     if (!user) { setUnread(0); return; }
