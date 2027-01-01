@@ -9,6 +9,9 @@ const router = express.Router();
 // Public: app isse padhta hai. Ye ID app ke andar jaati hi hain, isliye secret nahi hain.
 router.get('/', async (_req, res) => {
   try {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.set('Pragma', 'no-cache');
+    res.set('Expires', '0');
     const c = await AdConfig.findOne({ key: 'banner' }).lean();
     res.json({
       provider: AD_PROVIDERS.includes(c?.provider) ? c.provider : 'crossindie',
