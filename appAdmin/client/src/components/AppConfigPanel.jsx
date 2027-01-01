@@ -49,6 +49,18 @@ export default function AppConfigPanel() {
     } catch (_) {}
   };
 
+  const setGroupValue = (key, value) => {
+    const nextGroup = { ...(draft?.[group] || {}), [key]: value };
+    setDraft((current) => ({ ...current, [group]: nextGroup }));
+    setRaw(pretty(nextGroup));
+  };
+
+  const setNestedValue = (parent, key, value) => {
+    const nextGroup = { ...(draft?.[group] || {}), [parent]: { ...(draft?.[group]?.[parent] || {}), [key]: value } };
+    setDraft((current) => ({ ...current, [group]: nextGroup }));
+    setRaw(pretty(nextGroup));
+  };
+
   const saveDraft = async () => {
     setBusy(true); setMessage('');
     try {
@@ -107,7 +119,17 @@ export default function AppConfigPanel() {
         </nav>
         <div className="min-w-0 rounded-xl border border-dark-600 bg-dark-800 p-4">
           <div className="mb-3"><h3 className="font-semibold">{selected.label}</h3><p className="mt-1 text-sm text-gray-400">{selected.description}</p></div>
-          <label className="mb-2 block text-xs text-gray-400">JSON editor — edit values, section order, visible flags and banner schedules</label>
+          {group === 'theme' && <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {['primary','background','cardSurface','textPrimary','textSecondary','border','muted'].map((key) => <label key={key} className="flex items-center justify-between gap-3 rounded-lg border border-dark-600 bg-dark-900 p-3 text-sm"><span className="text-gray-300">{key}</span><input type="color" value={/^#[0-9a-f]{6}$/i.test(draft?.theme?.[key] || '') ? draft.theme[key] : '#888888'} onChange={(e) => setGroupValue(key, e.target.value)} className="h-9 w-12 cursor-pointer rounded border-0 bg-transparent"/></label>)}
+            <label className="rounded-lg border border-dark-600 bg-dark-900 p-3 text-sm text-gray-300">Corner radius <input type="number" min="0" max="48" value={draft?.theme?.radius ?? 20} onChange={(e) => setGroupValue('radius', Number(e.target.value))} className="mt-2 w-full rounded bg-dark-800 px-3 py-2 text-white"/></label>
+            <label className="rounded-lg border border-dark-600 bg-dark-900 p-3 text-sm text-gray-300">Font scale <input type="number" min="0.8" max="1.4" step="0.05" value={draft?.theme?.fontScale ?? 1} onChange={(e) => setGroupValue('fontScale', Number(e.target.value))} className="mt-2 w-full rounded bg-dark-800 px-3 py-2 text-white"/></label>
+          </div>}
+          {group === 'features' && <div className="mb-4 grid gap-2 sm:grid-cols-2">{Object.entries(draft?.features || {}).map(([key, value]) => <label key={key} className="flex items-center justify-between rounded-lg border border-dark-600 bg-dark-900 p-3 text-sm text-gray-200"><span>{key}</span><input type="checkbox" checked={value !== false} onChange={(e) => setGroupValue(key, e.target.checked)} className="h-4 w-4 accent-violet-500"/></label>)}</div>}
+          {group === 'maintenance' && <div className="mb-4 space-y-3 rounded-lg border border-dark-600 bg-dark-900 p-3"><label className="flex items-center justify-between text-sm text-gray-200">Maintenance mode<input type="checkbox" checked={!!draft?.maintenance?.enabled} onChange={(e) => setGroupValue('enabled', e.target.checked)} className="h-4 w-4 accent-violet-500"/></label><textarea value={draft?.maintenance?.message || ''} onChange={(e) => setGroupValue('message', e.target.value)} placeholder="Maintenance message" className="min-h-20 w-full rounded bg-dark-800 p-3 text-sm text-white"/></div>}
+          {group === 'businessGame' && <div className="mb-4 space-y-3 rounded-lg border border-dark-600 bg-dark-900 p-3"><label className="flex items-center justify-between text-sm text-gray-200">Business Game enabled<input type="checkbox" checked={draft?.businessGame?.enabled !== false} onChange={(e) => setGroupValue('enabled', e.target.checked)} className="h-4 w-4 accent-violet-500"/></label><label className="block text-xs text-gray-400">Disabled message<textarea value={draft?.businessGame?.copy?.disabledMessage || ''} onChange={(e) => setNestedValue('copy','disabledMessage',e.target.value)} className="mt-2 min-h-20 w-full rounded bg-dark-800 p-3 text-sm text-white"/></label></div>}
+          {group === 'screens' && <div className="mb-4 space-y-2 rounded-lg border border-dark-600 bg-dark-900 p-3"><p className="text-sm font-medium text-gray-200">Home section visibility and titles</p>{(draft?.screens?.home?.sections || []).map((section,index) => <div key={section.id || index} className="grid gap-2 rounded bg-dark-800 p-2 sm:grid-cols-[1fr_auto]"><label className="flex items-center gap-2 text-sm text-gray-200"><input type="checkbox" checked={section.visible !== false} onChange={(e) => { const sections = [...draft.screens.home.sections]; sections[index] = { ...section, visible: e.target.checked }; setNestedValue('home','sections',sections); }} className="accent-violet-500"/>{section.id}</label><input value={section.title || ''} onChange={(e) => { const sections = [...draft.screens.home.sections]; sections[index] = { ...section, title: e.target.value }; setNestedValue('home','sections',sections); }} placeholder="Section title" className="rounded bg-dark-700 px-2 py-1 text-sm text-white"/></div>)}</div>}
+          {group === 'navigation' && <div className="mb-4 space-y-2 rounded-lg border border-dark-600 bg-dark-900 p-3"><p className="text-sm font-medium text-gray-200">Bottom navigation tabs</p>{(draft?.navigation?.tabs || []).map((tab,index) => <div key={tab.id || index} className="grid gap-2 rounded bg-dark-800 p-2 sm:grid-cols-[1fr_1fr_auto]"><input value={tab.label || ''} onChange={(e) => { const tabs = [...draft.navigation.tabs]; tabs[index] = { ...tab, label: e.target.value }; setNestedValue('tabs','',tabs); }} className="rounded bg-dark-700 px-2 py-1 text-sm text-white"/><input type="number" min="1" value={tab.order || index + 1} onChange={(e) => { const tabs = [...draft.navigation.tabs]; tabs[index] = { ...tab, order: Number(e.target.value) }; setNestedValue('tabs','',tabs); }} className="rounded bg-dark-700 px-2 py-1 text-sm text-white"/><label className="flex items-center gap-2 text-xs text-gray-300"><input type="checkbox" checked={tab.visible !== false} onChange={(e) => { const tabs = [...draft.navigation.tabs]; tabs[index] = { ...tab, visible: e.target.checked }; setNestedValue('tabs','',tabs); }} className="accent-violet-500"/>Visible</label></div>)}</div>}
+          <label className="mb-2 block text-xs text-gray-400">Advanced JSON editor — edit complete schema values</label>
           <textarea spellCheck="false" value={raw} onChange={(e) => updateDraftLocal(e.target.value)} className="min-h-[420px] w-full rounded-lg border border-dark-600 bg-dark-950 p-3 font-mono text-xs leading-6 text-gray-100 outline-none focus:border-violet-500"/>
           {preview && <div className="mt-4 rounded-lg border border-violet-500/40 bg-dark-900 p-3"><div className="mb-2 text-xs font-semibold uppercase tracking-wide text-violet-300">Draft preview · {selected.label}</div><pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words text-xs text-gray-300">{pretty(draft?.[group])}</pre></div>}
         </div>
