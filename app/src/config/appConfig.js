@@ -4,6 +4,9 @@ import defaultConfig from './defaultConfig.json';
 
 const CACHE_KEY = 'prompt-foundry:app-config:v1';
 let current = defaultConfig;
+const listeners = new Set();
+const notify = () => listeners.forEach((listener) => listener(current));
+export function subscribeAppConfig(listener) { listeners.add(listener); return () => listeners.delete(listener); }
 
 export function getAppConfig() {
   return current;
@@ -12,13 +15,14 @@ export function getAppConfig() {
 export async function loadAppConfig() {
   try {
     const cached = await SecureStore.getItemAsync(CACHE_KEY);
-    if (cached) current = mergeConfig(defaultConfig, JSON.parse(cached));
+    if (cached) { current = mergeConfig(defaultConfig, JSON.parse(cached)); notify(); }
   } catch (_) {}
   try {
     const { data } = await api.get('/app-config');
     if (data?.config && Number(data.config.version || 0) >= Number(current.version || 0)) {
       current = mergeConfig(defaultConfig, data.config);
       await SecureStore.setItemAsync(CACHE_KEY, JSON.stringify(current));
+      notify();
     }
   } catch (_) {
     // Offline startup always keeps the bundled, validated default config.
