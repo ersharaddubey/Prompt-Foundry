@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "publishedAt": null,
+  "theme": {
+    "primary": "#C9CED4",
+    "secondary": "#8F98A2",
+    "background": "#0E1114",
+    "cardSurface": "#1A1F24",
+    "textPrimary": "#F2F4F5",
+    "textSecondary": "#CDD2D7",
+    "border": "#2F363E",
+    "muted": "#98A1AB",
+    "radius": 20,
+    "spacing": "comfortable",
+    "fontScale": 1
+  },
+  "copy": {
+    "appName": "Prompt Foundry",
+    "homeTitle": "Prompt Foundry",
+    "searchPlaceholder": "Search prompts...",
+    "storiesTitle": "Stories",
+    "seeAll": "See all",
+    "login": "Login"
+  },
+  "banners": { "announcement": [], "promotions": [] },
+  "screens": {
+    "home": { "sections": [
+      { "id": "stories", "type": "stories", "title": "Stories", "visible": true, "order": 1, "layoutVariant": "horizontal-carousel", "dataSource": "stories", "ctaLabel": "See all", "ctaRoute": "/stories" },
+      { "id": "search", "type": "search", "title": "Search", "visible": true, "order": 2, "layoutVariant": "list", "dataSource": "prompts" },
+      { "id": "categories", "type": "categories", "title": "Categories", "visible": true, "order": 3, "layoutVariant": "horizontal-carousel", "dataSource": "categories" },
+      { "id": "prompts", "type": "prompts", "title": "Prompts", "visible": true, "order": 4, "layoutVariant": "grid", "dataSource": "prompts" }
+    ] },
+    "explore": { "sections": [] },
+    "promptDetail": { "sections": [] },
+    "businessGame": { "sections": [] },
+    "profile": { "sections": [] }
+  },
+  "navigation": {
+    "tabs": [
+      { "id": "index", "label": "Explore", "icon": "grid-outline", "visible": true, "order": 1 },
+      { "id": "generate", "label": "Generate", "icon": "sparkles-outline", "visible": true, "order": 2 },
+      { "id": "notifications", "label": "Notifications", "icon": "notifications-outline", "visible": true, "order": 3 },
+      { "id": "profile", "label": "Profile", "icon": "person-outline", "visible": true, "order": 4 }
+    ],
+    "drawer": []
+  },
+  "features": {
+    "businessGame": true,
+    "community": true,
+    "stories": true,
+    "generation": true,
+    "notifications": true,
+    "profile": true
+  },
+  "businessGame": { "enabled": true, "rules": {}, "copy": {} },
+  "maintenance": { "enabled": false, "message": "" }
+}
