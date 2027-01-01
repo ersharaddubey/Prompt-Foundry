@@ -5,6 +5,7 @@ import { AD_PROVIDERS } from '../lib/adPlacements.js';
 export default mongoose.model('AdConfig', new mongoose.Schema({
   key: { type: String, unique: true, default: 'banner' },
   provider: { type: String, enum: AD_PROVIDERS, default: 'crossindie' },
+  rewardProvider: { type: String, enum: AD_PROVIDERS, default: 'admob' },
   placements: { type: mongoose.Schema.Types.Mixed, default: {} },
   adtogetherAppId: { type: String, default: 'at_4d3270d4c968442cbdae1bf3c0c9172e' },
   admobBannerId: { type: String, default: '' },
