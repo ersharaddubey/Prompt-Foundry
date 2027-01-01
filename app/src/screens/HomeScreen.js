@@ -15,6 +15,7 @@ import Avatar from '../components/Avatar';
 import StoryViewer from '../components/StoryViewer';
 import { COLORS } from '../constants/config';
 import { useAuth } from '../context/AuthContext';
+import { getAppConfig, subscribeAppConfig } from '../config/appConfig';
 
 const { width } = Dimensions.get('window');
 const GAP = 10;
@@ -58,6 +59,10 @@ export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
+  const [appConfig, setAppConfig] = useState(getAppConfig());
+  useEffect(() => subscribeAppConfig(setAppConfig), []);
+  const homeSections = appConfig.screens?.home?.sections || [];
+  const sectionVisible = (id) => homeSections.find((section) => section.id === id)?.visible !== false;
 
   const [prompts, setPrompts] = useState(() => getCached('prompts:All')?.prompts || []);
   const [categories, setCategories] = useState(() => getCached('categories') || ['All']);
@@ -249,7 +254,7 @@ export default function HomeScreen() {
   const ListHeader = (
     <View>
       <View style={styles.header}>
-        <Text style={styles.logo}>Prompt Foundry</Text>
+        <Text style={styles.logo}>{appConfig.copy?.homeTitle || appConfig.copy?.appName || 'Prompt Foundry'}</Text>
         {user ? (
           <TouchableOpacity onPress={() => router.push('/profile')}>
             <Avatar avatar={user.avatar} name={user.name} size={36} />
@@ -259,11 +264,12 @@ export default function HomeScreen() {
             style={styles.loginBtn}
             onPress={() => router.push('/login')}
           >
-            <Text style={styles.loginBtnText}>Login</Text>
+            <Text style={styles.loginBtnText}>{appConfig.copy?.login || 'Login'}</Text>
           </TouchableOpacity>
         )}
       </View>
 
+      {sectionVisible('stories') && appConfig.features?.stories !== false && (
       <View style={styles.storiesSection}>
         <View style={styles.storiesHeading}>
           <Text style={styles.storiesTitle}>Stories</Text>
@@ -307,12 +313,14 @@ export default function HomeScreen() {
           ))}
         </ScrollView>
       </View>
+      )}
 
+      {sectionVisible('search') && (
       <View style={styles.searchBox}>
         <Ionicons name="search" size={18} color={COLORS.muted} />
         <TextInput
           style={styles.searchInput}
-          placeholder="Search prompts..."
+          placeholder={appConfig.copy?.searchPlaceholder || "Search prompts..."}
           placeholderTextColor={COLORS.placeholder}
           value={search}
           onChangeText={setSearch}
@@ -331,6 +339,7 @@ export default function HomeScreen() {
         )}
       </View>
 
+      {sectionVisible('categories') && (
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -354,6 +363,8 @@ export default function HomeScreen() {
           </TouchableOpacity>
         ))}
       </ScrollView>
+      )}
+      )}
     </View>
   );
 
