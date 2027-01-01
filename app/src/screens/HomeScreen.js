@@ -338,6 +338,7 @@ export default function HomeScreen() {
           </TouchableOpacity>
         )}
       </View>
+      )}
 
       {sectionVisible('categories') && (
       <ScrollView
@@ -363,7 +364,6 @@ export default function HomeScreen() {
           </TouchableOpacity>
         ))}
       </ScrollView>
-      )}
       )}
     </View>
   );
