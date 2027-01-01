@@ -52,6 +52,40 @@ function AiAction({ a }) {
   return <small className="ai-action" role="status">{a.name}: {text}</small>;
 }
 export default function App() {
+  const [appConfig, setAppConfig] = useState({
+    theme: { primary: "#C9CED4", background: "#0E1114", cardSurface: "#1A1F24", textPrimary: "#F2F4F5", border: "#2F363E", muted: "#98A1AB" },
+    copy: { appName: "Prompt Foundry" }, features: { businessGame: true },
+    businessGame: { enabled: true, copy: {} }, maintenance: { enabled: false, message: "" }
+  });
+  useEffect(() => {
+    let active = true;
+    const base = import.meta.env.VITE_MAIN_API_URL || "https://prompt-foundry-nine.vercel.app/api";
+    fetch(base.replace(/\\/$/, "") + "/app-config")
+      .then((response) => response.ok ? response.json() : Promise.reject(new Error("AppConfig unavailable")))
+      .then((payload) => {
+        if (!active || !payload?.config) return;
+        const config = payload.config;
+        setAppConfig((current) => ({
+          ...current, ...config,
+          theme: { ...current.theme, ...(config.theme || {}) },
+          copy: { ...current.copy, ...(config.copy || {}) },
+          features: { ...current.features, ...(config.features || {}) },
+          businessGame: { ...current.businessGame, ...(config.businessGame || {}) },
+          maintenance: { ...current.maintenance, ...(config.maintenance || {}) }
+        }));
+      }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+  useEffect(() => {
+    const theme = appConfig.theme || {};
+    const root = document.documentElement;
+    root.style.setProperty("--pf-primary", theme.primary || "#C9CED4");
+    root.style.setProperty("--pf-background", theme.background || "#0E1114");
+    root.style.setProperty("--pf-surface", theme.cardSurface || "#1A1F24");
+    root.style.setProperty("--pf-text", theme.textPrimary || "#F2F4F5");
+    root.style.setProperty("--pf-border", theme.border || "#2F363E");
+    root.style.setProperty("--pf-muted", theme.muted || "#98A1AB");
+  }, [appConfig.theme]);
   const [token, setToken] = useState(localStorage.getItem("ce-token") || "");
   const [user, setUser] = useState(null);
   const [mode, setMode] = useState("login");
@@ -553,7 +587,7 @@ export default function App() {
       </section>
   );
 
-  return <main className={"app-shell" + (room ? " in-game" : "")}>
+  return <main className={"app-shell" + (room ? " in-game" : "")} data-app-config-version={appConfig.version || 0}>
     <header className="topbar">
       {!room ? (
         <div className="brand"><div className="brand-mark small">PF</div><div><b>PROMPT FOUNDRY</b><small>PLAY SMART. BUILD BIG.</small></div></div>
@@ -708,6 +742,6 @@ export default function App() {
     {ask && <div className="jail-overlay"><div className="jail-popup" role="alertdialog" aria-modal="true" aria-labelledby="ask-title"><h2 id="ask-title">{ask.title}</h2><p>{ask.text}</p><div className="end-actions"><button className="secondary" autoFocus onClick={() => setAsk(null)}>Cancel</button><button className="danger" disabled={busy} onClick={() => { setAsk(null); ask.run(); }}>{ask.yes}</button></div></div></div>}
     {jailPopup && <div className="jail-overlay"><div className="jail-popup" role="alertdialog" aria-modal="true" aria-labelledby="jail-title"><h2 id="jail-title">🔒 You are in jail</h2><p>{"Tap Pay now to pay the $" + money(jailPopup.amount) + " fine."}</p><button className="primary" autoFocus onClick={() => setJailPopup(null)}>OK</button></div></div>}
       {notice && <div className="toast" role="status">{notice}<button onClick={() => setNotice("")}>×</button></div>}
-    {!room && <footer>© PROMPT FOUNDRY</footer>}
+    {!room && <footer>© {appConfig.copy?.appName || "PROMPT FOUNDRY"}</footer>}
   </main>;
 }
