@@ -57,6 +57,8 @@ const addFreeze = async (uid) => {
 const AD_UNITS = ['2527605618', '4948242051'];
 router.get('/ssv', expressRateLimit({ windowMs: 15 * 60 * 1000, limit: 5000 }), async (req, res) => {
   try {
+    const config = await AdConfig.findOne({ key: 'banner' }).select('rewardProvider').lean();
+    if (config?.rewardProvider && config.rewardProvider !== 'admob') return res.send('ignored');
     const params = await verifySsv(req.originalUrl.split('?')[1] || '');
     if (!params) return res.status(403).send('bad signature');
     const uid = params.get('user_id');
@@ -125,7 +127,11 @@ router.post('/claim', protect, limiter('rewards-claim', 20), async (req, res) =>
     if (!Object.hasOwn(LIMITS, type)) return res.status(400).json({ message: 'Unknown reward' });
     if (type === 'bonus' && !(await bonusTaken(uid))) return res.status(400).json({ message: 'Claim the Blue Tick daily bonus first' });
 
-    if ((await AdConfig.findOne({ key: 'banner' }).select('rewardSsv').lean())?.rewardSsv) {
+    const adConfig = await AdConfig.findOne({ key: 'banner' }).select('rewardProvider rewardSsv').lean();
+    if (adConfig?.rewardProvider && adConfig.rewardProvider !== 'admob') {
+      return res.status(403).json({ message: 'Selected ad network does not support verified rewarded video yet' });
+    }
+    if (adConfig?.rewardSsv) {
       return res.status(403).json({ message: 'Reward Google verification se aayega' });
     }
     if (!(await grant(uid, type))) return res.status(429).json({ message: 'You’ve reached today’s limit' });
