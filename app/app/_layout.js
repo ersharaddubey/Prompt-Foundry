@@ -15,6 +15,7 @@ import ThemeBackdrop from '../src/components/ThemeBackdrop';
 import { COLORS } from '../src/constants/config';
 import { useFullScreenAds } from '../src/utils/fullScreenAds';
 import { registerForPush, routeForNotification } from '../src/utils/pushNotifications';
+import { loadAppConfig } from '../src/config/appConfig';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -33,7 +34,7 @@ function AppGate({ children }) {
   const ready = !loading && cacheReady;
 
   React.useEffect(() => {
-    hydrateCache().finally(() => setCacheReady(true));
+    Promise.allSettled([hydrateCache(), loadAppConfig()]).finally(() => setCacheReady(true));
   }, []);
 
   React.useEffect(() => {
